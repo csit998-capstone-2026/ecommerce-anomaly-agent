@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {exerciseService,summarizeSoak} from '../scripts/operator-soak.ts';
+
+test('real HTTP waves close every phase, distinguish injected outcomes and reject edited measurements',async()=>{
+  const rows=await exerciseService({rounds:6,intervalMs:0,localTokenizer:false});
+  assert.equal(rows.length,6);
+  const result=summarizeSoak(rows);
+  assert.equal(result.complete,6);
+  assert.equal(result.counters.accepted,24);
+  assert.equal(result.counters.completed,14);
+  assert.equal(result.counters.cancelled,7);
+  assert.equal(result.counters.failed,3);
+  assert.equal(result.counters.replayed,36);
+  assert.equal(result.counters.expiredKeys,6);
+  assert.equal(result.counters.conflicts,6);
+  assert.equal(result.counters.rejected,6);
+  assert.equal(result.direct.rejected,6);
+  assert.equal(result.counters.timedOut,1);
+  assert.equal(result.modes.timeout,1);
+  assert.equal(result.modes.inconsistent,1);
+  assert.equal(result.modes.error,1);
+  assert.equal(result.modes.cancel,1);
+  assert.equal(result.modes.complete,2);
+  assert.equal(result.renewals,0);
+  assert.equal(result.peak,1);
+  const bad=structuredClone(rows);
+  bad[2].counts.replayed--;
+  assert.throws(()=>summarizeSoak(bad));
+  assert.throws(()=>summarizeSoak(rows.slice(1)));
+  assert.throws(()=>summarizeSoak([]));
+});
