@@ -4,7 +4,7 @@ import type {ServerResponse} from 'node:http';
 type Operation='validate'|'submit'|'receipt'|'progress'|'revise'|'preview'|'cancel'|'export'|'diagnose'|
   'assistant'|'dataset'|'evaluation'|'other';
 type Reason='interrupted'|'version'|'duplicate'|'busy'|'gone'|'access'|'timeout'|'state'|'input'|
-  'service'|'internal'|'integrity'|'retention'|'unknown';
+  'service'|'internal'|'integrity'|'retention'|'sharing'|'unknown';
 interface Issue {
   id:string;
   at:string;
@@ -37,6 +37,7 @@ export function recordIssue(response:ServerResponse,code:unknown){
     case 'KEY_CONFLICT':case 'HAS_SUCCESSOR':hint='duplicate';break;
     case 'KEY_EXPIRED':case 'RUN_GONE':hint='gone';break;
     case 'KEY_CAPACITY':hint='retention';break;
+    case 'SHARE_CAPACITY':hint='sharing';break;
     case 'CAPACITY':case 'UPLOAD_CAPACITY':hint='busy';break;
     case 'INCONSISTENT_REPORT':case 'PUBLIC_MISMATCH':hint='integrity';break;
     case 'DEADLINE':hint='timeout';break;

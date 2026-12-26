@@ -38,7 +38,7 @@ test('R101/R102: one active job under capacity pressure. Independent aliases rep
   let runs=0;
   const hold=Promise.withResolvers<void>();
   t.after(()=>hold.resolve());
-  const store=createRunStore(buildDashboard,{maxRecords:1,maxKeys:5,diagnose:async(c,a,o)=>{
+  const store=createRunStore(buildDashboard,{maxRecords:1,maxKeys:6,diagnose:async(c,a,o)=>{
     runs++;await hold.promise;return diagnoseWithTools(c,a,o);
   }});
   const original=store.submit(input,'a',version,'reuse');
@@ -62,7 +62,7 @@ test('R101/R102: one active job under capacity pressure. Independent aliases rep
   assert.equal(late.runId,original.runId);
   assert.equal(late.reuse,'report');
   assert.equal(store.submit(input,'b',version,'reuse').replayed,true);
-  assert.throws(()=>store.submit(input,'full',version,'reuse'),{status:429,code:'KEY_CAPACITY'});
+  assert.throws(()=>store.submit(input,'full',version,'reuse'),{status:429,code:'SHARE_CAPACITY'});
   assert.equal(store.operations().keys.retained,5);
   assert.equal(store.operations().counts.accepted,1);
   assert.equal(store.operations().sharing.activeJoins,3);

@@ -111,7 +111,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const records=new Map<string,RunRecord>();
   const bindings=createReplayIndex(maxKeys);
   const receipts={found:0,unknown:0,gone:0,conflicts:0};
-  const sharing={activeJoins:0,reportJoins:0,guardedCancels:0};
+  // One owner per record, plus one rollover key. At full key capacity
+  // this guarantees that some protected key has a finite release time.
+  const sharing={activeJoins:0,reportJoins:0,guardedCancels:0,aliasLimit:maxKeys-maxRecords-1,refused:0};
+  const aliasCount=()=>[...records.values()].reduce((n,row)=>n+Math.max(0,row.bindings.length-1),0);
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
   const counts={accepted:0,revisions:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
@@ -297,6 +300,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const current=[...records.values()].find(r=>r.reusable&&r.inputVersion===inputVersion);
     if(policy==='reuse'&&current&&!current.successorRunId&&
         (current.status==='running'||current.status==='queued'||current.status==='completed')){
+      if(aliasCount()>=sharing.aliasLimit){
+        counts.rejected++;
+        sharing.refused++;
+        throw new HttpRequestError(429,'Shared receipt allowance is full',undefined,'SHARE_CAPACITY');
+      }
       const binding=bindings.add(key!,current.runId,intent);
       current.bindings.push(binding);
       const complete=current.status==='completed';
@@ -521,7 +529,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     },
     operations(){
       const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
-      const retainedAliases=[...records.values()].reduce((n,row)=>n+Math.max(0,row.bindings.length-1),0);
+      const retainedAliases=aliasCount();
       return {startedAt,counts:{...counts},keys:bindings.stats(performance.now()),receipts:{...receipts},
         sharing:{...sharing,retainedAliases},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
         capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},

@@ -67,6 +67,7 @@ const operationNames={validate:'数据预检',submit:'提交诊断',receipt:'核
   revise:'提交复核',cancel:'取消任务',export:'下载报告',diagnose:'即时诊断',assistant:'报告问答',
   dataset:'读取样例',evaluation:'实验结果',other:'其他请求'};
 const remedies={
+  sharing:'共享回执已达上限。请打开近期任务或取消复用后单独运行。',
   retention:'重复提交保护记录已满，请保留当前页面，待释放后重试。',
   interrupted:'连接提前断开。先到近期任务确认是否已受理，再重试同一份数据。',
   version:'数据或报告版本有变化，请重新预检或打开最新报告。',
@@ -163,7 +164,9 @@ export function validOperations(data) {
     k.limit===k.retained+k.protected+k.available&&
     (s===undefined?k.retained<=c.retained:
       !!s&&count(s.activeJoins,s.reportJoins,s.guardedCancels,s.retainedAliases)&&
-      s.retainedAliases<=s.activeJoins+s.reportJoins&&k.retained-s.retainedAliases<=c.retained&&
+      count(s.aliasLimit,s.refused,n.rejected,k.rejected)&&s.aliasLimit===k.limit-c.maxRecords-1&&
+      s.retainedAliases<=s.aliasLimit&&s.refused+k.rejected<=n.rejected&&k.retained<k.limit&&
+      k.retained>=s.retainedAliases&&s.retainedAliases<=s.activeJoins+s.reportJoins&&k.retained-s.retainedAliases<=c.retained&&
       (s.retainedAliases===0||k.retained>s.retainedAliases))&&
     h.total===h.active+h.responded+h.rejected+h.failed+h.disconnected);
 }
@@ -251,9 +254,11 @@ export function operationsPanel(fetchJson) {
       showRequests(requests,data.http);
       const k=data.keys;
       keys.hidden=!k;
-      keys.classList.toggle('warning',k?.available===0);
+      const shared=data.sharing;
+      keys.classList.toggle('warning',k?.available===0||!!shared&&shared.retainedAliases===shared.aliasLimit);
       keys.textContent=k?'提交回执 · 已关联 '+k.retained+' 项，淘汰后保护 '+k.protected+' 项，可用 '+k.available+' / '+k.limit+
         ' 项。已回收 '+k.reclaimed+' 项，因保护记录已满拒绝 '+k.rejected+' 次。'+
+        (shared?'共享回执 '+shared.retainedAliases+' / '+shared.aliasLimit+' 项，因共享上限拒绝 '+shared.refused+' 次。':'')+
         (k.nextReleaseMs===null?'':'预计约 '+Math.max(1,Math.ceil(k.nextReleaseMs/1000))+' 秒后释放下一项。'):'';
       const check=data.integrity;
       audit.hidden=!check?.checked;

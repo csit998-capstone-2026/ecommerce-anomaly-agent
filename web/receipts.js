@@ -59,9 +59,12 @@ export function releaseRequest(version,key){
 // A busy response is final only on a unique first submission.
 export function capacityRefusal(error,version,key){
   if(error?.status!==429)return;
-  const known=uuid.test(error.requestId)&&['CAPACITY','KEY_CAPACITY','UPLOAD_CAPACITY'].includes(error.code);
+  const known=uuid.test(error.requestId)&&['CAPACITY','KEY_CAPACITY','SHARE_CAPACITY','UPLOAD_CAPACITY'].includes(error.code);
   const first=known&&pending.get(version)===key&&!retried.has(key)&&inFlight.get(key)===1;
   if(first)closeRequest(version,key);
+  if(error.code==='SHARE_CAPACITY')return '同版共享回执已达上限。'+(first?
+    '本次未创建任务。请从近期任务打开已有报告，或取消勾选“优先使用相同版本的诊断”后单独运行。':
+    '请先核对原提交的回执，避免重复操作。');
   const seconds=Number.isSafeInteger(error.retryAfter)&&error.retryAfter>0&&error.retryAfter<=86400?
     '约 '+error.retryAfter+' 秒后可重试。':'请稍后重试。';
   const reason=error.code==='KEY_CAPACITY'?'重复提交保护记录已满。':error.code==='UPLOAD_CAPACITY'?
