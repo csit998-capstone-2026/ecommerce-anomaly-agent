@@ -224,7 +224,7 @@ function assistantGuide(message: string) {
   if (/可以问|问哪些|能问|问什么|范围|功能|帮助|help|topic/.test(question)) {
     answer = '你可以问日均销量和访客变了多少、哪天首次记录到零库存，以及销量下降的候选原因和反对证据。点击引用可以核对原始记录。';
   } else if (/准备|需要哪些|字段|列名|哪些数据/.test(question)) {
-    answer = '先准备同一家店、同一件商品的按日报表。每行至少有日期和成交件数，最好再提供支付订单、访客、可售库存、商品价格和促销标记。未采集的数值留空，确实为零才填 0。';
+    answer = '先准备商品按日报表。跨店或多商品时请提供门店 ID 和商品 SKU，再选择一个商品。每行至少有日期和成交件数，最好再提供支付订单、访客、可售库存、商品价格和促销标记。未采集的数值留空，确实为零才填 0。';
   } else if (/上传|导入|csv|示例|数据/.test(question)) {
     answer = '在“数据与诊断”选择或拖入按日 CSV，填写门店、商品、对比日期和实际导出时间。点击“载入 CSV 并预检”，数据预检通过后开始诊断。也可以直接导入完整 JSON。';
   } else {
@@ -298,7 +298,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
         mode: 'local-report',
         modelConfigured: false,
         description: '本地结构化报告问答；尚未接入大模型 API。',
-        supportedTopics: ['销量下降的候选原因', '证据依据', '经营建议', '数据缺口'],
+        supportedTopics: ['销量下降的候选原因', '证据依据', '经营建议', '数据缺口', '比较两个候选原因', '指定原因的反证'],
       });
     }
     if (url.pathname === '/api/assistant/messages') {
@@ -314,7 +314,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (run.status !== 'completed' || !run.report) {
         return sendJson(response, 409, { error: 'Diagnosis report is not available yet' });
       }
-      return sendJson(response, 200, answerFromReport(run.report, message));
+      return sendJson(response, 200, {...answerFromReport(run.report,message),runId,inputVersion:run.inputVersion});
     }
     const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap)$/.exec(url.pathname);
     if (url.pathname === '/api/datasets/basket-example' || demonstration) {

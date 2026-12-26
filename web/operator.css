@@ -187,6 +187,11 @@ body { color:var(--ink); background:#f7f9fc; }
 .assistant-messages {min-height:130px}
 .assistant-readings,.assistant-suggestions {gap:8px;display:flex;overflow-x:auto;flex-wrap:nowrap;flex:none;align-items:center;padding:6px 3px 8px}
 .assistant-readings button {flex:none;font-size:14px;min-height:38px;padding:7px 13px;color:#173986;border-radius:9px;background:#ebf2ff;border:1px solid transparent}
+#assistant-compare {background:#e7f5f2;color:#145d52;border-color:#c3e5db}
+.assistant-references .citation-chip {display:grid;gap:3px;max-width:100%;min-width:0;font-size:12px;color:#375987}
+.assistant-references .citation-chip a {display:inline-flex;align-items:center;min-height:34px;max-width:100%;word-break:break-word;font-size:12px}
+.assistant-references .against {color:#844503}
+.assistant-references .against a {color:#793c06;background:#fff1de}
 .assistant-readings button:hover {border-color:#88a5e5;background:#e1ecff}
 .assistant-suggestions button {white-space:nowrap;min-height:40px;background:#fff;font-weight:500}
 .is-welcome .assistant-suggestions {justify-content:center}

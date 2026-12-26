@@ -209,7 +209,10 @@ function renderAssistantSuggestions(questions) {
     typeof item === 'string' && item.trim() && item.length <= 120).slice(0, 4) : [];
   const container = $('#assistant-suggestions');
   container.replaceChildren();
+  const already=new Set(Array.from(document.querySelectorAll('#assistant-readings button'),el=>el.dataset.question));
   for (const question of selected.length ? selected : defaultAssistantQuestions) {
+    if(already.has(question))continue;
+    already.add(question);
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.question = question;
@@ -237,14 +240,29 @@ function appendAssistantMessage(role, message, referenceIds = []) {
       const item = document.createElement('a');
       item.href = '#' + evidenceTarget(currentView.completedRunId, id);
       item.textContent = id;
-      references.appendChild(item);
+      const evidence=currentView.dashboard?.evidence?.find(row=>row.evidenceId===id);
+      if(!evidence){references.append(item);continue}
+      const wrap=document.createElement('span');
+      wrap.className='citation-chip';
+      const name=document.createElement('span');
+      const against=evidence.polarity==='contradicts';
+      name.textContent=causeName(evidence.cause)+' · '+(against?'反证':'支持');
+      wrap.classList.toggle('against',against);
+      item.setAttribute('aria-label',name.textContent+'，打开原始记录 '+id);
+      wrap.append(name,item);
+      references.append(wrap);
     }
     article.appendChild(references);
   }
   const log = $('#assistant-messages');
   log.appendChild(article);
   $('#assistant').classList.remove('is-welcome');
-  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  requestAnimationFrame(()=>{
+    if(!article.isConnected)return;
+    if(article.offsetHeight>log.clientHeight-20){
+      log.scrollTop+=article.getBoundingClientRect().top-log.getBoundingClientRect().top-6;
+    }else log.scrollTop=log.scrollHeight;
+  });
 }
 
 let launching=false;
@@ -312,6 +330,18 @@ function setChatContext(runId, dashboard = null, revision = null) {
     const measured=Number.isFinite(ratio)&&!summary.gap?
       '日均销量'+(ratio===0?'持平':(ratio>0?'上升 ':'下降 ')+(scope.sensitivity?.displayPercent??number(Math.abs(ratio)*100,1)+'%'))+'。':'';
     appendAssistantMessage('assistant',measured+(outcomeLabels[scope.outcome]||'诊断完成')+'。'+scope.recommendation);
+    const included=new Set(dashboard.context?.items?.map(x=>x.id));
+    const available=(dashboard.causes||[]).filter(row=>
+      [...(row.supportEvidenceIds||[]),...(row.contradictionEvidenceIds||[])].some(id=>included.has(id)));
+    if(available.length>=2&&!scope.verification?.screening){
+      const topics=available.slice(0,2).map(row=>causeName(row.cause));
+      const short={stockout:'缺货',traffic_decline:'流量',conversion_decline:'转化',price_or_promotion_change:'价格或促销'};
+      const compare=document.createElement('button');
+      compare.type='button';compare.id='assistant-compare';
+      compare.textContent='对照'+available.slice(0,2).map(row=>short[row.cause]).join('与');
+      compare.dataset.question='比较'+topics.join('和')+'的证据，哪一项更能解释销量初跌？';
+      readings.append(compare);
+    }
     for(const [key,text] of Object.entries({visitors:'访客变化多少？',stock:'库存有几天为零？',conversion:'支付转化变化多少？',price:'价格变化多少？'})){
       const figure=scope.figures?.[key];
       if(figure?.state!=='available'||!figure.citations?.length)continue;
@@ -386,6 +416,14 @@ async function sendAssistantMessage(rawMessage) {
     if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     if (reply?.mode !== 'local-report' || typeof reply.answer !== 'string') {
       throw new Error('问答接口返回格式不完整。');
+    }
+    if(runId){
+      const available=new Set(currentView.dashboard?.context?.items?.map(e=>e.id));
+      const ids=reply.referenceIds;
+      if(reply.runId!==runId||reply.inputVersion!==currentView.activeVersion||
+        !Array.isArray(ids)||ids.length>8||ids.some(id=>!available.has(id))||new Set(ids).size!==ids.length){
+        throw Error('回答与当前报告的任务、版本或证据不一致。请重新打开该报告。');
+      }
     }
     appendAssistantMessage('assistant', reply.answer, reply.referenceIds);
     renderAssistantSuggestions(reply.suggestions);

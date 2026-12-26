@@ -1,3 +1,4 @@
+import {boundedRequest,focusedAnswer,parseFocus} from './evidence-focus.ts';
 import type { ScreenReview } from '../runtime/screen-review.ts';
 import type { Revision } from '../runtime/supplements.ts';
 import type { BusinessOutcome } from '../runtime/business-state.ts';
@@ -218,7 +219,7 @@ function readNumber(report:DiagnosisReport, figures:OperatorFigures, message:str
 }
 
 /** Answer a bounded set of report questions without model, network, env, or raw-data access. */
-export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures;revision?:Revision;outcome?:BusinessOutcome;sensitivity?:ScreenReview}, message: string): LocalReportAnswer {
+export function answerGeneralReport(report: DiagnosisReport & {figures?:OperatorFigures;revision?:Revision;outcome?:BusinessOutcome;sensitivity?:ScreenReview}, message: string): LocalReportAnswer {
   if(/判断.*稳|敏感|大单影响|排除一个|哪几天.*改变|单日影响|复核门槛|差几件|稳健|sensitivity|stability/i.test(message.normalize('NFKC'))){
     const s=report.sensitivity;
     return {mode:'local-report',referenceIds:[],suggestions:[...SUGGESTIONS.sales],
@@ -362,4 +363,12 @@ export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFig
     referenceIds: topic === 'gaps' ? [] : references(evidence),
     suggestions: [...SUGGESTIONS[topic]],
   };
+}
+
+export function answerFromReport(report:Parameters<typeof answerGeneralReport>[0],message:string):LocalReportAnswer {
+  const boundary=boundedRequest(message);
+  if(boundary)return boundary;
+  const focus=parseFocus(message);
+  if(focus&&!report.verification.screening)return focusedAnswer(report,focus,evidenceSummary);
+  return answerGeneralReport(report,message);
 }
