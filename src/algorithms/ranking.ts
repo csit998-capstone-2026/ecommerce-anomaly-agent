@@ -278,17 +278,20 @@ export function rankCauses(
     temporalRole?: Evidence['temporalRole'],
   ): void => {
     if (polarity === 'contradicts' && options.useCounterEvidence === false) return;
+    const timingGap=controls.timeline&&options.useTemporal!==false&&polarity==='supports'&&
+      salesDropDay&&!when&&(cause==='stockout'||cause==='price_or_promotion_change');
     evidence.push({
       evidenceId: `ev-${cause}-${evidence.length + 1}`,
       caseId: diagnosisCase.caseId,
       cause,
-      observationIds: [...new Set(ids)],
+      observationIds: [...new Set(timingGap?[...ids,...onsetIds]:ids)],
       polarity,
       strength: clamp(strength),
       quality: options.useQuality === false ? 1 : clamp(quality),
       temporalMatch: options.useTemporal === false ? 1 :
         polarity === 'supports' ? explicitTemporalMatch ?? temporalMatch(when, salesDropDay) : 1,
       ...(when && options.useTemporal !== false ? { eventDay: when, salesDropDay, temporalRole } : {}),
+      ...(timingGap?{salesDropDay,temporalRole:'uncertain' as const}:{}),
       explanation,
     });
   };

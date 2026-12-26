@@ -101,3 +101,16 @@ test('M4/5: precise chronology is explained only when present in the answer budg
   assert.equal(old.verification.timing,undefined);
   assert.notEqual(old.verification.status,'supported');
 });
+test('a strong period average with unknown onset cannot confirm an offer as the first cause',async()=>{
+  for(const {input,prices} of corpus.filter(x=>x.label.scenario==='priceGap')){
+    const r=await diagnoseWithTools(input.diagnosisCase,createJsonReadOnlyTools(input),{metricCosts:prices});
+    assert.notEqual(r.verification.status,'supported');
+    for(const item of r.evidence.filter(e=>e.cause==='price_or_promotion_change'&&e.polarity==='supports')){
+      assert.equal(item.temporalRole,'uncertain');
+      assert.ok(item.salesDropDay);
+      assert.ok(item.observationIds.some(id=>r.observations.find(o=>o.observationId===id)?.metric==='units_sold'));
+    }
+    assert.match(r.verification.reason,/起跌|初跌/);
+    assert.match(answerFromReport(r,'还需要什么数据').answer,/起跌|初跌/);
+  }
+});

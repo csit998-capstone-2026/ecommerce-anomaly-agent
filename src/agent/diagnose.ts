@@ -107,6 +107,10 @@ interface QueryOutcome {
 }
 
 function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
+  if(verification.timingGap){
+    const metric=verification.timingGap.cause==='stockout'?'可售库存':'价格与促销';
+    return '先补齐 '+verification.timingGap.day+' 的'+metric+'记录，再比较起跌前后的变化。';
+  }
   if(verification.screening?.outcome==='normal')return '继续观察日均销量与访客趋势，当前无需针对异常采取经营动作。';
   if(verification.screening?.outcome==='zero_baseline')return '改选有成交、天数和星期分布相近的对照期，再发起诊断。';
   if(verification.timing?.outcome==='joint'){

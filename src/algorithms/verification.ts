@@ -504,6 +504,14 @@ export function verifyConclusion(
   const onsetGap = options.useOnsetFollowUp !== false && top.cause === 'stockout' &&
     contradicts.some(item => item.temporalRole === 'after_onset');
   const controls = options.diagnosticControls ?? DEFAULT_DIAGNOSTIC_CONTROLS;
+  if(controls.timeline&&!salesMissing&&!conflicts.length&&!coverageGaps.length&&supports.length&&
+    (top.cause==='price_or_promotion_change'||top.cause==='stockout')&&
+    supports.every(e=>e.temporalRole==='uncertain'&&e.salesDropDay)){
+    const day=supports[0]!.salesDropDay!;
+    const metric=top.cause==='stockout'?'可售库存':'价格和促销';
+    return {caseId:diagnosisCase.caseId,status:'insufficient',timingGap:{day,cause:top.cause},
+      reason:'销量起跌日（'+day+'）缺少可核对的'+metric+'记录，不能用之后的变化解释最初下跌'};
+  }
   const orderCheck = controls.accounting && !conflicts.length && top.cause === 'conversion_decline'
     ? inspectOrders(diagnosisCase, fresh) : undefined;
   const upstreamCheck = needsUpstreamCheck(diagnosisCase, fresh, top, controls, orderCheck);
