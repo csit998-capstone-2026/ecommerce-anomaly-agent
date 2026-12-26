@@ -1,3 +1,4 @@
+import { requestKey, closeRequest, matchesRun, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv } from './daily-csv.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -57,7 +58,8 @@ const currentView = {
   dataset: null, datasetBody: null, datasetName: null, datasetKind: null, datasetVersion: 0,
   validation: null, activeRunId: null, activeRunFromHistory: false,
   completedRunId: null, assistantBusy: false, pollTimer: null, apiAvailable: false,
-  demoRunId: null, csvRevision: 0, runSelection: 0,
+  activeVersion: null, historyEpoch: 0, pollEpoch: 0, chatEpoch: 0, preflightEpoch: 0,
+  history: null, submitting:false, activeStatus:null, demoRunId: null, csvRevision: 0, runSelection: 0,
 };
 
 function isDashboardPayload(value) {
@@ -84,13 +86,25 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
     if (!response.ok) {
       const error = new Error(data?.error || `请求失败（HTTP ${response.status}）。`);
       error.status = response.status;
+      error.code = data?.code;
+      error.requestId = response.headers.get('x-request-id');
       throw error;
     }
     return data;
   } finally { clearTimeout(timer); }
 }
 
+const refreshOperations = operationsPanel(fetchJson);
+function showStep(n) {
+  document.querySelectorAll('.workflow-steps span').forEach((el,i)=>{
+    if (i===n-1) el.setAttribute('aria-current','step');
+    else el.removeAttribute('aria-current');
+    el.classList.toggle('done',i<n-1);
+  });
+}
+
 async function loadData() {
+  const historyEpoch=++currentView.historyEpoch;
   void loadMockComparison();
   const [healthResult, rawEvaluation, runsResult, assistantStatus] = await Promise.allSettled([
     fetchJson('/api/health'), fetchJson('/api/evaluations/latest'),
@@ -118,6 +132,7 @@ async function loadData() {
   currentView.evaluationFallback = fallback;
   renderEvaluations(evaluations, fallback);
   renderExperimentProvenance(evaluations, fallback);
+  if (historyEpoch!==currentView.historyEpoch) return;
   if (runsResult.status === 'fulfilled' && Array.isArray(runsResult.value?.runs)) {
     renderRunHistory(runsResult.value);
     const latestCompleted = runsResult.value.runs.find((run) => run.status === 'completed');
@@ -199,6 +214,8 @@ function appendAssistantMessage(role, message, referenceIds = []) {
 
 function setChatContext(runId, dashboard = null) {
   if (currentView.completedRunId === runId) return;
+  currentView.chatEpoch++;
+  setAssistantBusy(false);
   currentView.completedRunId = runId;
   $('#assistant-messages').replaceChildren();
   $('#assistant-feedback').className = '';
@@ -233,6 +250,7 @@ async function sendAssistantMessage(rawMessage) {
     return;
   }
   const runId = currentView.completedRunId;
+  const chatEpoch=currentView.chatEpoch;
   appendAssistantMessage('user', message);
   $('#assistant-input').value = '';
   $('#assistant-feedback').className = '';
@@ -243,7 +261,7 @@ async function sendAssistantMessage(rawMessage) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...(runId ? { runId } : {}), message }),
     }, 15_000);
-    if (runId !== currentView.completedRunId) return;
+    if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     if (reply?.mode !== 'local-report' || typeof reply.answer !== 'string') {
       throw new Error('问答接口返回格式不完整。');
     }
@@ -253,13 +271,15 @@ async function sendAssistantMessage(rawMessage) {
       ? '回答来自当前结构化诊断报告，证据与建议仍需人工复核。'
       : '尚无诊断报告；请先导入数据并完成诊断。';
   } catch (error) {
-    if (runId !== currentView.completedRunId) return;
+    if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     $('#assistant-input').value = message;
     $('#assistant-feedback').className = 'error';
     $('#assistant-feedback').textContent = `问答失败：${error?.name === 'AbortError' ? '请求超时' : error?.message || '服务不可用'}。问题已保留，可重试。`;
   } finally {
-    setAssistantBusy(false);
-    $('#assistant-input').focus();
+    if(chatEpoch===currentView.chatEpoch) {
+      setAssistantBusy(false);
+      if (!$('#view-assistant').hidden) $('#assistant-input').focus();
+    }
   }
 }
 
@@ -1001,7 +1021,7 @@ function activateView() {
   const target = location.hash.slice(1);
   const experiments = target === 'experiments' || target === 'cases';
   const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/[^/]+$/.exec(target);
-  const workbench = evidenceLink || ['workbench', 'workflow', 'result-overview', 'diagnosis', 'sources'].includes(target);
+  const workbench = evidenceLink || ['workbench', 'workflow', 'history', 'json-upload', 'result-overview', 'diagnosis', 'sources'].includes(target);
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
   $('#view-assistant').hidden = view !== 'assistant';
   $('#view-workbench').hidden = view !== 'workbench';
@@ -1014,6 +1034,7 @@ function activateView() {
     if (selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  if(target==='json-upload') $('#json-upload').open=true;
   if (evidenceLink) {
     const runId = evidenceLink[1];
     if (runId !== currentView.activeRunId) {
@@ -1041,8 +1062,17 @@ function datasetDeclaration(dataset) {
 
 function resetResult() {
   currentView.runSelection++;
+  currentView.pollEpoch++;
+  currentView.activeVersion=null;
+  currentView.submitting=false;
+  currentView.activeStatus=null;
+  $('#run-timing').hidden=true;
+  $('#run-cancel').hidden=true;
+  $('#run-cancel').disabled=false;
+  $('#result-download').removeAttribute('href');
+  showStep(currentView.validation?3:currentView.datasetBody?2:1);
   currentView.demoRunId = null;
-  $('#demo-feedback').textContent = '选择一份经营报表，现场运行预检与只读诊断。';
+  $('#demo-feedback').textContent = '不需要准备文件，可以先看一份示例。';
   currentView.dashboard = null;
   currentView.importedFile = null;
   currentView.activeRunId = null;
@@ -1068,6 +1098,7 @@ function openHistoryRun(runId) {
   resetResult();
   currentView.activeRunId = runId;
   currentView.activeRunFromHistory = true;
+  currentView.activeVersion=currentView.history?.runs.find(row=>row.runId===runId)?.inputVersion??null;
   $('#run-status').textContent = '正在读取任务 ' + runId + '……';
   $('#run-progress').replaceChildren();
   $('#run-refresh').hidden = false;
@@ -1102,9 +1133,9 @@ function setDataset(dataset, name, isExample = false, kind = 'json') {
   return validateDataset(currentView.datasetVersion);
 }
 
-async function postDataset(path, body) {
+async function postDataset(path, body, headers={}) {
   return fetchJson(path, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    method: 'POST', headers: { 'content-type': 'application/json',...headers }, body,
   }, 15_000);
 }
 
@@ -1125,22 +1156,25 @@ function renderValidation(data) {
 
 async function validateDataset(version = currentView.datasetVersion) {
   if (!currentView.datasetBody) return;
+  const epoch=++currentView.preflightEpoch;
   currentView.validation = null;
+  showStep(2);
   $('#validate-button').disabled = true;
   $('#run-button').disabled = true;
   $('#validation-summary').textContent = '正在预检数据结构、覆盖率与冲突……';
   try {
     const result = await postDataset('/api/datasets/validate', currentView.datasetBody);
-    if (version !== currentView.datasetVersion) return;
-    if (!result?.valid || !Array.isArray(result.metrics)) throw new Error('预检响应格式不完整。');
+    if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
+    if (!result?.valid || !/^[a-f0-9]{64}$/.test(result.inputVersion) || !Array.isArray(result.metrics)) throw new Error('预检响应格式不完整。');
     currentView.validation = result;
     renderValidation(result);
-    $('#run-button').disabled = false;
+    showStep(3);
+    $('#run-button').disabled = currentView.submitting || ['queued','running'].includes(currentView.activeStatus);
     if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
     setImportStatus('数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
   } catch (error) {
-    if (version !== currentView.datasetVersion) return;
+    if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
     currentView.validation = null;
     $('#validation-summary').className = 'validation-summary error';
     $('#validation-summary').textContent = `预检失败：${error?.name === 'AbortError' ? '服务超时，请稍后重试。' : error?.message || '请检查文件。'}`;
@@ -1148,21 +1182,32 @@ async function validateDataset(version = currentView.datasetVersion) {
     setImportStatus('数据尚未通过预检，诊断按钮保持禁用。修正文件或点击“重新预检”。', 'error');
     if (currentView.datasetKind === 'csv') setCsvStatus(`CSV 已转换，但服务端预检失败：${error?.message || '请检查数据。'}`, 'error');
   } finally {
-    if (version === currentView.datasetVersion) $('#validate-button').disabled = false;
+    if (version === currentView.datasetVersion && epoch===currentView.preflightEpoch) $('#validate-button').disabled = false;
   }
 }
 
 function runStatusLabel(status) {
-  return { queued: '排队中', running: '正在诊断', completed: '诊断完成', failed: '诊断失败' }[status] || '状态未知';
+  return { queued: '排队中', running: '正在诊断', completed: '诊断完成', failed: '诊断失败', cancelled:'已取消' }[status] || '状态未知';
 }
 
 function renderRunState(run) {
   const status = run?.status;
   const label = runStatusLabel(status);
+  currentView.activeStatus=status;
+  showStep(status==='completed'?4:3);
+  const busy=status==='queued'||status==='running';
+  $('#run-cancel').hidden=!busy;
+  $('#run-timing').hidden=!run.progress;
+  $('#run-timing').textContent=renderTiming(run);
+  $('#run-button').disabled = busy || !currentView.validation;
   $('#run-status').innerHTML = `<strong>${escapeHtml(label)}</strong><span>任务 ${escapeHtml(run.runId || '—')} · 门店 ${escapeHtml(run.storeId)} · SKU ${escapeHtml(run.skuId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')}</span>`;
-  $('#run-progress').innerHTML = `<li class="done">数据已提交</li><li class="${status === 'queued' || status === 'running' ? 'current' : status === 'failed' ? 'failed' : 'done'}">${status === 'queued' ? '等待执行' : status === 'running' ? '读取数据并分析' : status === 'failed' ? '任务中断' : '分析完成'}</li><li class="${status === 'completed' ? 'done' : ''}">${status === 'completed' ? '结果可复核' : '等待结论'}</li>`;
+  $('#run-progress').innerHTML = `<li class="done">数据已提交</li><li class="${status === 'queued' || status === 'running' ? 'current' : status === 'failed' ? 'failed' : 'done'}">${status === 'queued' ? '等待执行' : status === 'running' ? '读取数据并分析' : status === 'failed' ? '任务中断' : status==='cancelled'?'已取消':'分析完成'}</li><li class="${status === 'completed' ? 'done' : ''}">${status === 'completed' ? '结果可复核' : '等待结论'}</li>`;
   $('#run-refresh').hidden = false;
   $('#run-error').hidden = status !== 'failed';
+  if(status==='cancelled'){
+    $('#demo-feedback').textContent='任务已取消。可以再次运行或切换数据。';
+    currentView.demoRunId=null;
+  }
   if (status === 'failed') {
     $('#run-error').textContent = run.error || '诊断失败，请检查数据后重新提交。';
     if (currentView.demoRunId === run.runId) {
@@ -1177,7 +1222,7 @@ function renderRunState(run) {
     $('#diagnosis').hidden = true;
     $('#sources').hidden = true;
     $('#result-empty').hidden = false;
-    $('#result-empty').querySelector('p').textContent = status === 'failed'
+    $('#result-empty').querySelector('p').textContent = status==='cancelled'?'已取消本次任务。未生成报告。':status === 'failed'
       ? '本次任务未生成诊断结论。请检查预检结果和任务错误后重试。'
       : '任务仍在执行。完成后将显示趋势、原因、证据和建议。';
     $('#jump-result').hidden = true;
@@ -1188,6 +1233,10 @@ function renderRunState(run) {
     currentView.dashboard = run.dashboard;
     setChatContext(run.runId, run.dashboard);
     renderDashboard(run.dashboard, false, run.report?.observations);
+    $('#next-step').replaceChildren();
+    const lead=document.createElement('strong');
+    lead.textContent='建议先做';
+    $('#next-step').append(lead,document.createTextNode(run.dashboard.run.recommendation||'请先检查数据质量。'));
     renderResultProvenance(run.dashboard);
     $('#result-empty').hidden = true;
     $('#result-overview').hidden = false;
@@ -1196,6 +1245,7 @@ function renderRunState(run) {
     $('#jump-result').hidden = false;
     $('#report-link').hidden = false;
     $('#report-link').href = `/api/runs/${encodeURIComponent(run.runId)}/report`;
+    $('#result-download').href=$('#report-link').href;
     if (location.hash.startsWith('#evidence/' + run.runId + '/')) activateView();
     else if (currentView.demoRunId === run.runId) {
       currentView.demoRunId = null;
@@ -1221,10 +1271,23 @@ function renderRunState(run) {
 }
 
 async function pollRun(runId) {
+  const epoch=++currentView.pollEpoch;
   clearTimeout(currentView.pollTimer);
   try {
     const run = await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
-    if (currentView.activeRunId !== runId) return;
+    if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
+    if(!matchesRun(runId,run,currentView.activeVersion)) {
+      const version=currentView.activeVersion;
+      resetResult();
+      currentView.activeRunId=runId;
+      currentView.activeVersion=version;
+      $('#run-refresh').hidden=false;
+      $('#run-error').hidden=false;
+      $('#run-error').textContent='任务或报告的数据范围不一致，已隔离本次响应。请刷新任务状态。';
+      $('#run-button').disabled=!currentView.validation;
+      return;
+    }
+    currentView.activeVersion=run.inputVersion;
     renderRunState(run);
     if (run.status === 'queued' || run.status === 'running') {
       currentView.pollTimer = setTimeout(() => { void pollRun(runId); }, 1200);
@@ -1233,9 +1296,10 @@ async function pollRun(runId) {
       $('#run-button').textContent = !currentView.validation ? '开始诊断'
         : currentView.activeRunFromHistory ? '诊断已选数据' : '再次诊断';
       void refreshHistory();
+      void refreshOperations();
     }
   } catch (error) {
-    if (currentView.activeRunId !== runId) return;
+    if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
     if (error?.status === 404) {
       resetResult();
       $('#run-status').textContent = '任务 ' + runId + ' 已失效。';
@@ -1245,6 +1309,7 @@ async function pollRun(runId) {
       $('#run-button').disabled = !currentView.validation;
       $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
       void refreshHistory();
+      void refreshOperations();
       return;
     }
     $('#run-error').hidden = false;
@@ -1254,24 +1319,31 @@ async function pollRun(runId) {
 }
 
 async function submitRun(isDemo = false) {
-  if (!currentView.validation || !currentView.datasetBody) return;
+  if (currentView.submitting || !currentView.validation || !currentView.datasetBody) return;
+  const version=currentView.validation.inputVersion;
+  const key=requestKey(version);
   const body = currentView.datasetBody;
   const datasetName = currentView.datasetName;
   resetResult();
+  currentView.submitting=true;
   const selection = currentView.runSelection;
   $('#run-button').disabled = true;
   $('#run-button').textContent = '正在提交…';
   $('#run-error').hidden = true;
   $('#run-status').textContent = '正在向本地服务提交诊断任务……';
   try {
-    const accepted = await postDataset('/api/runs', body);
-    if (!accepted?.runId || accepted.status !== 'queued') throw new Error('任务服务返回格式不完整。');
+    const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version});
+    if (!accepted?.runId || accepted.inputVersion!==version ||
+        !['queued','running','completed','failed','cancelled'].includes(accepted.status))
+      throw new Error('任务服务返回格式不完整。');
+    closeRequest(version,key);
     if (selection !== currentView.runSelection) {
       // Another input or history entry now owns the result panel.
       void refreshHistory();
       return;
     }
     currentView.activeRunId = accepted.runId;
+    currentView.activeVersion=version;
     if (isDemo) {
       currentView.demoRunId = accepted.runId;
       $('#demo-feedback').textContent = '示例已通过预检，正在执行诊断…';
@@ -1279,38 +1351,86 @@ async function submitRun(isDemo = false) {
     currentView.activeRunFromHistory = false;
     currentView.importedFile = datasetName;
     $('#run-button').textContent = '诊断进行中';
-    renderRunState(accepted);
+    if(['queued','running'].includes(accepted.status))renderRunState(accepted);
+    else $('#run-status').textContent='已找到同一次提交，正在获取原报告。';
     void refreshHistory();
     void pollRun(accepted.runId);
   } catch (error) {
     if (selection !== currentView.runSelection) return;
-    $('#run-error').hidden = false;
-    $('#run-error').textContent = `提交失败：${error?.name === 'AbortError' ? '请求超时，请查看历史任务，避免重复提交。' : error?.message || '服务不可用。'}`;
-    $('#run-status').textContent = '未确认任务是否已提交。可刷新历史列表核对。';
-    $('#run-button').disabled = false;
+    const code=error?.status;
+    if([409,410,412].includes(code))closeRequest(version,key);
+    if(code===412){
+      currentView.validation=null;
+      $('#validation-summary').textContent='预检结果与提交的内容不一致，请重新预检。';
+      $('#validation-summary').className='validation-summary error';
+      $('#validation-metrics').replaceChildren();
+      showStep(2);
+    }
+    const hint=({409:'本次提交与原内容冲突。请检查数据后重新诊断。',
+      410:'原任务已过期。核对数据后可创建新任务。',
+      412:'数据版本已改变，请重新预检。',429:'当前任务已满。请稍后重试，本次未创建任务。',
+      400:'数据未通过校验，请检查输入。',503:'服务正在关闭，请稍后重试。'})[code] ||
+      '尚未确认提交结果。点击“重试提交”可取回同一次任务。';
+    $('#run-error').hidden=false;
+    $('#run-error').textContent=hint+(error?.requestId?' 请求编号 '+error.requestId:'');
+    $('#run-status').textContent='未取得本次提交的报告。';
+    $('#run-button').disabled=!currentView.validation;
+    $('#run-button').textContent=[409,410,412,400].includes(code)?'开始诊断':'重试提交';
   } finally {
-    if (selection === currentView.runSelection && !currentView.activeRunId) $('#run-button').textContent = '开始诊断';
+    if(selection===currentView.runSelection) currentView.submitting=false;
+  }
+}
+
+async function cancelActive() {
+  const id=currentView.activeRunId;
+  const selection=currentView.runSelection;
+  if(!id||!['queued','running'].includes(currentView.activeStatus))return;
+  $('#run-cancel').disabled=true;
+  clearTimeout(currentView.pollTimer);
+  currentView.pollEpoch++;
+  try {
+    await postDataset('/api/runs/'+encodeURIComponent(id)+'/cancel','{}');
+    if(selection===currentView.runSelection)await pollRun(id);
+  } catch(error) {
+    if(selection!==currentView.runSelection)return;
+    if([409,404].includes(error?.status))await pollRun(id);
+    else{
+      $('#run-error').hidden=false;
+      $('#run-error').textContent='取消未确认。请刷新任务状态，必要时再次取消。';
+    }
+  } finally {
+    if(selection===currentView.runSelection)$('#run-cancel').disabled=false;
   }
 }
 
 function renderRunHistory(data) {
-  const runs = Array.isArray(data?.runs) ? data.runs : [];
+  currentView.history=data;
+  const all=Array.isArray(data?.runs)?data.runs:[];
+  $('#run-count').textContent=String(all.length);
+  const query=$('#history-query').value.trim().toLowerCase();
+  const filter=$('#history-filter').value;
+  const runs=all.filter(row=>(!filter||(filter==='active'?['queued','running'].includes(row.status):filter===row.status))
+    &&[row.runId,row.skuId,row.storeId].some(s=>String(s).toLowerCase().includes(query)));
   $('#run-history').innerHTML = runs.map((run) => {
     const declared = run.sourceDeclaration?.synthetic;
     const origin = declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
     return `<div class="run-history-item"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong><span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
   }).join('');
   $('#history-empty').hidden = runs.length > 0;
-  if (!data) $('#history-empty').textContent = '暂时无法读取历史任务。请确认本地服务已启动后刷新。';
+  if(all.length>0&&!runs.length) $('#history-empty').textContent='没有匹配的任务，请调整搜索条件。';
+  else if (!data) $('#history-empty').textContent = '暂时无法读取历史任务。请确认本地服务已启动后刷新。';
   else $('#history-empty').textContent = `暂无任务。记录只保存在本机内存，最多 ${data.maxRecords || '有限'} 条，服务重启后清空。`;
 }
 
 async function refreshHistory() {
+  const epoch=++currentView.historyEpoch;
   try {
     const data = await fetchJson('/api/runs');
+    if(epoch!==currentView.historyEpoch)return;
     if (!Array.isArray(data?.runs)) throw new Error('任务列表格式不完整。');
     renderRunHistory(data);
   } catch (error) {
+    if(epoch!==currentView.historyEpoch)return;
     if (!$('#run-history').children.length) renderRunHistory(null);
     else setImportStatus(`任务列表刷新失败：${error?.message || '服务不可用'}。已保留上次列表。`, 'error');
   }
@@ -1548,11 +1668,15 @@ $('#demo-sample').addEventListener('change', () => {
   $('#demo-label').textContent = publicReplay ? '公开交易汇总' : '合成数据';
   $('#demo-feedback').textContent = publicReplay
     ? 'UCI Online Retail · 仅有销量，不含访客、库存和原因标签。'
-    : '选择一份经营报表，现场运行预检与只读诊断。';
+    : '不需要准备文件，可以先看一份示例。';
 });
 $('#download-example').addEventListener('click', downloadExampleDataset);
 $('#validate-button').addEventListener('click', () => { void validateDataset(); });
 $('#run-button').addEventListener('click', () => { void submitRun(); });
+$('#run-cancel').addEventListener('click',cancelActive);
+$('#history-query').addEventListener('input',()=>renderRunHistory(currentView.history));
+$('#history-filter').addEventListener('change',()=>renderRunHistory(currentView.history));
+$('#jump-json').addEventListener('click',()=>{$('#json-upload').open=true;});
 $('#history-refresh').addEventListener('click', () => { void refreshHistory(); });
 $('#run-refresh').addEventListener('click', () => {
   if (currentView.activeRunId) void pollRun(currentView.activeRunId);

@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f7f9fc" />
     <title>电商经营异常诊断系统</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./operator.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -23,9 +24,9 @@
           <a href="#experiments" data-view="experiments">算法实验</a>
         </nav>
         <div class="sidebar-bottom">
-          <span class="sidebar-caption">研究范围</span>
+          <span class="sidebar-caption">本地工作区</span>
           <strong>单店 · 单 SKU · 销量下降</strong>
-          <p>只读查询；结论附证据与不确定性。任务保存在本机内存，重启即清空。</p>
+          <p>仅分析数据，不会改价或补货。服务重启后任务清空。</p>
         </div>
       </aside>
 
@@ -57,17 +58,26 @@
 
         <div id="view-workbench" class="workspace-view" hidden>
           <section id="workbench" class="hero-section">
-            <div class="eyebrow"><span class="eyebrow-line"></span>ECOMMERCE DIAGNOSIS</div>
             <div class="hero-heading-row">
               <div>
-                <h1>电商经营异常诊断系统</h1>
-                <p class="hero-description">上传单店单 SKU 经营数据，预检后启动只读 Agent 诊断，查看原因、证据和经营建议。</p>
+                <h1>销量异常诊断</h1>
+                <p class="hero-description">比较两段日期的日均销量，核对初跌原因和后续影响。</p>
               </div>
-              <a class="primary-link" href="#result-overview" id="jump-result" hidden>查看诊断结果</a>
+              <div class="work-links">
+                <a href="#history">近期任务 <span id="run-count">0</span></a>
+                <a class="primary-link" href="#result-overview" id="jump-result" hidden>查看诊断结果</a>
+              </div>
             </div>
+            <details id="operations">
+              <summary>运行状况</summary>
+              <div class="operations-detail">
+                <dl id="operations-stats" aria-label="本次服务运行状态"></dl>
+                <div><p id="operations-stamp" role="status"></p><button class="secondary-button" type="button" id="operations-refresh">刷新状态</button></div>
+              </div>
+            </details>
             <div class="sample-launch">
               <div class="sample-copy"><label for="demo-sample">快速体验<span id="demo-label">合成数据</span></label>
-                <p id="demo-feedback" role="status" aria-live="polite">选择一份经营报表，现场运行预检与只读诊断。</p>
+                <p id="demo-feedback" role="status" aria-live="polite">不需要准备文件，可以先看一份示例。</p>
               </div>
               <select id="demo-sample" aria-describedby="demo-feedback">
                 <option value="02">02 · 销量与访客同步变化</option>
@@ -81,15 +91,15 @@
               </select>
               <button id="demo-run" type="button" class="primary-button">运行示例</button>
             </div>
-            <div id="provenance-banner" class="provenance-banner" role="status" aria-live="polite">尚未提交数据。上传文件中的来源和合成标记属于上传者声明，系统不会自动核实真实业务来源。</div>
+            <div id="provenance-banner" class="provenance-banner" role="status" aria-live="polite">数据仅供本机分析。上传文件的来源由提供者声明。</div>
           </section>
 
           <section id="workflow" class="section-block workflow-section" aria-labelledby="workflow-heading">
-            <div class="section-heading"><div><span class="section-index">01 / WORKFLOW</span><h2 id="workflow-heading">发起经营诊断</h2><p>选择数据 → 检查数据质量 → 提交诊断。系统不会执行改价、补货等写操作。</p></div></div>
-            <div class="workflow-steps" aria-label="诊断步骤"><span>1 选择数据</span><span>2 数据预检</span><span>3 启动诊断</span><span>4 复核报告</span></div>
+            <h2 id="workflow-heading" class="sr-only">发起经营诊断</h2>
+            <div class="workflow-steps" aria-label="诊断步骤"><span aria-current="step">1 选择数据</span><span>2 数据预检</span><span>3 启动诊断</span><span>4 复核报告</span></div>
             <div class="workflow-grid">
               <article class="panel dataset-card">
-                <div class="panel-header"><div><h3>导入按日经营报表</h3><p>先填单店单 SKU 范围，再选择按日 CSV。各字段由业务报表提供；系统不会补造来源时间。</p></div></div>
+                <div class="panel-header"><div><h3>导入按日经营报表</h3><p>一份 CSV 只包含一个商品。<a id="jump-json" href="#json-upload">直接导入 JSON</a></p></div></div>
                 <form id="csv-import-form" class="csv-import-form">
                   <div class="csv-form-grid">
                     <label for="csv-store-id">门店 ID<input id="csv-store-id" name="storeId" type="text" maxlength="128" autocomplete="off" required placeholder="例如 store-001" /></label>
@@ -108,7 +118,7 @@
                   <div class="csv-form-actions"><button id="csv-submit" class="primary-button" type="submit">载入 CSV 并预检</button><button id="csv-template" class="secondary-button" type="button">下载空白 CSV 模板</button></div>
                   <p id="csv-status" class="import-status" role="status" aria-live="polite">不会用缺失值代替 0；导入后会调用本地服务做数据预检。</p>
                 </form>
-                <details class="advanced-json-import"><summary>高级方式：导入完整 JSON</summary>
+                <details id="json-upload" class="advanced-json-import"><summary>导入完整 JSON</summary>
                   <div class="dataset-controls">
                     <label class="import-button" for="dataset-file">上传 JSON<input id="dataset-file" type="file" accept=".json,application/json" aria-describedby="import-status" disabled /></label>
                     <button id="load-example" class="secondary-button" type="button">载入合成示例</button>
@@ -127,14 +137,20 @@
               </article>
             </div>
             <article class="panel run-status-panel">
-              <div class="panel-header"><div><h3>诊断任务</h3><p>任务排队、执行和完成状态可追踪；记录只保存在本机内存。</p></div><button id="run-button" class="primary-button" type="button" disabled>开始诊断</button></div>
+              <div class="panel-header"><div><h3>诊断任务</h3><p>预检完成后即可运行，查看状态和下载报告。</p></div><button id="run-button" class="primary-button" type="button" disabled>开始诊断</button></div>
               <div id="run-status" class="run-status" role="status" aria-live="polite">尚未提交诊断任务。</div>
+              <p id="run-timing" hidden></p>
               <ol id="run-progress" class="run-progress" aria-label="任务进度"><li>等待提交</li><li>排队与执行</li><li>复核结论</li></ol>
               <div id="run-error" class="run-error" role="alert" hidden></div>
-              <div class="run-actions"><button id="run-refresh" class="secondary-button" type="button" hidden>刷新任务状态</button><a id="report-link" class="export-link" href="#" download hidden>下载诊断报告 JSON</a></div>
+              <div class="run-actions"><button type="button" class="secondary-button" id="run-cancel" hidden>取消任务</button><button id="run-refresh" class="secondary-button" type="button" hidden>刷新任务状态</button><a id="report-link" class="export-link" href="#" download hidden>下载诊断报告 JSON</a></div>
             </article>
-            <article class="panel run-history-panel">
-              <div class="panel-header"><div><h3>近期诊断任务</h3><p>最多保留服务内存中的有限记录；服务重启后历史清空。</p></div><button id="history-refresh" class="secondary-button" type="button">刷新列表</button></div>
+            <article id="history" class="panel run-history-panel" tabindex="-1">
+              <div class="panel-header"><div><h3>近期诊断任务</h3><p>仅保留最近的任务，重启服务后清空。</p></div><button id="history-refresh" class="secondary-button" type="button">刷新列表</button></div>
+              <div class="history-filters">
+                <label class="sr-only" for="history-query">搜索门店、商品或任务编号</label>
+                <input type="search" id="history-query" placeholder="搜索门店、商品或任务编号" />
+                <select id="history-filter" aria-label="任务状态"><option value="">全部状态</option><option value="active">正在处理</option><option value="completed">已完成</option><option value="failed">失败</option><option value="cancelled">已取消</option></select>
+              </div>
               <div id="run-history" class="run-history"></div>
               <div id="history-empty" class="empty-state">暂无任务。请先选择数据并发起诊断。</div>
             </article>
@@ -143,9 +159,10 @@
           <div id="result-empty" class="panel result-empty"><h2>诊断结果将在这里显示</h2><p>完成数据预检并启动诊断后，可查看销量趋势、候选原因、证据、Agent 执行轨迹和完整报告。</p></div>
           <section id="result-overview" class="result-overview" hidden tabindex="-1">
             <div class="section-heading"><div><span class="section-index">02 / RESULT</span><h2>本次诊断概览</h2></div>
-              <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a href="#experiments">算法实验</a></div>
+              <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a href="#experiments">算法实验</a><a id="result-download" download>下载报告</a></div>
             </div>
             <div id="demo-verdict" aria-live="polite"></div>
+            <div id="next-step" class="next-step"></div>
             <p id="order-check" hidden></p>
             <p id="coverage-note"></p>
             <div class="scope-bar">

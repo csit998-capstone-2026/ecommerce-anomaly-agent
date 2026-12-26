@@ -63,6 +63,8 @@ export interface ReadOnlyDiagnosisTools extends ReadPolicyAdapter {
 }
 
 export interface AgentOptions {
+  signal?: AbortSignal;
+  onTrace?(event:AgentTraceEvent):void;
   diagnosticControls?: DiagnosticControls;
   maxFollowUpQueries?: number;
   maxRepairRounds?: number;
@@ -149,7 +151,12 @@ export async function diagnoseWithTools(
     throw new Error('minSalesDeclineRatio must be between 0 and 1');
   }
   const trace: AgentTraceEvent[] = [];
-  const push = (event: Omit<AgentTraceEvent, 'step'>) => trace.push({ step: trace.length + 1, ...event });
+  const push = (event: Omit<AgentTraceEvent, 'step'>) => {
+    const full = {step:trace.length+1,...event};
+    trace.push(full);
+    options.onTrace?.(full);
+  };
+  options.signal?.throwIfAborted();
   let observations: Observation[] = [];
   let observationIds = new Set<string>();
   const queriedMetrics: Metric[] = [];
@@ -157,6 +164,7 @@ export async function diagnoseWithTools(
   const allowedMetrics = new Set(ALL_METRICS.filter(item => !blocked.has(item)));
 
   async function query(metric: Metric): Promise<QueryOutcome> {
+    options.signal?.throwIfAborted();
     const successfulCalls = queriedMetrics.filter(item => item === metric).length;
     if (successfulCalls >= 2) {
       return { executed: false, reason: `${metric} has reached its two-query limit` };
@@ -186,7 +194,7 @@ export async function diagnoseWithTools(
     try {
       result = await Promise.race([
         // Hand off immediately after authorization, before another task can change policy.
-        tools.queryMetric(metric, controller.signal),
+        tools.queryMetric(metric, options.signal ? AbortSignal.any([controller.signal,options.signal]) : controller.signal),
         timeout,
       ]);
     } catch (error) {
@@ -197,6 +205,7 @@ export async function diagnoseWithTools(
     } finally {
       if (timer) clearTimeout(timer);
     }
+    options.signal?.throwIfAborted();
     if (!Array.isArray(result)) throw new Error(`Tool query ${metric} did not return observations[]`);
     // On a recheck, the new metric batch replaces its predecessor. Validate
     // against other metrics before touching any old rows or observation IDs.
@@ -258,7 +267,7 @@ export async function diagnoseWithTools(
   const initial = await executeTaskGraph(initialTasks, {
     maxParallel: 2,
     maxRepairRounds,
-    shouldRetryFailure: error => !(error instanceof ToolTimeoutError),
+    shouldRetryFailure: error => !options.signal?.aborted && !(error instanceof ToolTimeoutError),
     onEvent: event => {
       if (event.kind === 'dispatch') {
         push({ kind: 'schedule', detail: `调度任务：${event.taskIds.join('、')}` });
@@ -277,6 +286,7 @@ export async function diagnoseWithTools(
     const metric = verification.nextQuery.metric;
     let outcome: QueryOutcome | undefined;
     while (!outcome) {
+      options.signal?.throwIfAborted();
       try {
         outcome = await query(metric);
       } catch (error) {
@@ -320,6 +330,7 @@ export async function diagnoseWithTools(
     };
     push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
   }
+  options.signal?.throwIfAborted();
   const chunks: ContextChunk[] = evidence.map(item => ({
     id: item.evidenceId,
     category: item.polarity === 'contradicts' ? 'counter_evidence' : explanationCategory(item.cause),

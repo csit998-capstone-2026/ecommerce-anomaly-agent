@@ -1,0 +1,94 @@
+/* Local workbench. Keep business decisions ahead of verification details. */
+:root { --ink: #142f55; --secondary: #52657c; --line: #d9e3ee; --blue:#234abe; --tint:#f1f6fd; }
+body { color:var(--ink); background:#f7f9fc; }
+.app-shell [hidden] { display:none !important; }
+.main-content { min-width:0; }
+#view-workbench .section-heading h2 { font-size:22px; letter-spacing:-.02em; }
+#workbench { position:relative; padding-top:25px; }
+#workbench .hero-heading-row { align-items:center; gap:12px; }
+#workbench h1 { font-size:clamp(25px,2.25vw,34px); margin:0; letter-spacing:-.035em; }
+#workbench .hero-description { margin:6px 0 0; color:var(--secondary); font-size:14px; }
+#workbench .work-links, .history-filters,.operations-detail>div {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0;
+}
+.work-links { flex-wrap:wrap; }
+.work-links a,#operations summary,#jump-json { color:var(--blue); font-size:14px;font-weight:650; }
+.work-links a { display:inline-flex;align-items:center;gap:7px;min-height:44px; }
+.work-links a.primary-link { margin:0; color:white; }
+#run-count { font-size:12px; background:#e3ebfc; padding:1px 8px;border-radius:12px; }
+#operations { margin:6px 0 12px; }
+#operations summary { width:fit-content; cursor:pointer; padding:10px 0; min-height:42px; }
+.operations-detail { padding:16px 20px; border-radius:12px;border:1px solid var(--line); background:#fff; }
+#operations-stats { display:grid; grid-template-columns:repeat(4,1fr); margin:0;gap:12px; }
+#operations-stats dt {color:var(--secondary);font-size:13px;}
+#operations-stats dd {font-variant-numeric:tabular-nums; font-size:18px; font-weight:650; margin:4px 0 0;}
+.operations-detail>div {margin-top:14px;border-top:1px solid var(--line); padding-top:10px;}
+#operations-stamp { margin:0; font-size:13px; color:var(--secondary); overflow-wrap:anywhere; }
+#workbench .sample-launch { margin:0; border:1px solid #cbdaf4; background:linear-gradient(116deg,#edf3ff,#fff); border-radius:12px; padding:16px 20px; }
+#demo-sample { max-width:100%; background:white; }
+#demo-feedback,#view-workbench .panel-header p { font-size:13px; color:var(--secondary); line-height:1.65; }
+#view-workbench #provenance-banner { margin-top:8px; font-size:13px; padding:8px 12px; overflow-wrap:anywhere;}
+#view-workbench #provenance-banner:not(.demo):not(.error) {border:0; padding:6px 0; background:transparent; color:var(--secondary); }
+#workflow { padding-top:15px; }
+#workflow .workflow-steps { margin:0 0 14px;gap:5px; }
+#workflow .workflow-steps span { color:var(--secondary); font-weight:500; font-size:13px; background:transparent; border:0; border-radius:0; padding:8px 0; border-bottom:2px solid var(--line); }
+#workflow .workflow-steps span.done { color:#08765f;border-bottom-color:#79bcab; }
+#workflow .workflow-steps span[aria-current] { color:var(--blue); border-bottom-color:var(--blue);font-weight:750; }
+#workflow .panel-header h3 { font-size:17px; color:var(--ink); }
+#view-workbench .panel { border:1px solid var(--line); box-shadow:0 3px 8px #1a376405; }
+#view-workbench .csv-form-grid { row-gap:13px; }
+#view-workbench .csv-form-grid label { font-size:13px; color:#38506c; }
+#view-workbench .csv-form-grid input,#view-workbench .csv-form-grid select, .history-filters input,.history-filters select {
+  background:#fff; min-width:0;min-height:44px; max-width:100%;border:1px solid #b8c9de; border-radius:8px;
+  font:inherit;font-size:14px; color:var(--ink); padding:9px 11px;
+}
+#view-workbench .validation-panel .panel-header {align-items:flex-start;}
+#view-workbench .secondary-button, #view-workbench .primary-button,.report-shortcuts a,.run-actions a {min-height:44px;font-size:14px; flex-shrink:0;}
+#view-workbench .report-shortcuts a, #view-workbench .run-actions a {display:inline-flex;align-items:center;}
+#view-workbench button:disabled {cursor:not-allowed;}
+#run-timing {margin:8px 22px; font-variant-numeric:tabular-nums;color:var(--secondary); font-size:13px; line-height:1.75;}
+#run-cancel {color:#a43f30;border-color:#dfb6ac;}
+.history-filters {padding:16px 22px 0;}
+.history-filters input { flex:1; width:100%; }
+.history-filters select { flex:none; }
+#history,#json-upload,#result-overview { scroll-margin-top:16px; }
+#next-step { display:flex; gap:12px;align-items:baseline; margin:8px 0 15px;line-height:1.65; font-size:14px; color:#384e68; overflow-wrap:anywhere; }
+#next-step strong { flex-shrink:0; color:var(--ink); }
+#next-step:empty { display:none; }
+#result-overview .section-heading { align-items:center; }
+#result-overview .section-index { display:none; }
+#view-workbench .run-history { max-height:345px; overflow:auto; }
+#view-workbench .run-history-item small {overflow-wrap:anywhere;}
+#view-workbench:has(#result-overview:not([hidden])) .result-empty { display:none; }
+#view-workbench .validation-metrics { overflow-wrap:anywhere; }
+#view-workbench #run-status,#view-workbench #run-error {overflow-wrap:anywhere;}
+@media(min-width:1001px) {
+  #view-workbench .panel.validation-panel { position:sticky; top:16px; align-self:start; }
+}
+@media(max-width:900px){
+  #operations-stats {grid-template-columns:repeat(2,1fr);}
+  .history-filters {padding:12px 16px 0;}
+  #view-workbench .validation-panel .panel-header {flex-wrap:wrap;}
+  #view-workbench .report-shortcuts {gap:12px;flex-wrap:wrap;}
+}
+@media(max-width:650px){
+  #workbench {padding-top:18px;}
+  #workbench .work-links {margin:9px 0 0;justify-content:start;gap:20px;}
+  #workbench .hero-description {font-size:13px;}
+  #operations {margin:0 0 6px;}
+  .operations-detail {padding:13px;}
+  .operations-detail>div {flex-wrap:wrap;}
+  #workbench .sample-launch {padding:15px;gap:10px;}
+  #workflow .workflow-steps {grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px;}
+  #workflow .workflow-steps span {font-size:12px;}
+  #history,#json-upload,#result-overview {scroll-margin-top:120px;}
+  .history-filters {flex-wrap:wrap;}
+  .history-filters input {flex-basis:170px;}
+  #next-step {display:block;}
+  #next-step strong {display:block;margin-bottom:4px;}
+  #view-workbench .run-actions {flex-wrap:wrap;}
+  #run-timing {margin:8px 14px;}
+  #result-overview .section-heading {align-items:start;}
+  #view-workbench .csv-form-grid input,#view-workbench .csv-form-grid select,.history-filters input {font-size:16px;}
+}
+@media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; transition-duration:0s !important; } }

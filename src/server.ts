@@ -10,26 +10,18 @@ import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './
 import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
 import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
 
+import { createRunStore, declarationOf, type RunStoreOptions } from './runtime/run-store.ts';
+import { HttpRequestError, versionOf } from './runtime/requests.ts';
+export type { RunStoreOptions } from './runtime/run-store.ts';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB_ROOT = path.join(ROOT, 'web');
 const MAX_JSON_BYTES = 1024 * 1024;
-const RUN_RETENTION = 'memory-only; lost on server restart';
-const RUN_FAILURE_MESSAGE = '诊断任务失败，请检查数据或稍后重试。';
 const RESPONSE_HEADERS = {
   'cache-control': 'no-store',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
 };
-
-class HttpRequestError extends Error {
-  readonly status: number;
-  readonly allow?: string;
-  constructor(status: number, message: string, allow?: string) {
-    super(message);
-    this.status = status;
-    this.allow = allow;
-  }
-}
 
 function isMissingFile(error: unknown): boolean {
   return !!error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT';
@@ -40,6 +32,7 @@ function sendJson(response: ServerResponse, status: number, value: unknown,
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     ...RESPONSE_HEADERS,
+    'x-request-id':randomUUID(),
     ...extraHeaders,
     ...(status >= 400 ? { connection: 'close' } : {}),
   });
@@ -167,41 +160,6 @@ export function buildDashboard(report: DiagnosisReport) {
   };
 }
 
-type RunStatus = 'queued' | 'running' | 'completed' | 'failed';
-type SourceDeclaration = { synthetic: boolean | null; provenance: string | null; authenticated: false };
-type DiagnoseRunner = typeof diagnoseWithTools;
-
-interface RunRecord {
-  runId: string;
-  status: RunStatus;
-  createdAt: string;
-  startedAt: string | null;
-  finishedAt: string | null;
-  caseId: string;
-  storeId: string;
-  skuId: string;
-  sourceDeclaration: SourceDeclaration;
-  dataset?: BusinessDataset;
-  report?: DiagnosisReport & { sourceDeclaration: SourceDeclaration };
-  dashboard?: ReturnType<typeof buildDashboard> & { sourceDeclaration: SourceDeclaration };
-  error?: string;
-}
-
-export interface RunStoreOptions {
-  maxRecords?: number;
-  maxConcurrent?: number;
-  diagnose?: DiagnoseRunner;
-  contextTokenCounter?: (text: string) => number;
-}
-
-function declarationOf(dataset: BusinessDataset): SourceDeclaration {
-  return {
-    synthetic: dataset.synthetic ?? null,
-    provenance: dataset.provenance ?? null,
-    authenticated: false,
-  };
-}
-
 const BUSINESS_METRICS = Object.keys(METRIC_UNITS) as Metric[];
 
 function windowDays(window: DateWindow): number {
@@ -278,139 +236,8 @@ function buildDatasetValidationSummary(dataset: BusinessDataset) {
   };
 }
 
-function summarizeRun(record: RunRecord) {
-  return {
-    runId: record.runId,
-    status: record.status,
-    createdAt: record.createdAt,
-    startedAt: record.startedAt,
-    finishedAt: record.finishedAt,
-    caseId: record.caseId,
-    storeId: record.storeId,
-    skuId: record.skuId,
-    sourceDeclaration: record.sourceDeclaration,
-  };
-}
-
-function createRunStore(options: RunStoreOptions = {}) {
-  const maxRecords = options.maxRecords ?? 20;
-  const maxConcurrent = options.maxConcurrent ?? 2;
-  if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 100 ||
-      !Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > maxRecords) {
-    throw new Error('Invalid run store capacity');
-  }
-  const diagnose = options.diagnose ?? diagnoseWithTools;
-  const records: RunRecord[] = [];
-  let active = 0;
-  let scheduled = false;
-  let stopped = false;
-
-  function schedule(): void {
-    if (stopped || scheduled) return;
-    scheduled = true;
-    queueMicrotask(() => {
-      scheduled = false;
-      if (stopped) return;
-      while (active < maxConcurrent) {
-        const record = records.find(item => item.status === 'queued');
-        if (!record) break;
-        record.status = 'running';
-        record.startedAt = new Date().toISOString();
-        active++;
-        const dataset = record.dataset!;
-        void Promise.resolve().then(() => diagnose(
-          dataset.diagnosisCase, createJsonReadOnlyTools(dataset), {
-            synthetic: dataset.synthetic,
-            provenance: dataset.provenance ?? 'unverified-user-json',
-            contextTokenCounter: options.contextTokenCounter,
-          })).then(report => {
-          record.dashboard = { ...buildDashboard(report), sourceDeclaration: record.sourceDeclaration };
-          record.report = { ...report, sourceDeclaration: record.sourceDeclaration };
-          record.finishedAt = new Date().toISOString();
-          record.status = 'completed';
-        }).catch(error => {
-          record.finishedAt = new Date().toISOString();
-          record.status = 'failed';
-          record.report = undefined;
-          record.dashboard = undefined;
-          record.error = RUN_FAILURE_MESSAGE;
-          console.error('Async diagnosis failed:', error instanceof Error ? error.name : 'UnknownError');
-        }).finally(() => {
-          record.dataset = undefined;
-          active--;
-          schedule();
-        });
-      }
-    });
-  }
-
-  return {
-    submit(dataset: BusinessDataset) {
-      if (stopped) throw new HttpRequestError(503, 'Run service is stopping');
-      if (records.length >= maxRecords) {
-        const finished = records
-          .map((record, index) => ({ record, index }))
-          .filter(({ record }) => record.status === 'completed' || record.status === 'failed')
-          .sort((a, b) => String(a.record.finishedAt).localeCompare(String(b.record.finishedAt)) || a.index - b.index)[0];
-        if (!finished) throw new HttpRequestError(429, 'Run capacity is full; retry after an active run finishes');
-        records.splice(finished.index, 1);
-      }
-      const record: RunRecord = {
-        runId: `run-${randomUUID()}`,
-        status: 'queued',
-        createdAt: new Date().toISOString(),
-        startedAt: null,
-        finishedAt: null,
-        caseId: dataset.diagnosisCase.caseId,
-        storeId: dataset.diagnosisCase.storeId,
-        skuId: dataset.diagnosisCase.skuId,
-        sourceDeclaration: declarationOf(dataset),
-        dataset,
-      };
-      records.push(record);
-      schedule();
-      return {
-        ...summarizeRun(record),
-        statusUrl: `/api/runs/${record.runId}`,
-        ephemeral: true,
-        retention: RUN_RETENTION,
-      };
-    },
-    list() {
-      return {
-        runs: records.toReversed().map(summarizeRun),
-        count: records.length,
-        maxRecords,
-        ephemeral: true,
-        retention: RUN_RETENTION,
-      };
-    },
-    get(runId: string) {
-      const record = records.find(item => item.runId === runId);
-      if (!record) return null;
-      return {
-        ...summarizeRun(record),
-        ephemeral: true,
-        retention: RUN_RETENTION,
-        ...(record.status === 'completed' ? { report: record.report, dashboard: record.dashboard } : {}),
-        ...(record.status === 'failed' ? { error: record.error } : {}),
-      };
-    },
-    stop() {
-      stopped = true;
-      for (const record of records) {
-        if (record.status !== 'queued') continue;
-        record.status = 'failed';
-        record.error = '服务已关闭，任务未执行。';
-        record.finishedAt = new Date().toISOString();
-        record.dataset = undefined;
-      }
-    },
-  };
-}
-
 type RunStore = ReturnType<typeof createRunStore>;
-const standaloneRunStore = createRunStore();
+const standaloneRunStore = createRunStore(buildDashboard);
 
 export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Promise<unknown> {
   const contentType = request.headers['content-type'];
@@ -515,6 +342,8 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/runtime-ui.js': {file:'runtime-ui.js',contentType:'text/javascript; charset=utf-8'},
+    '/operator.css': {file:'operator.css',contentType:'text/css; charset=utf-8'},
     '/app.js': { file: 'app.js', contentType: 'text/javascript; charset=utf-8' },
     '/daily-csv.js': { file: 'daily-csv.js', contentType: 'text/javascript; charset=utf-8' },
     '/styles.css': { file: 'styles.css', contentType: 'text/css; charset=utf-8' },
@@ -605,7 +434,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Validation endpoint does not accept query parameters');
       const dataset = await readBusinessDataset(request);
-      return sendJson(response, 200, buildDatasetValidationSummary(dataset));
+      return sendJson(response, 200, {...buildDatasetValidationSummary(dataset), inputVersion:versionOf(dataset)});
     }
     if (url.pathname === '/api/diagnose-dataset') {
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
@@ -625,12 +454,27 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
         sourceDeclaration,
       });
     }
+    if (url.pathname === '/api/operations') {
+      if (request.method !== 'GET') throw new HttpRequestError(405,'Method not allowed','GET');
+      if (url.searchParams.size) throw new HttpRequestError(400,'No query parameters allowed');
+      return sendJson(response,200,runStore.operations());
+    }
+    const cancel = /^\/api\/runs\/(run-[0-9a-f-]{36})\/cancel$/.exec(url.pathname);
+    if (cancel) {
+      if (request.method !== 'POST') throw new HttpRequestError(405,'Method not allowed','POST');
+      requireSameOriginForPost(request,localHost);
+      const intent=await readJsonBody(request);
+      if(url.searchParams.size||!intent||typeof intent!=='object'||Array.isArray(intent)||Object.keys(intent).length) {
+        throw new HttpRequestError(400,'Cancellation expects an empty JSON object');
+      }
+      return sendJson(response,200,runStore.cancel(cancel[1]!));
+    }
     if (url.pathname === '/api/runs') {
       if (request.method === 'POST') {
         requireSameOriginForPost(request, localHost);
         if (url.searchParams.size) throw new HttpRequestError(400, 'Run creation does not accept query parameters');
         const dataset = await readBusinessDataset(request);
-        const accepted = runStore.submit(dataset);
+        const accepted = runStore.submit(dataset, request.headers['idempotency-key'], request.headers['x-input-version']);
         return sendJson(response, 202, accepted, { location: accepted.statusUrl });
       }
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET, POST');
@@ -767,15 +611,16 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
     }
     return serveFile(url.pathname, response);
   } catch (error) {
-    if (error instanceof HttpRequestError) return sendJson(response, error.status, { error: error.message },
-      error.allow ? { allow: error.allow } : {});
+    if (error instanceof HttpRequestError) return sendJson(response, error.status,
+      { error:error.message, ...(error.code ? {code:error.code} : {}) },
+      error.allow ? {allow:error.allow} : error.status===429 ? {'retry-after':'1'} : {});
     console.error('HTTP request failed:', error instanceof Error ? error.name : 'UnknownError');
     return sendJson(response, 500, { error: 'Internal server error' });
   }
 }
 
 export function createAppRequestHandler(options: RunStoreOptions = {}) {
-  const runStore = createRunStore(options);
+  const runStore = createRunStore(buildDashboard, options);
   const handler = (request: IncomingMessage, response: ServerResponse) =>
     handleAppRequest(request, response, runStore, options.contextTokenCounter);
   return Object.assign(handler, { stop: () => runStore.stop() });
