@@ -106,7 +106,7 @@ interface QueryOutcome {
   reason: string;
 }
 
-function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
+export function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
   if(verification.timingGap){
     const metric=verification.timingGap.cause==='stockout'?'可售库存':'价格与促销';
     return '先补齐 '+verification.timingGap.day+' 的'+metric+'记录，再比较起跌前后的变化。';

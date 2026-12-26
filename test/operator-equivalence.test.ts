@@ -24,6 +24,8 @@ test('R32: exact version and both independent row digests are necessary for a re
     verifyInitial(spec,bytes);
     assert.throws(()=>verifyInitial(spec,Buffer.concat([bytes,Buffer.from(' ')])));
   }
-  await assert.rejects(operatorReview(async name=>name.endsWith('operator-equivalence.json')?
-    Buffer.from('{}'):readReviewInput(name)));
+  for(const suffix of ['operator-equivalence.json','operator-equivalence-v2.json','operator-index-v2.json']){
+    await assert.rejects(operatorReview(async name=>name.endsWith(suffix)?
+      Buffer.from('{}'):readReviewInput(name)),suffix);
+  }
 });

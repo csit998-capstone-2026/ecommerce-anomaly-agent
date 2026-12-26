@@ -4,7 +4,7 @@ import { createReadTelemetry } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
 import { createAdmission } from './admission.ts';
-import { sameSnapshot,seal } from './publication.ts';
+import { publicationAudit,seal } from './publication.ts';
 import { randomUUID } from 'node:crypto';
 import { diagnoseWithTools, type AgentTraceEvent, type DiagnosisReport } from '../agent/diagnose.ts';
 import type { BusinessDataset } from '../data/json-tools.ts';
@@ -187,8 +187,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(r.finished===undefined && performance.now()-started>=runTimeoutMs)finish(r,'failed','deadline');
       return r.finished!==undefined;
     };
+    const validation=publicationAudit(options.contextTokenCounter);
     const onTrace=(event:AgentTraceEvent)=>{
       if(ended())return;
+      validation.observe(event);
       r.progress.phase=phaseFor[event.kind];
       if(event.kind==='repair') {r.progress.repairs++;counts.repairs++;}
       if(event.kind==='tool_decision') {
@@ -201,10 +203,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(ended())return;
       const result=await diagnose(structuredClone(dataset.diagnosisCase),readTools,{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
-        contextTokenCounter:options.contextTokenCounter,signal:r.controller.signal,onTrace,
+        contextTokenCounter:validation.count,signal:r.controller.signal,onTrace,
       });
       if(ended())return;
-      const consistent=!r.integrity.unresolved&&sameSnapshot(dataset,result);
+      const consistent=!r.integrity.unresolved&&validation.accepts(dataset,result);
       if(ended())return;
       if(!consistent)return finish(r,'failed','inconsistent');
       const {report:base,board}=prepareViews(result,r.inputVersion,r.sourceDeclaration);
@@ -413,6 +415,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     return admission.immediate(async (signal,checkpoint)=>{
       const input=structuredClone(dataset);
       const audit=createJobAudit();
+      const validation=publicationAudit(options.contextTokenCounter);
       const readTools=toolsFor(input,inputVersion,audit);
       checkpoint();
       signal.throwIfAborted();
@@ -420,15 +423,16 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       let result:DiagnosisReport;
       try{
         result=await diagnose(structuredClone(input.diagnosisCase),readTools,{
-          synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,onTrace:checkpoint,
-          contextTokenCounter:options.contextTokenCounter,
+          synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,
+          onTrace:event=>{checkpoint();if(!signal.aborted)validation.observe(event)},
+          contextTokenCounter:validation.count,
         });
       }catch(error){
         if(audit.unresolved)throw inconsistent();
         throw error;
       }
       signal.throwIfAborted();
-      if(audit.unresolved||!sameSnapshot(input,result))throw inconsistent();
+      if(audit.unresolved||!validation.accepts(input,result))throw inconsistent();
       const sourceDeclaration=declarationOf(input,inputVersion);
       const {report,board}=prepareViews(result,inputVersion,sourceDeclaration);
       return {inputVersion,sourceDeclaration,report,dashboard:board,integrity:audit};
