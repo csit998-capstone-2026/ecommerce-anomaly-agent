@@ -1961,6 +1961,14 @@ $('#csv-last14').addEventListener('click', applyCsvRange);
 $('#csv-template').addEventListener('click', downloadCsvTemplate);
 $('#load-example').addEventListener('click', loadExampleDataset);
 $('#demo-run').addEventListener('click', () => { void runDemo() });
+$('#repair-review').addEventListener('toggle',async()=>{
+  if(!$('#repair-review').open)return;
+  const host=$('#repair-lab');
+  try{
+    const module=await import('./repair-review.js');
+    await module.mountRepair(host,fetchJson);
+  }catch{host.textContent='调用实验暂不可用，请稍后再展开。'}
+});
 $('#public-replay').addEventListener('toggle',async()=>{
   if(!$('#public-replay').open)return;
   const host=$('#public-lab');

@@ -242,6 +242,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/public-replay.js':{file:'public-replay.js',contentType:'text/javascript; charset=utf-8'},
+    '/repair-review.js':{file:'repair-review.js',contentType:'text/javascript; charset=utf-8'},
     '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
@@ -472,6 +473,15 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const result = await replay(Number(replayPath[1]), url.searchParams);
       if (!result) throw new HttpRequestError(400, 'Unsupported replay parameters');
       return sendJson(response, 200, result);
+    }
+    if(url.pathname==='/api/evaluations/read-repair'){
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      try{
+        const {sharedRepairReview}=await import('./experiments/repair-review.ts');
+        return sendJson(response,200,await sharedRepairReview());
+      }catch(error){
+        return sendJson(response,isMissingFile(error)?404:409,{error:'Read study could not be verified'});
+      }
     }
     if(url.pathname==='/api/evaluations/operator'){
       if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');

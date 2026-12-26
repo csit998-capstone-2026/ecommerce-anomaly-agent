@@ -135,7 +135,7 @@ function el(tag,text,cls){
   return node;
 }
 
-function renderTable({columns,rows,axis,max,lower},caption){
+export function renderTable({columns,rows,axis,max,lower},caption){
   const wrap=el('div',undefined,'study-table');
   const table=el('table');
   const head=el('thead'),line=el('tr');
