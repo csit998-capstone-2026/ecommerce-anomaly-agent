@@ -23,6 +23,28 @@ export async function preflightMatches(data,validation){
   return await browserVersion(data)===validation.inputVersion;
 }
 
+export function localInputToIso(value,label){
+  if(!value)throw new Error('请填写'+label+'，不能用当前时间代替。');
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(value))throw new Error(label+'不是有效的本地日期和时间。');
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))throw new Error(label+'不是有效时间。');
+  const local=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,value.length);
+  if(local!==value)throw new Error(label+'在当地不存在，请核对日历和夏令时。');
+  return date.toISOString();
+}
+
+export function timeExplanation(updated,fetched){
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const prefix='按设备时区 '+tz+' 填入实际时间。';
+  const stamp=iso=>iso.slice(0,19).replace('T',' ')+' UTC';
+  try{
+    const a=updated?localInputToIso(updated,'原表更新时间'):null;
+    const b=fetched?localInputToIso(fetched,'获取时间'):null;
+    return prefix+(a?'原表更新于 '+stamp(a)+'。':'')+(b?'获取于 '+stamp(b)+'。':'')+
+      (a&&b&&a>b?'请核对时间顺序。':'以经营日的 UTC 零点核对数据时效。');
+  }catch(error){return prefix+error.message;}
+}
+
 const how={
   structure:'请提供完整的诊断信息和记录数组。', version:'请使用 schemaVersion 1。',
   required:'标识与来源必填，请检查空字符串。',declaration:'来源说明应为文本，合成标记应为布尔值。',

@@ -1,5 +1,5 @@
 import { createReviewPanel } from './supplements.js';
-import { showIntake, intakeMessage, preflightMatches } from './intake.js';
+import { showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
 import { requestKey, closeRequest, releaseRequest, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
@@ -114,7 +114,8 @@ setUpReceipts($('#pending-receipts'),{request:fetchJson,open:async(id,version)=>
 }});
 const renderReview = createReviewPanel($('#review-panel'),{
   metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory,
-  open:(id,version)=>openHistoryRun(id,version,true)
+  open:(id,version)=>openHistoryRun(id,version,true),
+  draftsChanged:()=>{if(currentView.history)renderRunHistory(currentView.history)}
 });
 function showStep(n) {
   document.querySelectorAll('.workflow-steps span').forEach((el,i)=>{
@@ -1647,7 +1648,7 @@ function renderRunHistory(data) {
   $('#run-history').innerHTML = runs.map((run) => {
     const declared = run.sourceDeclaration?.synthetic;
     const origin = publicSnapshot(run)?'UCI 公开汇总':declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
-    return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${run.revisionNumber?'<span>补查复核 '+escapeHtml(run.revisionNumber)+'</span>':''}${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
+    return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${renderReview.hasDraft(run)?'<span class="review-draft-badge">待继续的补查草稿</span>':''}${run.revisionNumber?'<span>补查复核 '+escapeHtml(run.revisionNumber)+'</span>':''}${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
   }).join('');
   $('#history-empty').hidden = runs.length > 0;
   if(all.length>0&&!runs.length) $('#history-empty').textContent='没有匹配的任务，请调整搜索条件。';
@@ -1734,11 +1735,9 @@ function beginInput(kind) {
 }
 function onCsvEdit(){beginInput('csv')}
 
-function localInputToIso(value, label) {
-  if (!value) throw new Error(`请填写${label}，不能用当前时间代替。`);
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) throw new Error(`${label}不是有效时间。`);
-  return date.toISOString();
+function explainCsvTime(){
+  $('#csv-time-help').textContent=timeExplanation($('#csv-source-updated-at').value,$('#csv-exported-at').value)+
+    '如不确定，请查阅原始导出记录。';
 }
 
 async function handleCsvSubmit(event) {
@@ -1967,6 +1966,8 @@ $('#dataset-file').addEventListener('change', handleDatasetFileChange);
 $('#csv-import-form').addEventListener('input', onCsvEdit);
 $('#csv-import-form').addEventListener('change', onCsvEdit);
 $('#csv-import-form').addEventListener('submit', handleCsvSubmit);
+for(const id of ['#csv-source-updated-at','#csv-exported-at'])$(id).addEventListener('input',explainCsvTime);
+explainCsvTime();
 enableCsvDrop();
 const selectedCsv=bindCsvPicker({fileError:csvFileError,metrics:businessMetricNames,onEdit:onCsvEdit,notify:setCsvStatus});
 $('#csv-template').addEventListener('click', downloadCsvTemplate);

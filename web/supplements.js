@@ -1,6 +1,7 @@
 import { requestKey, closeRequest, releaseRequest, pendingLimit } from './receipts.js';
 import { publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
+import { browserVersion, localInputToIso, timeExplanation } from './intake.js';
 
 const units={units_sold:'件',paid_orders:'单',visitors:'人',stock_on_hand:'件',price:'元',promotion_active:'0 否 / 1 是'};
 const reasons={absent:'未提供',missing:'缺失',stale:'过期',error:'读取失败'};
@@ -32,7 +33,24 @@ function errorMessage(error,published){
   return published?'尚未收到复核回执。可以重试确认，系统会识别同一次提交。':'未能载入预览，请稍后重试。';
 }
 
-export function createReviewPanel(host,{request,metrics,open,refresh}){
+export function createReviewDrafts(changed=()=>{}){
+  const items=new Map();
+  const id=run=>JSON.stringify([run.runId,run.inputVersion]);
+  return {
+    save(run,value){
+      const key=id(run),old=items.delete(key);
+      items.set(key,structuredClone(value));
+      if(items.size>20)items.delete(items.keys().next().value);
+      if(!old)changed();
+    },
+    get:run=>structuredClone(items.get(id(run))),
+    has:run=>items.has(id(run)),
+    forget(run){if(items.delete(id(run)))changed()},
+  };
+}
+
+export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged}){
+  const drafts=createReviewDrafts(draftsChanged);
   let active=null;
   function render(run){
     if(run&&active?.id===run.runId&&active.next===run.successorRunId)return;
@@ -55,6 +73,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
       button(row,'revision-parent','查看上版',()=>open(revision.parentRunId,revision.parentVersion));
     }
     if(run.successorRunId){
+      drafts.forget(run);
       const row=node(host,'div',null,{class:'version-change'});
       node(row,'span','这份报告已有后续复核，原始结论保留在此。');
       button(row,'revision-next','查看后续复核',()=>open(run.successorRunId));
@@ -97,8 +116,13 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
     const source=field('supplement-source','本批数据来源','text',{maxlength:128,placeholder:'例如 店铺价格日报'});
     const updated=field('supplement-updated','原表更新时间','datetime-local');
     const fetched=field('supplement-fetched','获取时间','datetime-local');
-    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
-    node(form,'p','按设备时区 '+tz+' 填写。来源或时间不同的记录请分批补查。');
+    const help=node(form,'p','',{id:'supplement-time'});
+    updated.setAttribute('aria-describedby',help.id);
+    fetched.setAttribute('aria-describedby',help.id);
+    const tools=node(form,'div',null,{class:'draft-controls'});
+    const notice=node(tools,'p','',{id:'revision-draft',role:'status'});
+    const clear=button(tools,'revision-clear','清空草稿',()=>reset(false));
+    const undo=button(tools,'revision-undo','撤销清空',()=>reset(true));
     const preview=node(form,'button','预览变更',{id:'revision-preview',type:'submit',class:'secondary-button'});
     const message=node(form,'p','',{id:'revision-feedback',role:'status'});
     const proposal=node(form,'div',null,{id:'revision-proposal',hidden:''});
@@ -107,7 +131,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
     let epoch=0,draft=null,submitting=false;
     const path='/api/runs/'+encodeURIComponent(run.runId)+'/supplements';
     const headers={'Content-Type':'application/json','X-Input-Version':run.inputVersion};
-    const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo].filter(Boolean);
+    const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo,clear,undo].filter(Boolean);
     function announce(text,state=''){
       message.dataset.state=state; message.textContent=text;
     }
@@ -120,9 +144,49 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
       summary.replaceChildren();
       announce('');
     }
-    form.addEventListener('input',edit);
+    let cleared;
+    const fieldKey=slot=>slot.observedDate+'|'+slot.metric;
+    function copy(){
+      return {source:source.value,updated:updated.value,fetched:fetched.value,
+        entries:Object.fromEntries(values.filter(({input})=>input.value!=='').map(({slot,input})=>[fieldKey(slot),input.value]))};
+    }
+    function restore(saved){
+      source.value=saved?.source??'';
+      updated.value=saved?.updated??'';
+      fetched.value=saved?.fetched??'';
+      for(const {slot,input} of values)input.value=saved?.entries?.[fieldKey(slot)]??'';
+    }
+    function remember(recovered=false){
+      if(!live()||submitting)return;
+      const next=copy();
+      const used=!!(next.source||next.updated||next.fetched||Object.keys(next.entries).length);
+      if(used)drafts.save(run,next);
+      else drafts.forget(run);
+      notice.textContent=recovered?'已恢复补查草稿。请核对内容并重新预览。':
+        used?'草稿只保留在本页面，刷新或关闭后清空。':cleared?'草稿已清空，离开报告前可撤销。':'';
+      if(demo)demo.hidden=used;
+      clear.hidden=!used;
+      undo.hidden=!cleared;
+      tools.hidden=!used&&!cleared;
+      help.textContent=timeExplanation(updated.value,fetched.value)+'来源或时间不同的记录请分批补查。';
+    }
+    function reset(recover){
+      if(submitting||!live())return;
+      const prev=recover?cleared:null;
+      cleared=recover?undefined:copy();
+      edit();restore(prev);remember(recover);
+    }
+    form.addEventListener('input',()=>{
+      if(submitting||!live())return;
+      cleared=undefined;
+      edit();remember();
+    });
+    const saved=drafts.get(run);
+    if(saved){restore(saved);details.open=true;}
+    remember(!!saved);
     function fill(example){
-      if(submitting)return;
+      if(submitting||!live()||drafts.has(run))return;
+      cleared=undefined;
       edit();
       source.value=example.source;
       updated.value=dateTime(example.sourceUpdatedAt);
@@ -131,6 +195,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         const row=example.entries.find(e=>slot.metric===e.metric&&slot.observedDate===e.observedDate);
         input.value=row===undefined?'':String(row.value);
       }
+      remember();
       announce('已填入演示用的假设值，可修改后再预览。');
     }
     function read(){
@@ -138,9 +203,9 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         metric:slot.metric,observedDate:slot.observedDate,value:input.valueAsNumber}));
       if(!entries.length)throw Error('请至少填写一项已核实的数据。');
       if(!source.value.trim())throw Error('请填写数据来源。');
-      const sourceUpdatedAt=new Date(updated.value).toISOString(),fetchedAt=new Date(fetched.value).toISOString();
+      const sourceUpdatedAt=localInputToIso(updated.value,'原表更新时间'),fetchedAt=localInputToIso(fetched.value,'获取时间');
       if(Date.parse(sourceUpdatedAt)>Date.parse(fetchedAt))throw Error('获取时间应在原表更新之后。');
-      if(entries.some(e=>e.observedDate>sourceUpdatedAt.slice(0,10)))throw Error('原表更新时间早于所填经营日，请核对日期与时区。');
+      if(entries.some(e=>e.observedDate>sourceUpdatedAt.slice(0,10)))throw Error('原表更新时间早于所填经营日的 UTC 零点，请核对日期与时区。');
       return {source:source.value.trim(),sourceUpdatedAt,fetchedAt,entries};
     }
     form.addEventListener('submit',async event=>{
@@ -159,13 +224,17 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         if(data.parentVersion!==run.inputVersion||data.parentRunId!==run.runId||!version.test(data.inputVersion)||
             !version.test(data.intentVersion)||data.changes?.length!==payload.entries.length||
             !payload.entries.every(e=>data.changes.some(c=>c.observedDate===e.observedDate&&c.metric===e.metric)))throw Error('mismatch');
+        const expected=await browserVersion(['supplement',run.runId,run.inputVersion,data.inputVersion,payload]);
+        if(!live()||epoch!==ticket)return;
+        if(data.intentVersion!==expected)throw Error('mismatch');
         draft={...data,body};
         node(summary,'strong','共补充 '+payload.entries.length+' 条 · '+payload.source);
         for(const e of payload.entries)node(summary,'p',e.observedDate+'　'+metrics[e.metric]+'　'+e.value+(e.metric==='promotion_active'?'':' '+units[e.metric]));
         announce('确认后将新建报告，请核对日期和数值。');
         proposal.hidden=false;
       }catch(error){
-        if(live()&&epoch===ticket)announce(errorMessage(error,false)+requestReference(error),'error');
+        if(live()&&epoch===ticket)announce(error.message==='mismatch'?'预览与本次补查内容不一致，请重新预览。':
+          errorMessage(error,false)+requestReference(error),'error');
       }finally{if(live()&&epoch===ticket)preview.disabled=false}
     });
     async function publish(){
@@ -183,6 +252,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
           'X-Revision-Version':inputVersion,'Idempotency-Key':key}},15000);
         if(child.parentRunId!==run.runId||child.inputVersion!==inputVersion||!runId.test(child.runId))throw Error('mismatch');
         closeRequest(intentVersion,key);
+        drafts.forget(run);
         refresh();
         if(live())open(child.runId,inputVersion);
       }catch(error){
@@ -194,5 +264,6 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
       }
     }
   }
+  render.hasDraft=drafts.has;
   return render;
 }

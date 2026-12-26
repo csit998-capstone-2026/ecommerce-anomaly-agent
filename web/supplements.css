@@ -17,6 +17,10 @@
 #revision-proposal { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:10px; flex-wrap:wrap; border-top:1px solid #c1d3e6; padding:14px 0 0; }
 #revision-proposal>div { max-height:195px; overflow:auto; }
 #revision-feedback:empty { display:none; }
+#review-panel .draft-controls {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#review-panel .draft-controls p {flex:1 1 220px;font-size:13px;color:#284c86}
+#review-panel .draft-controls button {width:fit-content;min-height:38px;padding:7px 12px;font-size:13px}
+#run-history .review-draft-badge {color:#794900;font-weight:650}
 #revision-preview,#fill-demo { margin-top:6px; }
 @media (max-width:560px){
  #review-panel .version-change, #supplement-form form { padding-inline:12px; }
