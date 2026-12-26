@@ -131,7 +131,7 @@ export async function execute(cell: Cell, method: Method, wait: Wait = timer) {
   while (true) {
     try {
       const result = await executeTaskGraph(tasks, {
-        maxParallel: parallel, maxRepairRounds: method === 'restart' ? 0 : maxRepairs,
+        dispatch: 'batch', maxParallel: parallel, maxRepairRounds: method === 'restart' ? 0 : maxRepairs,
         shouldRetryFailure: () => fault !== 'forbidden', onEvent: observe,
         verdict(values) {
           if (!poison) return [];

@@ -1,0 +1,406 @@
+{
+  "scope": "288 internal regression inputs and 6 demos. Five correlated budgets. Per-fragment cl100k_base only.",
+  "inputsHash": "b88ee3ce7a0e0d07efa6ec7f1cf85c38946be22f03a477486d568ca95dfe8655",
+  "rowsHash": "1cd973a380014e79d2a68b2495aba8afd0ac62e57d9c9a4f3a5f2fa8f8316525",
+  "summary": {
+    "cases": 294,
+    "byBudget": [
+      {
+        "budget": 16,
+        "n": 294,
+        "empty": 1,
+        "eligibleLead": 248,
+        "eligibleCounter": 258,
+        "eligibleBoth": 213,
+        "eligibleLater": 39,
+        "priority": {
+          "lead": 108,
+          "counter": 136,
+          "both": 0,
+          "later": 0,
+          "items": 293,
+          "full": 0,
+          "tokens": 3764,
+          "overflow": 0,
+          "leadLost": 64,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "balanced": {
+          "lead": 172,
+          "counter": 91,
+          "both": 0,
+          "later": 0,
+          "items": 293,
+          "full": 0,
+          "tokens": 3725,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "report": {
+          "lead": 224,
+          "counter": 69,
+          "both": 0,
+          "later": 0,
+          "items": 293,
+          "full": 0,
+          "tokens": 3724,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        }
+      },
+      {
+        "budget": 32,
+        "n": 294,
+        "empty": 1,
+        "eligibleLead": 248,
+        "eligibleCounter": 258,
+        "eligibleBoth": 213,
+        "eligibleLater": 39,
+        "priority": {
+          "lead": 193,
+          "counter": 258,
+          "both": 158,
+          "later": 1,
+          "items": 551,
+          "full": 0,
+          "tokens": 7156,
+          "overflow": 0,
+          "leadLost": 28,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 3,
+            "losses": 28
+          }
+        },
+        "balanced": {
+          "lead": 218,
+          "counter": 258,
+          "both": 183,
+          "later": 0,
+          "items": 575,
+          "full": 0,
+          "tokens": 7285,
+          "overflow": 0,
+          "leadLost": 3,
+          "vsPriority": {
+            "wins": 28,
+            "losses": 3
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "report": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 0,
+          "items": 599,
+          "full": 0,
+          "tokens": 7480,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 55,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 30,
+            "losses": 0
+          }
+        }
+      },
+      {
+        "budget": 64,
+        "n": 294,
+        "empty": 1,
+        "eligibleLead": 248,
+        "eligibleCounter": 258,
+        "eligibleBoth": 213,
+        "eligibleLater": 39,
+        "priority": {
+          "lead": 233,
+          "counter": 234,
+          "both": 174,
+          "later": 39,
+          "items": 906,
+          "full": 0,
+          "tokens": 12258,
+          "overflow": 0,
+          "leadLost": 1,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 1
+          }
+        },
+        "balanced": {
+          "lead": 210,
+          "counter": 258,
+          "both": 175,
+          "later": 39,
+          "items": 930,
+          "full": 0,
+          "tokens": 12329,
+          "overflow": 0,
+          "leadLost": 24,
+          "vsPriority": {
+            "wins": 1,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "report": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 930,
+          "full": 0,
+          "tokens": 11923,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 39,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 38,
+            "losses": 0
+          }
+        }
+      },
+      {
+        "budget": 128,
+        "n": 294,
+        "empty": 1,
+        "eligibleLead": 248,
+        "eligibleCounter": 258,
+        "eligibleBoth": 213,
+        "eligibleLater": 39,
+        "priority": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 1,
+          "tokens": 15844,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "balanced": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 1,
+          "tokens": 15844,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "report": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 1,
+          "tokens": 15844,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        }
+      },
+      {
+        "budget": 512,
+        "n": 294,
+        "empty": 1,
+        "eligibleLead": 248,
+        "eligibleCounter": 258,
+        "eligibleBoth": 213,
+        "eligibleLater": 39,
+        "priority": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 281,
+          "tokens": 77568,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "balanced": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 281,
+          "tokens": 78302,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        },
+        "report": {
+          "lead": 248,
+          "counter": 258,
+          "both": 213,
+          "later": 39,
+          "items": 1090,
+          "full": 281,
+          "tokens": 78302,
+          "overflow": 0,
+          "leadLost": 0,
+          "vsPriority": {
+            "wins": 0,
+            "losses": 0
+          },
+          "vsBalanced": {
+            "wins": 0,
+            "losses": 0
+          }
+        }
+      }
+    ],
+    "pooled": {
+      "n": 1470,
+      "empty": 5,
+      "eligibleLead": 1240,
+      "eligibleCounter": 1290,
+      "eligibleBoth": 1065,
+      "eligibleLater": 195,
+      "priority": {
+        "lead": 1030,
+        "counter": 1144,
+        "both": 758,
+        "later": 118,
+        "items": 3930,
+        "full": 282,
+        "tokens": 116590,
+        "overflow": 0,
+        "leadLost": 93,
+        "vsPriority": {
+          "wins": 0,
+          "losses": 0
+        },
+        "vsBalanced": {
+          "wins": 3,
+          "losses": 29
+        }
+      },
+      "balanced": {
+        "lead": 1096,
+        "counter": 1123,
+        "both": 784,
+        "later": 117,
+        "items": 3978,
+        "full": 282,
+        "tokens": 117485,
+        "overflow": 0,
+        "leadLost": 27,
+        "vsPriority": {
+          "wins": 29,
+          "losses": 3
+        },
+        "vsBalanced": {
+          "wins": 0,
+          "losses": 0
+        }
+      },
+      "report": {
+        "lead": 1216,
+        "counter": 1101,
+        "both": 852,
+        "later": 117,
+        "items": 4002,
+        "full": 282,
+        "tokens": 117273,
+        "overflow": 0,
+        "leadLost": 0,
+        "vsPriority": {
+          "wins": 94,
+          "losses": 0
+        },
+        "vsBalanced": {
+          "wins": 68,
+          "losses": 0
+        }
+      }
+    },
+    "promote": true
+  }
+}

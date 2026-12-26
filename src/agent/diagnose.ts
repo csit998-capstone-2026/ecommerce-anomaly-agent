@@ -1,10 +1,11 @@
+import { reportChunks, selectReportContext } from '../algorithms/report-budget.ts';
 import type {
   Cause, DiagnosisCase, DiagnosticControls, Evidence, Metric, Observation, RankedHypothesis, ToolDecision, Verification,
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { type FixtureCase, queryFixtureMetric } from '../data/fixtures.ts';
 import { executeTaskGraph, type ExecutableTask } from './task-executor.ts';
-import { budgetFromContextWindow, selectContext, type ContextChunk } from '../algorithms/context-budget.ts';
+import { budgetFromContextWindow, selectContext } from '../algorithms/context-budget.ts';
 import { decideDiagnosisRead, type ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
 import { rankCauses } from '../algorithms/ranking.ts';
 import { summarizeSales, verifyConclusion, type SalesSummary } from '../algorithms/verification.ts';
@@ -74,6 +75,8 @@ export interface AgentOptions {
   contextWindowTokens?: number;
   /** Tokens reserved for system instructions, dialogue, tools, and output. */
   reservedContextTokens?: number;
+  /** Kept for comparison with the original, category-only selector. */
+  contextStrategy?: 'priority' | 'report';
   /** Local text counter supplied by a trusted caller, never by a dataset. */
   contextTokenCounter?: (text: string) => number;
   /** Minimum sales decline required before a cause can be verified. */
@@ -95,15 +98,6 @@ class ToolTimeoutError extends Error {
 interface QueryOutcome {
   executed: boolean;
   reason: string;
-}
-
-function explanationCategory(cause: Cause): ContextChunk['category'] {
-  return {
-    stockout: 'stockout',
-    traffic_decline: 'traffic_change',
-    conversion_decline: 'sales_change',
-    price_or_promotion_change: 'price_change',
-  }[cause];
 }
 
 function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
@@ -265,7 +259,7 @@ export async function diagnoseWithTools(
       } },
   ];
   const initial = await executeTaskGraph(initialTasks, {
-    maxParallel: 2,
+    maxParallel: 2, signal: options.signal, priority: 'critical',
     maxRepairRounds,
     shouldRetryFailure: error => !options.signal?.aborted && !(error instanceof ToolTimeoutError),
     onEvent: event => {
@@ -331,16 +325,12 @@ export async function diagnoseWithTools(
     push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
   }
   options.signal?.throwIfAborted();
-  const chunks: ContextChunk[] = evidence.map(item => ({
-    id: item.evidenceId,
-    category: item.polarity === 'contradicts' ? 'counter_evidence' : explanationCategory(item.cause),
-    fullText: `${item.explanation} Evidence IDs: ${item.observationIds.join(', ')}`,
-    summaryText: item.explanation,
-    importance: Math.min(1, item.strength * item.quality * item.temporalMatch),
-  }));
   const contextBudgetTokens = budgetFromContextWindow(
     options.contextWindowTokens ?? 16_384, options.reservedContextTokens ?? 15_360);
-  const context = selectContext(chunks, contextBudgetTokens, options.contextTokenCounter);
+  const context = options.contextStrategy !== 'priority'
+    ? selectReportContext(evidence, { lead:ranking[0]?.cause, later:verification.laterCause },
+        contextBudgetTokens,options.contextTokenCounter)
+    : selectContext(reportChunks(evidence), contextBudgetTokens, options.contextTokenCounter);
   const summaryCount = context.items.filter(item => item.mode === 'summary').length;
   const accounting = options.contextTokenCounter ? '逐条正文计数' : '预计使用';
   push({ kind: 'context', detail: `问答保留 ${context.items.length - summaryCount} 份全文、${summaryCount} 份摘要，省略 ${context.omittedIds.length} 项。${accounting} ${context.estimatedTokens}/${contextBudgetTokens} Token。` });

@@ -54,7 +54,8 @@ async function contextReplay(data: BusinessDataset, budget: number) {
   const count = await localTokenizer();
   const run = async (precise:boolean) => {
     const report = await diagnoseWithTools(data.diagnosisCase, createJsonReadOnlyTools(data), {
-      contextWindowTokens: 2048, reservedContextTokens: 2048-budget,
+      // Keep this comparison isolated to counting. The report selector is measured separately.
+      contextStrategy: 'priority', contextWindowTokens: 2048, reservedContextTokens: 2048-budget,
       contextTokenCounter: precise ? count : undefined,
     });
     const full = report.context.items.filter(e=>e.mode==='full').length;

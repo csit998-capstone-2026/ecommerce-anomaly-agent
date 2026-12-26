@@ -72,38 +72,54 @@ function countDownstream(graph: TaskGraph, id: string): number {
   return seen.size;
 }
 
-/**
- * Pick ready work without violating dependencies or the concurrency limit.
- * Priority is lexicographic: more severe anomaly, more downstream consumers,
- * lower estimated cost, then task id. This avoids an opaque weighted score.
- */
+export type TaskPriority = 'severity' | 'fifo' | 'critical';
+
+/** Compile ordering once. Readiness and available slots are decided at each completion. */
+export function prepareDispatch(nodes: readonly TaskNode[], priority: TaskPriority = 'severity') {
+  if (!['severity','fifo','critical'].includes(priority)) throw Error('Unknown task priority');
+  const graph = buildTaskGraph(nodes);
+  const width = new Map<string,number>();
+  const remaining = new Map<string,number>();
+  function pathCost(id: string): number {
+    if (remaining.has(id)) return remaining.get(id)!;
+    let tail = 0;
+    for (const child of graph.dependents.get(id)!) tail = Math.max(tail,pathCost(child));
+    const value = graph.byId.get(id)!.estimatedCost + tail;
+    remaining.set(id,value);
+    return value;
+  }
+  const ordered = [...nodes];
+  if (priority !== 'fifo') {
+    for (const node of nodes) width.set(node.id,countDownstream(graph,node.id));
+    ordered.sort((a,b) =>
+      (priority === 'critical' ? pathCost(b.id) - pathCost(a.id) : 0) ||
+      b.anomalySeverity - a.anomalySeverity ||
+      width.get(b.id)! - width.get(a.id)! ||
+      a.estimatedCost - b.estimatedCost || a.id.localeCompare(b.id));
+  }
+  return (completed: ReadonlySet<string>, running: ReadonlySet<string>, slots: number) => {
+    if (!Number.isInteger(slots) || slots < 1) throw Error('maxParallel must be a positive integer');
+    for (const id of [...completed,...running]) {
+      if (!graph.byId.has(id)) throw Error('Unknown task state id: '+id);
+      if (completed.has(id) && running.has(id)) throw Error('Task cannot be both completed and running: '+id);
+    }
+    const ready:TaskNode[]=[];
+    for(const node of ordered){
+      if (running.size+ready.length >= slots) break;
+      if (!completed.has(node.id) && !running.has(node.id) &&
+          node.dependsOn.every(dep=>completed.has(dep))) ready.push(node);
+    }
+    return ready;
+  };
+}
+
 export function getReadyTasks(
   nodes: readonly TaskNode[],
   completedIds: ReadonlySet<string>,
   runningIds: ReadonlySet<string>,
   maxParallel: number,
 ): TaskNode[] {
-  const graph = buildTaskGraph(nodes);
-  if (!Number.isInteger(maxParallel) || maxParallel < 1) throw new Error('maxParallel must be a positive integer');
-  for (const id of [...completedIds, ...runningIds]) {
-    if (!graph.byId.has(id)) throw new Error(`Unknown task state id: ${id}`);
-  }
-  for (const id of completedIds) {
-    if (runningIds.has(id)) throw new Error(`Task cannot be both completed and running: ${id}`);
-  }
-  const freeSlots = Math.max(0, maxParallel - runningIds.size);
-  if (freeSlots === 0) return [];
-
-  return nodes
-    .filter((node) => !completedIds.has(node.id) && !runningIds.has(node.id))
-    .filter((node) => node.dependsOn.every((dependency) => completedIds.has(dependency)))
-    .sort((a, b) =>
-      b.anomalySeverity - a.anomalySeverity ||
-      countDownstream(graph, b.id) - countDownstream(graph, a.id) ||
-      a.estimatedCost - b.estimatedCost ||
-      a.id.localeCompare(b.id),
-    )
-    .slice(0, freeSlots);
+  return prepareDispatch(nodes)(completedIds,runningIds,maxParallel);
 }
 
 /**

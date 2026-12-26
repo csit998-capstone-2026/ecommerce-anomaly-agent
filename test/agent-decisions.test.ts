@@ -62,7 +62,7 @@ test('AC2 a zero evidence budget withholds evidence, cause and advice in chat bu
 
 test('AC2 chat cannot borrow unselected support when the budget retained only competing evidence', async () => {
   const report = await diagnoseFixture(makeFixture('price_or_promotion_change', 0),
-    { contextWindowTokens: 900, reservedContextTokens: 880 });
+    { contextStrategy: 'priority', contextWindowTokens: 900, reservedContextTokens: 880 });
   assert.equal(report.verification.status, 'supported');
   assert.ok(report.context.items.length > 0);
   assert.ok(report.ranking[0]!.supportEvidenceIds.every(id => report.context.omittedIds.includes(id)));
@@ -70,6 +70,15 @@ test('AC2 chat cannot borrow unselected support when the budget retained only co
   assert.deepEqual(answer.referenceIds, []);
   assert.match(answer.answer, /完整报告/);
   assert.doesNotMatch(answer.answer, /价格或促销变化/);
+});
+
+test('AC2 the default selector makes the same pricing answer citable without exceeding the budget', async () => {
+  const report = await diagnoseFixture(makeFixture('price_or_promotion_change', 0),
+    { contextWindowTokens: 900, reservedContextTokens: 880 });
+  const answer = answerFromReport(report, '原因是什么？');
+  assert.ok(report.context.estimatedTokens <= 20);
+  assert.ok(answer.referenceIds.some(id=>report.ranking[0].supportEvidenceIds.includes(id)));
+  assert.match(answer.answer, /价格或促销变化/);
 });
 
 for (const [policy, expected] of [
