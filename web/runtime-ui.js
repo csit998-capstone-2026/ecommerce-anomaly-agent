@@ -125,6 +125,34 @@ function showRequests(host,http){
   }
 }
 
+export function validOperations(data) {
+  if(!data||!Number.isFinite(Date.parse(data.startedAt)))return false;
+  const {capacity:c,counts:n,direct:d,keys:k}=data;
+  const h=data.http?.counts;
+  const count=(...xs)=>xs.every(v=>Number.isSafeInteger(v)&&v>=0);
+  return !!(c&&n&&d&&k&&h&&
+    count(n.accepted,n.completed,n.cancelled,n.failed,n.replayed,n.evictions,n.timedOut,
+      c.queued,c.running,c.maxConcurrent,c.occupied,c.draining,c.retained,c.maxRecords,
+      d.active,d.accepted,d.completed,d.failed,k.retained,k.protected,k.available,k.limit,
+      h.total,h.active,h.responded,h.rejected,h.failed,h.disconnected)&&
+    n.accepted===n.completed+n.cancelled+n.failed+c.queued+c.running&&n.timedOut<=n.failed&&
+    n.accepted===n.evictions+c.retained&&c.retained<=c.maxRecords&&c.queued+c.running<=c.retained&&
+    c.occupied===d.active+c.running+c.draining&&c.occupied<=c.maxConcurrent&&
+    d.accepted===d.completed+d.failed+d.active&&
+    k.limit===k.retained+k.protected+k.available&&k.retained<=c.retained&&
+    h.total===h.active+h.responded+h.rejected+h.failed+h.disconnected);
+}
+
+export function operationsChange(previous,current) {
+  if(!previous)return '首次读取，以下为本次启动以来的运行记录。';
+  if(previous.startedAt!==current.startedAt)return '本地服务已重启，计数重新开始。旧任务可能已失效，请刷新近期任务。';
+  const names=['completed','failed','cancelled','replayed'];
+  const diff=names.map(k=>current.counts[k]-previous.counts[k]);
+  if(diff.some(n=>n<0))throw Error('Operating counters regressed');
+  if(!diff.some(Boolean))return '自上次读取以来，没有新增终态任务或重复提交。';
+  return '自上次读取以来，完成 '+diff[0]+' 项，失败 '+diff[1]+' 项，取消 '+diff[2]+' 项，复用 '+diff[3]+' 次。';
+}
+
 export function operationsPanel(fetchJson) {
   const box=document.querySelector('#operations');
   const output=document.querySelector('#operations-stats');
@@ -134,14 +162,47 @@ export function operationsPanel(fetchJson) {
   const audit=document.querySelector('#operations-integrity');
   const keys=document.querySelector('#operations-keys');
   const requests=document.querySelector('#operations-http');
-  let epoch=0;
+  const live=document.querySelector('#operations-live');
+  const change=document.querySelector('#operations-change');
+  const view=document.querySelector('#view-workbench');
+  const visible=()=>box.open&&!view.hidden&&!document.hidden;
+  let epoch=0,enabled=false,busy=false,wanted=false,timer,previous=null;
+  function withdraw(){
+    output.replaceChildren();
+    showAdapters(details);
+    showRequests(requests);
+    keys.hidden=true;keys.textContent='';
+    audit.hidden=true;audit.textContent='';
+    change.textContent=load.textContent=stamp.textContent='';
+  }
+  function plan(){
+    clearTimeout(timer);
+    if(!busy&&visible()&&live.checked)timer=setTimeout(refresh,5000);
+  }
+  function reconcile(){
+    if(visible()===enabled)return;
+    enabled=!enabled;epoch++;
+    clearTimeout(timer);
+    wanted=false;
+    if(enabled)void refresh();
+    else withdraw();
+  }
   async function refresh() {
-    if (!box.open) return;
-    const turn=++epoch;
-    stamp.textContent='正在读取运行状态…';
+    if(!visible())return;
+    if(!enabled){reconcile();return}
+    clearTimeout(timer);
+    if(busy){wanted=true;return}
+    busy=true;
+    box.setAttribute('aria-busy','true');
+    const turn=epoch;
+    if(!previous||!stamp.textContent)stamp.textContent='正在读取运行状态…';
+    let inconsistent=false;
     try{
       const data=await fetchJson('/api/operations');
-      if(turn!==epoch||!box.open)return;
+      if(turn!==epoch||!visible())return;
+      inconsistent=true;
+      if(!validOperations(data))throw Error('Inconsistent snapshot');
+      change.textContent=operationsChange(previous,data);
       const {capacity:c,counts:n,latency:d}=data;
       const lines=[
         ['并发占用',c.occupied+' / '+c.maxConcurrent],
@@ -184,18 +245,25 @@ export function operationsPanel(fetchJson) {
       load.textContent=(c.draining?c.draining+' 个已终止任务仍在退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
       stamp.textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 计数自本次启动起累计。耗时统计最近 '+
         d.run.samples+' 个已执行的终态任务，P95 表示其中约 95% 的耗时不超过该值。';
+      previous={startedAt:data.startedAt,counts:n};
     }catch{
-      if(turn!==epoch)return;
-      output.replaceChildren();
-      showAdapters(details);
-      showRequests(requests);
-      keys.hidden=true;keys.textContent='';
-      audit.hidden=true;audit.textContent='';
-      load.textContent='';
-      stamp.textContent='暂时无法读取运行状态，请检查本地服务后刷新。';
+      if(turn!==epoch||!visible())return;
+      withdraw();
+      stamp.textContent=inconsistent?'运行统计不一致，已隐藏该次数据。请重新刷新。':'暂时无法读取运行状态，请检查本地服务后刷新。';
+    }finally{
+      busy=false;
+      box.setAttribute('aria-busy','false');
+      if(wanted&&visible()){wanted=false;void refresh()}
+      else plan();
     }
   }
-  box.addEventListener('toggle',()=>{if(box.open)void refresh();else epoch++;});
+  box.addEventListener('toggle',reconcile);
+  document.addEventListener('visibilitychange',reconcile);
+  new MutationObserver(reconcile).observe(view,{attributes:true,attributeFilter:['hidden']});
+  live.addEventListener('change',()=>{
+    stamp.setAttribute('aria-live',live.checked?'off':'polite');
+    plan();
+  });
   document.querySelector('#operations-refresh').addEventListener('click',refresh);
   return refresh;
 }

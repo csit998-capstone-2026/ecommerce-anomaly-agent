@@ -102,9 +102,13 @@
                 <a class="primary-link" href="#result-overview" id="jump-result" hidden>查看诊断结果</a>
               </div>
             </div>
-            <details id="operations">
+            <details id="operations" aria-busy="false">
               <summary>运行状况</summary>
               <div class="operations-detail">
+                <header class="operations-heading">
+                  <p id="operations-change"></p>
+                  <label for="operations-live"><input type="checkbox" id="operations-live" /> 每 5 秒刷新</label>
+                </header>
                 <dl id="operations-stats" aria-label="本次服务运行状态"></dl>
                 <p id="operations-load"></p>
                 <p id="operations-keys" hidden></p>
