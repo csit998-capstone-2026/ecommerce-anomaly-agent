@@ -34,7 +34,8 @@ export function createAdmission(maxConcurrent:number, maxBodyReads:number, runTi
   }
 
   /** No-queue lane for one-shot reads. Existing waiters always have priority. */
-  function immediate<T>(work:(signal:AbortSignal,checkpoint:()=>void)=>Promise<T>, disconnected?:AbortSignal):Promise<T>{
+  function immediate<T>(work:(signal:AbortSignal,checkpoint:()=>void)=>Promise<T>, disconnected?:AbortSignal,
+    afterWork?:(release:()=>void)=>void):Promise<T>{
     if(stopped)throw new HttpRequestError(503,'Run service is stopping');
     const release=hasWaiters()?undefined:take();
     if(!release){
@@ -85,9 +86,11 @@ export function createAdmission(maxConcurrent:number, maxBodyReads:number, runTi
         if(performance.now()-begin>=runTimeoutMs)return interrupt('timedOut');
         cleanup();
         direct.failed++;
+        if(error instanceof HttpRequestError&&error.code==='TOOL_DEADLINE')direct.timedOut++;
         reply.reject(error);
       }finally{
-        release!();
+        if(afterWork)afterWork(release!);
+        else release!();
       }
     }
     void invoke();

@@ -56,7 +56,10 @@ function showAdapters(details,stats){
     rows.append(row);
   }
   const paths=stats.routes;
-  note.textContent='本地索引读取 '+paths.index+' 次，逐行扫描 '+paths.scan+' 次。'+
+  const p=stats.physical;
+  const inFlight=p?'在途 '+stats.active+' 次，等待退出 '+p.draining+' 次，峰值 '+p.peak+' 次。每个诊断最多并行读取 '+p.perTask+
+    ' 项。工具超时 '+p.timeouts+' 次，拦截额外读取 '+p.blocked+' 次。':'';
+  note.textContent=inFlight+'本地索引读取 '+paths.index+' 次，逐行扫描 '+paths.scan+' 次。'+
     '包括同步与后台导入，累计行数包含重查。统计适配器读取与批次核对耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
 }
 
@@ -125,6 +128,24 @@ function showRequests(host,http){
   }
 }
 
+function validReads(adapters,capacity,count){
+  if(!adapters?.physical)return true;
+  const {physical:p,active,calls,metrics,routes}=adapters;
+  if(!metrics||!routes||!count(active,calls,p.perTask,p.peak,p.blocked,p.deferred,p.draining,p.timeouts,
+    routes.index,routes.scan,routes.adapter)||p.perTask<1)return false;
+  if(active>capacity.occupied*p.perTask||p.peak>capacity.maxConcurrent*p.perTask||
+    p.draining>active||active>p.peak||p.peak>calls||p.timeouts>calls||p.deferred>calls||
+    routes.index+routes.scan+routes.adapter!==calls)return false;
+  let pending=0,total=0;
+  for(const row of Object.values(metrics)){
+    if(!row||!count(row.active,row.calls,row.succeeded,row.errors,row.aborted)||
+      row.calls!==row.active+row.succeeded+row.errors+row.aborted)return false;
+    pending+=row.active;
+    total+=row.calls;
+  }
+  return pending===active&&total===calls;
+}
+
 export function validOperations(data) {
   if(!data||!Number.isFinite(Date.parse(data.startedAt)))return false;
   const {capacity:c,counts:n,direct:d,keys:k,sharing:s}=data;
@@ -138,7 +159,7 @@ export function validOperations(data) {
     n.accepted===n.completed+n.cancelled+n.failed+c.queued+c.running&&n.timedOut<=n.failed&&
     n.accepted===n.evictions+c.retained&&c.retained<=c.maxRecords&&c.queued+c.running<=c.retained&&
     c.occupied===d.active+c.running+c.draining&&c.occupied<=c.maxConcurrent&&
-    d.accepted===d.completed+d.failed+d.active&&
+    d.accepted===d.completed+d.failed+d.active&&validReads(data.adapters,c,count)&&
     k.limit===k.retained+k.protected+k.available&&
     (s===undefined?k.retained<=c.retained:
       !!s&&count(s.activeJoins,s.reportJoins,s.guardedCancels,s.retainedAliases)&&
@@ -252,7 +273,7 @@ export function operationsPanel(fetchJson) {
         '版本或键冲突 '+(n.conflicts+n.preconditionFailed)+' 次',n.queueTimedOut?'排队超时 '+n.queueTimedOut+' 次':'',
       ]:[];
       load.classList.toggle('warning',!!c.draining);
-      load.textContent=(c.draining?c.draining+' 个已终止任务仍在退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
+      load.textContent=(c.draining?c.draining+' 个已结束的诊断仍在等待后台退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
       stamp.textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 计数自本次启动起累计。耗时统计最近 '+
         d.run.samples+' 个已执行的终态任务，P95 表示其中约 95% 的耗时不超过该值。';
       previous={startedAt:data.startedAt,counts:n,sharing:data.sharing};

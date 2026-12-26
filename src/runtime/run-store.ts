@@ -1,6 +1,7 @@
 import {createReplayIndex,type Binding} from './replay-index.ts';
 import { publicMatch } from './public-versions.ts';
 import { createIntegrityTotals,createJobAudit,checkSnapshotReads } from './read-integrity.ts';
+import type { ReadLifetime } from './read-lifetime.ts';
 import { createReadTelemetry } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
@@ -37,7 +38,7 @@ function declarationOf(dataset: BusinessDataset, inputVersion:string) {
 
 type RunStatus = 'queued'|'running'|'completed'|'failed'|'cancelled';
 type Phase = 'queued'|'starting'|'reading'|'repairing'|'ranking'|'verifying'|'reporting'|'completed'|'failed'|'cancelled';
-type FailureCode = 'deadline'|'queue_deadline'|'inconsistent'|'execution'|'shutdown';
+type FailureCode = 'tool_deadline'|'deadline'|'queue_deadline'|'inconsistent'|'execution'|'shutdown';
 interface RunRecord {
   runId:string;
   caseId:string;
@@ -71,6 +72,7 @@ interface RunRecord {
 const retention = {ephemeral:true,retention:'memory-only; lost on server restart'};
 const failureMessages:Record<FailureCode,string> = {
   queue_deadline:'等待时间已超出上限，任务未执行。请在运行状态中查看当前负载后重试。',
+  tool_deadline:'指标读取超时，未生成诊断报告。请核对数据源，在运行状态中确认读取已退出后重试。',
   deadline:'任务超时，已停止等待。请检查数据源后重新诊断。',
   execution:'诊断任务失败，请检查数据或稍后重试。',
   shutdown:'服务已关闭，任务未执行。',
@@ -118,11 +120,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
 
   const telemetry=createReadTelemetry();
   const integrity=createIntegrityTotals();
-  function toolsFor(dataset:BusinessDataset,version:string,audit:ReturnType<typeof createJobAudit>){
+  function toolsFor(dataset:BusinessDataset,version:string,audit:ReturnType<typeof createJobAudit>,lifetime:ReadLifetime){
     // Keep the intake copy independent from any configured provider.
     const tools=options.snapshotProvider?options.snapshotProvider(structuredClone(dataset),version):
       createSnapshotReadTools(dataset,version);
-    return telemetry.observe(checkSnapshotReads(dataset,version,tools,integrity,audit).tools);
+    return telemetry.observe(checkSnapshotReads(dataset,version,tools,integrity,audit).tools,lifetime);
   }
   const admission=createAdmission(maxConcurrent,maxBodyReads,runTimeoutMs,()=>queued().length>0,schedule);
 
@@ -153,7 +155,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     if(r.timer) clearTimeout(r.timer);
     for(const binding of r.bindings)binding.expiresAt=now+keyRetentionMs;
     if(code) {r.failureCode=code;r.error=failureMessages[code];}
-    if(code==='deadline'||code==='queue_deadline') counts.timedOut++;
+    if(code==='deadline'||code==='queue_deadline'||code==='tool_deadline') counts.timedOut++;
     if(code==='queue_deadline')counts.queueTimedOut++;
     if(r.started!==undefined){
       times.push({queue:round(r.started-r.created),run:round(now-r.started)});
@@ -185,6 +187,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     r.started=started;
     r.startedAt=new Date().toISOString();
     r.controller=new AbortController();
+    const lifetime=telemetry.open(r.controller.signal);
     r.progress.phase='starting';
     r.timer=setTimeout(()=>finish(r,'failed','deadline'),runTimeoutMs);
     const ended=()=>{
@@ -203,7 +206,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       }
     };
     try{
-      const readTools=toolsFor(dataset,r.inputVersion,r.integrity);
+      const readTools=toolsFor(dataset,r.inputVersion,r.integrity,lifetime);
       if(ended())return;
       const result=await diagnose(structuredClone(dataset.diagnosisCase),readTools,{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
@@ -236,10 +239,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       r.dashboard=board;
       finish(r,'completed');
     }catch{
-      if(!ended())finish(r,'failed',r.integrity.unresolved?'inconsistent':'execution');
+      if(!ended())finish(r,'failed',r.integrity.unresolved?'inconsistent':lifetime.timedOut?'tool_deadline':'execution');
     }finally{
       r.controller=undefined;
-      release();
+      lifetime.close(release);
     }
   }
   function schedule() {
@@ -440,11 +443,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       counts.preconditionFailed++;
       throw new HttpRequestError(412,'Input no longer matches preflight',undefined,'INPUT_CHANGED');
     }
+    let lifetime:ReadLifetime|undefined;
     return admission.immediate(async (signal,checkpoint)=>{
+      const reads=telemetry.open(signal);
+      lifetime=reads;
       const input=structuredClone(dataset);
       const audit=createJobAudit();
       const validation=publicationAudit(options.contextTokenCounter);
-      const readTools=toolsFor(input,inputVersion,audit);
+      const readTools=toolsFor(input,inputVersion,audit,reads);
       checkpoint();
       signal.throwIfAborted();
       const inconsistent=()=>new HttpRequestError(500,'Inconsistent diagnosis result',undefined,'INCONSISTENT_REPORT');
@@ -457,6 +463,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         });
       }catch(error){
         if(audit.unresolved)throw inconsistent();
+        if(reads.timedOut)throw new HttpRequestError(504,failureMessages.tool_deadline,undefined,'TOOL_DEADLINE');
         throw error;
       }
       signal.throwIfAborted();
@@ -464,7 +471,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       const sourceDeclaration=declarationOf(input,inputVersion);
       const {report,board}=prepareViews(result,inputVersion,sourceDeclaration);
       return {inputVersion,sourceDeclaration,report,dashboard:board,integrity:audit};
-    },disconnected);
+    },disconnected,release=>lifetime?lifetime.close(release):release());
   }
 
   return {

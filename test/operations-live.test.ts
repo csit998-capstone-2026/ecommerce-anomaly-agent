@@ -20,6 +20,17 @@ test('R85: physical occupancy, HTTP responses, reservation and terminal totals m
     assert.equal(validOperations(changed),false);
   }
 });
+test('R129: do not display a caption at odds with adapter, job or metric totals',()=>{
+  const physical={perTask:2,peak:3,blocked:1,deferred:1,draining:1,timeouts:1};
+  const oneMetric={calls:7,succeeded:3,errors:1,aborted:1,active:2};
+  const adapters={calls:7,active:2,physical,metrics:{price:oneMetric},routes:{index:4,scan:2,adapter:1}};
+  assert.equal(validOperations({...one,adapters}),true);
+  for(const change of [{active:3},{physical:{...physical,draining:3}},{physical:{...physical,peak:5}},
+    {physical:{...physical,deferred:-1}},{calls:8},{metrics:{price:{...oneMetric,aborted:2}}},
+    {routes:{index:7,scan:1,adapter:0}}]){
+    assert.equal(validOperations({...one,adapters:{...adapters,...change}}),false);
+  }
+});
 test('R85: only report completed deltas from comparable snapshots, including recovery after restart',()=>{
   assert.match(operationsChange(null,one),/首次/);
   const b=structuredClone(one);

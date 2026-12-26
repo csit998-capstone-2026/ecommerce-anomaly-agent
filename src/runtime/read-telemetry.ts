@@ -1,3 +1,4 @@
+import {createReadLimits,type ReadLifetime} from './read-lifetime.ts';
 import type { ReadOnlyDiagnosisTools } from '../agent/diagnose.ts';
 import { METRIC_UNITS,type Metric,type Observation } from '../domain/contracts.ts';
 
@@ -18,40 +19,45 @@ function summary(bucket:Bucket){
 export function createReadTelemetry(){
   const buckets=new Map<Metric,Bucket>(names.map(key=>[key,initial()]));
   const routes={index:0,scan:0,adapter:0};
-  function wrap(tool:Pick<ReadOnlyDiagnosisTools,'queryMetric'>,kind:Route){
+  const limits=createReadLimits();
+  function wrap(tool:Pick<ReadOnlyDiagnosisTools,'queryMetric'>,kind:Route,lifetime?:ReadLifetime){
     return (metric:Metric,signal?:AbortSignal)=>{
       const stats=buckets.get(metric);
       if(!stats)throw Error('Unexpected read metric');
+      const call=lifetime?.begin(signal);
+      const activeSignal=call?.signal??signal;
       stats.calls++;stats.active++;
       routes[Object.hasOwn(routes,kind)?kind:'adapter']++;
       const start=performance.now();
       const close=(result?:Observation[])=>{
         const elapsed=Math.round((performance.now()-start)*1000);
         stats.active--;
-        if(signal?.aborted)stats.aborted++;
+        if(activeSignal?.aborted)stats.aborted++;
         else if(!Array.isArray(result))stats.errors++;
         else{stats.succeeded++;stats.rows+=result.length;}
         stats.durations.push(elapsed);
         if(stats.durations.length>limit)stats.durations.shift();
+        call?.settle();
       };
       let response:Observation[]|Promise<Observation[]>;
-      try{response=tool.queryMetric(metric,signal);}
+      try{response=tool.queryMetric(metric,activeSignal);}
       catch(error){close();throw error;}
       if(Array.isArray(response)){close(response);return response;}
       return Promise.resolve(response).then(rows=>{close(rows);return rows;},error=>{close();throw error;});
     };
   }
   return {
-    observe(tools:ReadOnlyDiagnosisTools):ReadOnlyDiagnosisTools{
+    open:limits.open,
+    observe(tools:ReadOnlyDiagnosisTools,lifetime?:ReadLifetime):ReadOnlyDiagnosisTools{
       const routing=tools.routing;
-      return {...tools,queryMetric:wrap(tools,'adapter'),routing:routing&&{...routing,get version(){return routing.version},
-        routes:routing.routes.map(route=>({...route,adapter:{...route.adapter,queryMetric:wrap(route.adapter,route.kind)}}))}};
+      return {...tools,queryMetric:wrap(tools,'adapter',lifetime),routing:routing&&{...routing,get version(){return routing.version},
+        routes:routing.routes.map(route=>({...route,adapter:{...route.adapter,queryMetric:wrap(route.adapter,route.kind,lifetime)}}))}};
     },
     snapshot(){
       const metrics=Object.fromEntries([...buckets].map(([name,bucket])=>[name,summary(bucket)])) as
         Record<Metric,ReturnType<typeof summary>>;
       const sum=(key:'active'|'calls')=>names.reduce((n,name)=>n+metrics[name][key],0);
-      return {unit:'us',window:limit,active:sum('active'),calls:sum('calls'),routes:{...routes},metrics};
+      return {unit:'us',window:limit,physical:limits.snapshot(),active:sum('active'),calls:sum('calls'),routes:{...routes},metrics};
     },
   };
 }
