@@ -214,6 +214,31 @@ body { color:var(--ink); background:#f7f9fc; }
 #csv-priority li button:hover {background:#e7efff}
 #csv-priority li button[aria-pressed="true"] {background:#e3f5f1;color:#15594f;border-color:#81b9aa}
 #csv-priority li button[aria-pressed="true"]::before {content:"已"}
+.raw-reader {margin:12px 0 4px;min-width:0;max-width:100%;font-size:14px}
+.raw-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));align-items:end;gap:9px}
+.raw-controls label {display:grid;gap:4px;color:#435774;font-size:13px;min-width:0}
+.raw-controls select {min-height:42px;padding:5px 10px;max-width:100%;color:#193455;min-width:0;border:1px solid #bccbe0;border-radius:8px;background:white;font-size:14px}
+.raw-actions {display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;min-height:44px;margin:6px 0 0}
+.raw-actions button {padding:7px 3px;min-height:40px;border:none;background:none;color:#1c4dae;text-decoration:underline;text-underline-offset:3px}
+.raw-actions label:not([hidden]) {display:flex;align-items:center;gap:6px;min-height:42px;cursor:pointer}
+.raw-actions input {width:17px;height:17px;accent-color:#1d4ed8}
+.raw-count {margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;color:#425774;line-height:1.6}
+.raw-reader .table-scroll {max-height:21rem;overflow:auto;overscroll-behavior-x:contain}
+.raw-reader th {position:sticky;top:0;background:#f4f7fb}
+.raw-reader .raw-review td {background:#fff9e7;color:#785211}
+.raw-reader .raw-review td:first-child {font-weight:600}
+.raw-reader .validation-table td:nth-child(n+5) {max-width:24em;overflow-wrap:anywhere;white-space:normal;min-width:7em}
+.raw-reader .validation-table :is(td,th) {font-size:14px;line-height:1.5;padding:10px 9px}
+.raw-reader .validation-table td:nth-child(6) {min-width:15em}
+.raw-reader .validation-table td:nth-child(8) {min-width:18em}
+.raw-reader .raw-scroll-note {font-size:13px;color:#405671;margin:0 0 4px}
+.evidence-detail {scroll-margin-top:12px}
+@media(max-width:960px){.evidence-detail{scroll-margin-top:124px}}
+@media(max-width:540px){
+  .raw-controls{grid-template-columns:1fr 1fr}
+  .raw-controls select{font-size:16px;width:100%;padding-inline:5px}
+  .raw-controls label:last-child{grid-column:1/-1}
+}
 #csv-preview {background:#eef6ff;color:#234971;border-radius:9px;padding:11px 13px}
 #csv-preview.warning {background:#fff8e8;color:#784410}
 #csv-preview.error {background:#fff1ef;color:#a12f20}

@@ -1,3 +1,4 @@
+import { evidenceIndex, mountReader } from './evidence-reader.js';
 import { createReviewPanel } from './supplements.js';
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
@@ -537,7 +538,7 @@ function renderDashboard(data, fallback, observations) {
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
   renderCauses(data?.causes || [], run?.verification || data?.verification);
-  renderEvidence(data?.evidence || [], observations);
+  renderEvidence(data?.evidence || [], observations, run, data?.series);
   renderTrace(data?.trace || [], run?.recommendation || data?.recommendation);
   renderSources(data?.sources || []);
   renderBoundaries(data, Boolean(data?.sourceDeclaration));
@@ -714,34 +715,25 @@ function evidenceTarget(runId, evidenceId) {
   return 'evidence/' + encodeURIComponent(runId) + '/' + encodeURIComponent(evidenceId);
 }
 
-function renderEvidence(evidence, observations = []) {
+function renderEvidence(evidence, observations = [], run, series) {
   const list = $('#evidence-list');
   list.replaceChildren();
   if (!evidence.length) {
     list.textContent = '暂无记录的诊断证据。';
     return;
   }
-  const byId = new Map(observations.map(row => [row.observationId, row]));
+  const describe = evidenceIndex(observations, run, series);
   for (const item of evidence) {
     const details = document.createElement('details');
     details.id = evidenceTarget(currentView.completedRunId, item.evidenceId);
     details.className = 'evidence-detail';
     const against = item.polarity === 'contradicts';
-    const ids = item.observationIds || [];
-    details.innerHTML = `<summary><span class="evidence-polarity ${against ? 'contradicts' : ''}">${against ? '反对证据' : '支持证据'}</span> <strong>${escapeHtml(causeName(item.cause))} · ${escapeHtml(item.evidenceId)}</strong><p>${escapeHtml(item.explanation || item.summary || '')}</p><small>查看 ${ids.length} 条原始观测</small></summary>`;
+    const view = describe(item);
+    details.innerHTML = `<summary><span class="evidence-polarity ${against ? 'contradicts' : ''}">${against ? '反对证据' : '支持证据'}</span> <strong>${escapeHtml(causeName(item.cause))} · ${escapeHtml(item.evidenceId)}</strong><p>${escapeHtml(item.explanation || item.summary || '')}</p><small>查看 ${view.rows.length} 条原始观测 · ${view.dates.length} 天 · ${view.metrics.length} 项指标</small></summary>`;
     // A long report only needs raw rows for the evidence the operator opens.
     details.addEventListener('toggle', () => {
       if (!details.open || details.children.length > 1) return;
-      const table = document.createElement('div');
-      table.className = 'table-scroll';
-      table.innerHTML = `<table class="validation-table"><caption class="sr-only">证据关联的原始观测</caption><thead><tr><th>日期</th><th>指标</th><th>值</th><th>单位</th><th>来源</th><th>观测编号</th></tr></thead><tbody>${ids.map(id => {
-        const row = byId.get(id);
-        if (!row || row.caseId !== item.caseId) return '<tr><td colspan="6">未找到本案例的观测</td></tr>';
-        const value = row.status === 'ok' ? row.value : row.status === 'error' ? '读取失败' : '缺失';
-        return '<tr>' + [row.observedDate, businessMetricNames[row.metric], value, row.unit, row.source, id]
-          .map(cell => '<td>' + escapeHtml(cell) + '</td>').join('') + '</tr>';
-      }).join('')}</tbody></table>`;
-      details.appendChild(table);
+      mountReader(details, view, businessMetricNames, item.evidenceId);
     });
     list.appendChild(details);
   }
@@ -1290,7 +1282,7 @@ function activateView() {
     if (details && details.closest('#evidence-list') && !$('#diagnosis').hidden) {
       details.open = true;
       details.querySelector('summary').focus();
-      details.scrollIntoView({ block: 'center' });
+      details.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   } else if (target && !['assistant', 'workbench', 'experiments'].includes(target)) {
     requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView());

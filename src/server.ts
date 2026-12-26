@@ -260,6 +260,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
     '/input-format.js':{file:'input-format.ts',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
+    '/evidence-reader.js':{file:'evidence-reader.js',contentType:'text/javascript; charset=utf-8'},
     '/review-sheet.js':{file:'review-sheet.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
