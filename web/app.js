@@ -2121,6 +2121,14 @@ $('#focus-review').addEventListener('toggle',async()=>{
     await module.mountFocus(host,fetchJson);
   }catch{host.textContent='问答实验暂不可用，请稍后再展开。'}
 });
+$('#completion-review').addEventListener('toggle',async()=>{
+  if(!$('#completion-review').open)return;
+  const host=$('#completion-lab');
+  try{
+    const module=await import('./completion-review.js');
+    await module.mountCompletion(host,fetchJson);
+  }catch{host.textContent='补查实验暂不可用，请稍后重试。'}
+});
 $('#public-replay').addEventListener('toggle',async()=>{
   if(!$('#public-replay').open)return;
   const host=$('#public-lab');

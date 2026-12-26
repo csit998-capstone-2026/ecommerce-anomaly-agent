@@ -1,13 +1,13 @@
-#focus-review,#repair-review,#public-replay { border:1px solid #cad9ed; background:white; padding:0 20px; border-radius:12px; margin-top:16px; }
-#focus-review>summary,#repair-review>summary,#public-replay summary { padding:17px 0; font-weight:650; cursor:pointer; color:#1c447e; }
-#focus-lab,#repair-lab {padding:0 0 18px;color:#274064;font-size:14px;line-height:1.65}
-#focus-lab p,#repair-lab p {margin:10px 0;font-size:14px;color:#435a7a;line-height:1.65}
-#focus-lab #focus-effect,#repair-lab #repair-effect {padding:13px 16px;background:#edf4ff;color:#143d8e;font-weight:600;border-radius:10px}
-#focus-controls {display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin:16px 0}
-#focus-controls label {display:grid;gap:5px;font-weight:600;min-width:142px;color:#274064}
-#focus-controls select {font-weight:400;font-size:16px;min-height:44px;border:1px solid #9db3d0;border-radius:8px;padding:6px 10px;background:white;color:#17365c}
-#focus-csv {margin-left:auto;min-height:44px}
-#focus-lab .study-table td.chart-value {min-width:138px}
+:is(#focus-review,#completion-review),#repair-review,#public-replay { border:1px solid #cad9ed; background:white; padding:0 20px; border-radius:12px; margin-top:16px; }
+:is(#focus-review,#completion-review)>summary,#repair-review>summary,#public-replay summary { padding:17px 0; font-weight:650; cursor:pointer; color:#1c447e; }
+:is(#focus-lab,#completion-lab),#repair-lab {padding:0 0 18px;color:#274064;font-size:14px;line-height:1.65}
+:is(#focus-lab,#completion-lab) p,#repair-lab p {margin:10px 0;font-size:14px;color:#435a7a;line-height:1.65}
+:is(#focus-lab,#completion-lab) :is(#focus-effect,#completion-effect),#repair-lab #repair-effect {padding:13px 16px;background:#edf4ff;color:#143d8e;font-weight:600;border-radius:10px}
+:is(#focus-controls,#completion-controls) {display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin:16px 0}
+:is(#focus-controls,#completion-controls) label {display:grid;gap:5px;font-weight:600;min-width:142px;color:#274064}
+:is(#focus-controls,#completion-controls) select {font-weight:400;font-size:16px;min-height:44px;border:1px solid #9db3d0;border-radius:8px;padding:6px 10px;background:white;color:#17365c}
+:is(#focus-csv,#completion-csv) {margin-left:auto;min-height:44px}
+:is(#focus-lab,#completion-lab) .study-table td.chart-value {min-width:138px}
 #repair-controls {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
 #repair-controls label {display:flex;gap:12px;align-items:center;max-width:100%;flex-wrap:wrap}
 #repair-controls select {max-width:100%;min-width:164px;color:#17365c;border:1px solid #9db3d0;border-radius:8px;padding:7px 10px;background:#fff;font-size:14px;min-height:44px}
@@ -22,10 +22,10 @@
 #repair-log p {color:#1b4a74;margin:0}
 #repair-compare .study-table td.chart-value {width:23%;min-width:135px}
 @media(max-width:700px) {
-  #focus-controls {gap:10px}
-  #focus-controls label,#focus-csv {width:100%}
-  #focus-lab .study-table td.chart-value {width:100%;min-width:0}
-  #focus-review,#repair-review {padding:0 12px}
+  :is(#focus-controls,#completion-controls) {gap:10px}
+  :is(#focus-controls,#completion-controls) label,:is(#focus-csv,#completion-csv) {width:100%}
+  :is(#focus-lab,#completion-lab) .study-table td.chart-value {width:100%;min-width:0}
+  :is(#focus-review,#completion-review),#repair-review {padding:0 12px}
   #repair-compare .study-table td.chart-value {width:100%;min-width:0}
   #repair-controls label,#repair-controls select,#repair-csv {width:100%}
   #repair-controls label {gap:4px}
@@ -84,7 +84,7 @@
 .study-table th:first-child {text-align:left}
 .study-table thead th {background:#f1f5fa;font-size:13px;font-weight:600;color:#445976}
 .study-table th[scope=row] {font-weight:500}
-:is(#study-detail,#repair-compare,#focus-detail)>.study-table tbody tr:last-child>* {background:#f3f7ff;color:#1b43ae;font-weight:700}
+:is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table tbody tr:last-child>* {background:#f3f7ff;color:#1b43ae;font-weight:700}
 .study-table td.chart-value {min-width:148px;width:43%}
 .study-table td.chart-value span:last-child {display:inline-block;width:72px;text-align:right}
 .study-bar {display:inline-block;vertical-align:middle;width:calc(100% - 86px);height:9px;background:#e6edf6;margin-right:10px;border-radius:10px;overflow:hidden}
@@ -124,19 +124,19 @@
   .study-report p:not(.study-takeaway) {font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.study-modules button{transition:none}}
-:is(#study-detail,#repair-compare,#focus-detail) {container-type:inline-size}
+:is(#study-detail,#repair-compare,#focus-detail,#completion-detail) {container-type:inline-size}
 @container (max-width:780px){
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table table,:is(#study-detail,#repair-compare,#focus-detail)>.study-table tbody {display:block;white-space:normal}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #d8e3f2;margin:8px 0;border-radius:9px;overflow:hidden}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table tr:last-child {border-color:#688dde;background:#f3f7ff}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table td,:is(#study-detail,#repair-compare,#focus-detail)>.study-table th[scope=row] {
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table table,:is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table tbody {display:block;white-space:normal}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #d8e3f2;margin:8px 0;border-radius:9px;overflow:hidden}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table tr:last-child {border-color:#688dde;background:#f3f7ff}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table td,:is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table th[scope=row] {
     display:block;width:100%;min-width:0;white-space:normal;text-align:left;
     font-size:15px;line-height:1.45;font-weight:600;border-bottom:none;padding:6px 10px
   }
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table th[scope=row] {grid-column:1/-1;background:#f3f6fa}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table td:before {content:attr(data-label);display:block;font-weight:400;font-size:12px;color:#506583}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table td.chart-value {color:#2248a3}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table .study-bar {display:none}
-  :is(#study-detail,#repair-compare,#focus-detail)>.study-table td.chart-value span:last-child {width:auto;text-align:left}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table th[scope=row] {grid-column:1/-1;background:#f3f6fa}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table td:before {content:attr(data-label);display:block;font-weight:400;font-size:12px;color:#506583}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table td.chart-value {color:#2248a3}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table .study-bar {display:none}
+  :is(#study-detail,#repair-compare,#focus-detail,#completion-detail)>.study-table td.chart-value span:last-child {width:auto;text-align:left}
 }

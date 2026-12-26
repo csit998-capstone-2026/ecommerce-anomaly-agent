@@ -247,6 +247,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/public-replay.js':{file:'public-replay.js',contentType:'text/javascript; charset=utf-8'},
+    '/completion-review.js':{file:'completion-review.js',contentType:'text/javascript; charset=utf-8'},
     '/focused-review.js':{file:'focused-review.js',contentType:'text/javascript; charset=utf-8'},
     '/repair-review.js':{file:'repair-review.js',contentType:'text/javascript; charset=utf-8'},
     '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
@@ -486,6 +487,15 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const result = await replay(Number(replayPath[1]), url.searchParams);
       if (!result) throw new HttpRequestError(400, 'Unsupported replay parameters');
       return sendJson(response, 200, result);
+    }
+    if(url.pathname==='/api/evaluations/completion'){
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      try{
+        const {sharedCompletionReview}=await import('./experiments/completion-review.ts');
+        return sendJson(response,200,await sharedCompletionReview());
+      }catch(error){
+        return sendJson(response,isMissingFile(error)?404:409,{error:'Missing-day study could not be verified'});
+      }
     }
     if(url.pathname==='/api/evaluations/focused-questions'){
       if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
