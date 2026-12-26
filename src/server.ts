@@ -316,6 +316,8 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/operator-review.js':{file:'operator-review.js',contentType:'text/javascript; charset=utf-8'},
+    '/operator-review.css':{file:'operator-review.css',contentType:'text/css; charset=utf-8'},
     '/business-view.js': {file:'business-view.js',contentType:'text/javascript; charset=utf-8'},
     '/runtime-ui.js': {file:'runtime-ui.js',contentType:'text/javascript; charset=utf-8'},
     '/operator.css': {file:'operator.css',contentType:'text/css; charset=utf-8'},
@@ -502,6 +504,15 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const result = await replay(Number(replayPath[1]), url.searchParams);
       if (!result) throw new HttpRequestError(400, 'Unsupported replay parameters');
       return sendJson(response, 200, result);
+    }
+    if(url.pathname==='/api/evaluations/operator'){
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      try{
+        const {sharedOperatorReview}=await import('./experiments/operator-review.ts');
+        return sendJson(response,200,await sharedOperatorReview());
+      }catch(error){
+        return sendJson(response,isMissingFile(error)?404:409,{error:'Review unavailable. Run npm run check:operator'});
+      }
     }
     if (url.pathname === '/api/evaluations/extended') {
       const { extendedReview } = await import('./experiments/review.ts');

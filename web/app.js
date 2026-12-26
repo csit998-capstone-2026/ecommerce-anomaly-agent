@@ -104,8 +104,12 @@ function showStep(n) {
   });
 }
 
-let evaluationPromise;
+let evaluationPromise,studyPromise;
 function ensureExperiments(){
+  studyPromise??=import('./operator-review.js').then(module=>module.mountReview(fetchJson)).catch(()=>{
+    studyPromise=null;
+    $('#operator-review').textContent='未能载入实验对照，请刷新页面。';
+  });
   evaluationPromise??=loadExperiments().catch(()=>{
     $('#experiment-provenance').textContent='实验数据暂时不可用。工作台可继续使用。';
     evaluationPromise=null;
@@ -1133,7 +1137,7 @@ function setImportStatus(message, tone = '') {
 
 function activateView() {
   const target = location.hash.slice(1);
-  const experiments = target === 'experiments' || target === 'cases';
+  const experiments = target === 'experiments' || target === 'cases' || target==='mock-comparison';
   if(experiments)ensureExperiments();
   const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/[^/]+$/.exec(target);
   const workbench = evidenceLink || ['workbench', 'workflow', 'history', 'json-upload', 'result-overview', 'diagnosis', 'sources'].includes(target);
