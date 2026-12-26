@@ -11,8 +11,10 @@ const extras=['scripts/dispatch-study.ts','scripts/evidence-study.ts','scripts/r
   'specs/002-operator-reliability/m1.md','specs/002-operator-reliability/m2.md',
   'specs/002-operator-reliability/m3.md','eval/results/operator-corpus.json','eval/results/operator-regression.json',
   'eval/results/confirmation-first.json','eval/results/operator-equivalence.json','eval/results/operator-index.json',
-  'eval/results/operator-equivalence-v2.json','eval/results/operator-index-v2.json',...Array.from({length:6},(_,i)=>'data/mock-v1/files/examples/sample-0'+(i+1)+'.json')];
-const index='eval/results/operator-index-v3.json';
+  'eval/results/operator-equivalence-v2.json','eval/results/operator-index-v2.json',
+  'eval/results/operator-equivalence-v3.json','eval/results/operator-index-v3.json',
+  'specs/002-operator-reliability/price-boundary.md',...Array.from({length:6},(_,i)=>'data/mock-v1/files/examples/sample-0'+(i+1)+'.json')];
+const index='eval/results/operator-index-v4.json';
 const fileOf=(name:string)=>'eval/results/'+name+'.json';
 export const readReviewInput=(path:string)=>readFile(new URL(path,root));
 type Read=typeof readReviewInput;
@@ -35,7 +37,7 @@ export async function operatorReview(read:Read=readReviewInput){
   const [{stamp,code,loaded},expected]=await Promise.all([reviewInputs(read),read(index)]);
   if(!isDeepStrictEqual(stamp,JSON.parse(expected.toString())))throw Error('Operator study index mismatch');
   const [dispatch,evidence,routing,decision]=studies.map(name=>JSON.parse(loaded.get(fileOf(name))!.toString()));
-  const proof=JSON.parse(loaded.get('eval/results/operator-equivalence-v2.json')!.toString());
+  const proof=JSON.parse(loaded.get('eval/results/operator-equivalence-v3.json')!.toString());
   verifyEquivalence(proof,code);
   for(const spec of originals)verifyInitial(spec,loaded.get('eval/results/'+spec.file)!);
   if(decision.split!=='confirmation'||decision.summary.n!==960||

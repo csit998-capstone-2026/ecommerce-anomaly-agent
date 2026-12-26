@@ -11,6 +11,7 @@ import {
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { dailyDisagreement, predatesObservedDay, usableSalesMetric } from './daily-observations.ts';
+import {equalDayPrice,priceRise} from './price-threshold.ts';
 import { inspectFunnel } from './funnel-timeline.ts';
 
 /** Scores order hypotheses; they are neither probabilities nor proof of causation. */
@@ -376,15 +377,18 @@ export function rankCauses(
   let priceOrPromoAvailable = false;
   let priceChanged = false;
   let promoChanged = false;
-  if (baselinePrice.mean !== null && anomalyPrice.mean !== null && baselinePrice.mean > 0) {
+  const priceBase=equalDayPrice(baselinePrice.rawByDate.values());
+  const priceStrength=priceRise(priceBase,equalDayPrice(anomalyPrice.rawByDate.values()));
+  if (priceStrength!==undefined) {
     priceOrPromoAvailable = true;
-    const rise = (anomalyPrice.mean - baselinePrice.mean) / baselinePrice.mean;
     const quality = Math.min(baselinePrice.quality, anomalyPrice.quality);
     const ids = mergeIds(baselinePrice, anomalyPrice);
-    if (rise >= 0.03) {
+    if (priceStrength>0) {
       priceChanged = true;
-      const day = dated(firstDay(anomalyPrice.byDate, (value) => value >= (baselinePrice.mean as number) * 1.03), anomalyPrice);
-      add('price_or_promotion_change', 'supports', Math.min(1, rise / 0.2), quality,
+      const first=[...anomalyPrice.rawByDate.keys()].sort().find(date=>
+        priceRise(priceBase,equalDayPrice([anomalyPrice.rawByDate.get(date)!])));
+      const day=dated(first,anomalyPrice);
+      add('price_or_promotion_change', 'supports', priceStrength, quality,
         day, ids, '异常期商品价格上涨');
       if (options.useTemporal !== false && salesDropDay && day && day > salesDropDay) {
         add('price_or_promotion_change', 'contradicts', 0.7, quality, day, [...ids, ...onsetIds],

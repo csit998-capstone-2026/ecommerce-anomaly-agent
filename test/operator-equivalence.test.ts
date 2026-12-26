@@ -24,7 +24,8 @@ test('R32: exact version and both independent row digests are necessary for a re
     verifyInitial(spec,bytes);
     assert.throws(()=>verifyInitial(spec,Buffer.concat([bytes,Buffer.from(' ')])));
   }
-  for(const suffix of ['operator-equivalence.json','operator-equivalence-v2.json','operator-index-v2.json']){
+  for(const suffix of ['operator-equivalence.json','operator-equivalence-v2.json','operator-index-v2.json',
+    'operator-index-v3.json','operator-equivalence-v3.json','src/algorithms/price-threshold.ts']){
     await assert.rejects(operatorReview(async name=>name.endsWith(suffix)?
       Buffer.from('{}'):readReviewInput(name)),suffix);
   }

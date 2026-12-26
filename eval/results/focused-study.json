@@ -1,7 +1,7 @@
 {
   "schema": "focused-questions-1",
   "source": {
-    "digest": "2c9d05d3885eeb42a478d63f0b80f38ee8c8668ebb01fcf0827d39fc2affea16",
+    "digest": "9a294cc2ac8916f8d99f94f987558c54df17f38bf2cedb2cbbb2dfd15faa246b",
     "files": {
       "eval/focused-sources.ts": "0d74e79f6ac8662231dda3db4ea06cf6c3a74ec304349c259ccb1431b88058bd",
       "eval/focused-study.ts": "2200d120ab0655fb007d1a5491bef4ebb6f266a24cf722188275293ab89063dc",
@@ -14,9 +14,10 @@
       "src/algorithms/context-budget.ts": "1cf13fcc7828e09c80dd5c2b8dbc804373fea9af4a52bb175cfcf01550d909f0",
       "src/algorithms/context-selection-variant.ts": "97c43d223f942f73c1817fefcf3c539432cc27675988d36ffa5d01dc64befd57",
       "src/algorithms/daily-observations.ts": "42248c137a2303b42b6ee35fa466607694e87caa4081bad2d2191d57ab49a87c",
-      "src/algorithms/funnel-timeline.ts": "5051d0e10a3a3ca9439a00556162950947417b2a6f35524cee4e7e1068369419",
+      "src/algorithms/funnel-timeline.ts": "972e822c74c29f790f27ba8d1a4b56d8d6ccb4da47172c8700f87e199f6a0ad0",
       "src/algorithms/order-accounting.ts": "7d3cce92499e01c88a09599d72e5dd36c20600554be346f2521263007225d022",
-      "src/algorithms/ranking.ts": "3faf461e2405f59a0a5614858d6ea43a36251bbf1a2e602e36a3c23c0edc7ac2",
+      "src/algorithms/price-threshold.ts": "4c9dbbf54eeb04a4539e91d1e76103495bf04999240316e4ff4c2a8b6015139c",
+      "src/algorithms/ranking.ts": "6344ad5e1966b703b7da820fe88830cb8129dd40f9a7f204fcefc0263ff3b435",
       "src/algorithms/read-routing.ts": "c051b7af42cb184006c5cf3eabed1a323d8925e1b4bb39b07950b23b4319b606",
       "src/algorithms/report-budget.ts": "dcdf193792644505e0824363d909244b92148b4c5f8fc5609eb0472749614bea",
       "src/algorithms/sales-screen.ts": "89e0504c772cdf865618578216fbba13add4284dfb92d10cfdf0c00d864078b9",

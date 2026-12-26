@@ -11,3 +11,7 @@
 `invariance-initial.json` 对应 `3c0787764a83470215e6e3a6b6ee6ccfd201758c`，SHA-256 为 `86f3c1cc048601fc41fb4bd22d46a0e942d9b10f33d5b91eb0ea413158e9900e`。当时进行了 2,088 次即时诊断。288 个合成输入里，有 16 份在倒序时改变了 M4 价格证据的原始浮点强度，237 份在重编号后改变了 M2 全文与摘要的分配。没有改变此次样本的证据选择、排名结论和业务判断。将文件复制到上述提交副本的 `eval/results/invariance-study.json`，运行 `node scripts/invariance-study.ts --check` 可复算。控制组与变换说明见 `specs/002-operator-reliability/invariance.md`。
 
 `concurrency-initial.json` 的 SHA-256 为 `7c1c98e31550b9b0aa9087ec5ec7a2b8064810b3d1a0b5f67e02842a6a66c6ec`。在提交 `a1849ae` 的副本中把它放回 `eval/results/concurrency-study.json`，运行 `node scripts/concurrency-study.ts --check`。
+
+## 报价判断改动前的实验
+
+`repair-pre-price.json` 和 `focused-pre-price.json` 对应提交 `37fbeb0`。原文件的 SHA-256 分别为 `00839de6541c5cb56a5d2db6b045001f387d2fe15359b9f6f3aa4a6851a5a40c` 和 `b4dc6816197771073061e34d3cccd193f39eb88b7273effa168a61e67320ca47`。在该版本的独立副本中运行 `node scripts/repair-study.ts --check` 和 `node scripts/focused-study.ts --check`。报价判断改动后重新运行两套实验，分别核对完整 JSON。仅 source 中的版本信息改变，其余字段完全一致。

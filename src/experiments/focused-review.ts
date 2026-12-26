@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {readFocus,focusPath,focusedSources} from '../../eval/focused-sources.ts';
 import type {summarizeQuestions} from '../../eval/focused-study.ts';
 
-const expected='b4dc6816197771073061e34d3cccd193f39eb88b7273effa168a61e67320ca47';
+const expected='3f64a96a167d504a819fe306abbec14ba978794de73e254a2ddfd6e35a5f587b';
 
 export async function focusedReview(read=readFocus){
   const [file,source]=await Promise.all([read(focusPath),focusedSources(read)]);

@@ -1,4 +1,5 @@
 import type { DiagnosisCase, FunnelTiming, Metric, Observation } from '../domain/contracts.ts';
+import {equalDayPrice,priceRise} from './price-threshold.ts';
 import { predatesObservedDay } from './daily-observations.ts';
 
 const DAY=86_400_000;
@@ -113,14 +114,16 @@ export function inspectFunnel(scope:DiagnosisCase,rows:Observation[]):Finding|un
     return make(end,'joint');
   }
 
-  const price=baseValue(baseline,count,'price');
+  const quotes=baseline.flatMap(d=>d.values.price===undefined?[]:[[d.values.price]]);
+  if(quotes.length<count/2)return;
+  const price=equalDayPrice(quotes);
   const promo=baseValue(baseline,count,'promotion_active');
-  if(!price||promo===undefined)return;
+  if(!price?.amount||promo===undefined)return;
   for(let i=0;i<current.length;i++){
     const {values:v,date}=current[i]!;
     if(i&&!next(current[i-1]!,current[i]))return;
     if(v.price===undefined||v.promotion_active===undefined||!v.stock_on_hand)return;
-    if(v.price>=price*1.03||promo>=.5&&v.promotion_active===0){
+    if(priceRise(price,equalDayPrice([[v.price]]))||promo>=.5&&v.promotion_active===0){
       if(i<start+2||!prefix(i-1))return;
       return make(i-1,'before_offer',date);
     }
