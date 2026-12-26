@@ -1,3 +1,4 @@
+import {createReplayIndex,type Binding} from './replay-index.ts';
 import { publicMatch } from './public-versions.ts';
 import { createIntegrityTotals,createJobAudit,checkSnapshotReads } from './read-integrity.ts';
 import { createReadTelemetry } from './read-telemetry.ts';
@@ -36,7 +37,6 @@ function declarationOf(dataset: BusinessDataset, inputVersion:string) {
 type RunStatus = 'queued'|'running'|'completed'|'failed'|'cancelled';
 type Phase = 'queued'|'starting'|'reading'|'repairing'|'ranking'|'verifying'|'reporting'|'completed'|'failed'|'cancelled';
 type FailureCode = 'deadline'|'queue_deadline'|'inconsistent'|'execution'|'shutdown';
-type Binding = { runId:string; intent:string; expiresAt:number };
 interface RunRecord {
   runId:string;
   caseId:string;
@@ -104,7 +104,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   }
   const diagnose=options.diagnose??diagnoseWithTools;
   const records=new Map<string,RunRecord>();
-  const bindings=new Map<string,Binding>();
+  const bindings=createReplayIndex(maxKeys);
   const receipts={found:0,unknown:0,gone:0,conflicts:0};
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
@@ -268,14 +268,6 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const intent='run/'+inputVersion;
     return replay(key,intent)??register(dataset,key,inputVersion,intent);
   }
-  function retained(key:string,now:number){
-    const found=bindings.get(key);
-    if(found&&found.expiresAt<=now&&!records.has(found.runId)){
-      bindings.delete(key);
-      return;
-    }
-    return found;
-  }
   // No receipt lookup ever registers a key, changes expiry or schedules work.
   function findReceipt(body:unknown,keyHeader?:string|string[]){
     const key=submissionKey(keyHeader);
@@ -285,7 +277,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const {intentVersion} = body as {intentVersion:unknown};
     if(typeof intentVersion!=='string'||!/^[0-9a-f]{64}$/.test(intentVersion))
       throw new HttpRequestError(400,'Invalid intent version');
-    const existing=retained(key,performance.now());
+    const existing=bindings.get(key,performance.now());
     if(!existing){
       receipts.unknown++;
       throw new HttpRequestError(404,'No matching receipt retained',undefined,'UNKNOWN_RECEIPT');
@@ -306,7 +298,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   function replay(key:string|undefined,intent:string){
     const now=performance.now();
     if(key){
-      const previous=retained(key,now);
+      const previous=bindings.get(key,now);
       if(previous){
         if(previous.intent!==intent){
           counts.conflicts++;
@@ -320,11 +312,8 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         counts.replayed++;
         return receipt(existing,true);
       }
-      // Most requests are O(1). Reclaim only when a new reservation needs a slot.
-      if(bindings.size>=maxKeys){
-        for(const k of bindings.keys())retained(k,now);
-        if(bindings.size>=maxKeys)overload();
-      }
+      try{bindings.requireSpace(now)}
+      catch(error){counts.rejected++;throw error}
     }
 
   }
@@ -336,6 +325,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       const oldest=[...records.values()].filter(x=>x.finished!==undefined)
         .sort((a,b)=>a.finished!-b.finished!)[0];
       if(!oldest)overload();
+      if(oldest.binding)bindings.evict(oldest.binding,now);
       records.delete(oldest.runId);
       counts.evictions++;
     }
@@ -346,8 +336,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       integrity:createJobAudit(),progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
     };
     if(key){
-      row.binding={runId:row.runId,intent,expiresAt:Infinity};
-      bindings.set(key,row.binding);
+      row.binding=bindings.add(key,row.runId,intent);
     }
     row.timer=setTimeout(()=>finish(row,'failed','queue_deadline'),queueTimeoutMs);
     records.set(row.runId,row);
@@ -458,7 +447,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     },
     operations(){
       const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
-      return {startedAt,counts:{...counts},receipts:{...receipts},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
+      return {startedAt,counts:{...counts},keys:bindings.stats(performance.now()),receipts:{...receipts},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
         capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
         keyRetentionMs,runTimeoutMs,queueTimeoutMs};

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { KeyCapacityError } from './runtime/replay-index.ts';
 import { createRequestMetrics, requestId, recordIssue } from './runtime/http-telemetry.ts';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -591,7 +592,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
     if(response.destroyed||response.writableEnded)return;
     if (error instanceof HttpRequestError) return sendJson(response, error.status,
       { error:error.message, ...(error.code ? {code:error.code} : {}), ...(error instanceof IntakeError?{issue:error.issue}:{}) },
-      error.allow ? {allow:error.allow} : error.status===429 ? {'retry-after':'1'} : {});
+      error.allow ? {allow:error.allow} : error.status===429 ? {'retry-after':error instanceof KeyCapacityError?String(error.retryAfter):'1'} : {});
     console.error('HTTP request failed:', error instanceof Error ? error.name : 'UnknownError');
     return sendJson(response, 500, { error: 'Internal server error' });
   }

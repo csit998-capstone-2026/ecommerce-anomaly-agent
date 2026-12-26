@@ -2,7 +2,7 @@ import { requestReference } from './runtime-ui.js';
 
 // The tab can recover an acknowledgement without retaining the file, form or report.
 const storageName='commerce-diagnosis-pending-v1';
-const pending=new Map(),inFlight=new Set();
+const pending=new Map(),inFlight=new Map(),retried=new Set();
 const max=24;
 const digest=/^[a-f0-9]{64}$/;
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -29,9 +29,9 @@ export function requestKey(version){
   if(!pending.has(version)){
     if(pending.size>=max)return null;
     pending.set(version,crypto.randomUUID());
-  }
+  }else retried.add(pending.get(version));
   const key=pending.get(version);
-  inFlight.add(key);
+  inFlight.set(key,(inFlight.get(key)??0)+1);
   remember();
   return key;
 }
@@ -40,11 +40,29 @@ export function closeRequest(version,key){
   if(pending.get(version)!==key)return;
   pending.delete(version);
   inFlight.delete(key);
+  retried.delete(key);
   remember();
 }
 
 export function releaseRequest(version,key){
-  if(pending.get(version)===key&&inFlight.delete(key))refresh();
+  if(pending.get(version)!==key||!inFlight.has(key))return;
+  const left=inFlight.get(key)-1;
+  if(left)inFlight.set(key,left);
+  else{inFlight.delete(key);refresh();}
+}
+
+// Upload admission can refuse a retry before the server has checked the key.
+// A busy response is final only on a unique first submission.
+export function capacityRefusal(error,version,key){
+  if(error?.status!==429)return;
+  const known=uuid.test(error.requestId)&&['CAPACITY','KEY_CAPACITY','UPLOAD_CAPACITY'].includes(error.code);
+  const first=known&&pending.get(version)===key&&!retried.has(key)&&inFlight.get(key)===1;
+  if(first)closeRequest(version,key);
+  const seconds=Number.isSafeInteger(error.retryAfter)&&error.retryAfter>0&&error.retryAfter<=86400?
+    '约 '+error.retryAfter+' 秒后可重试。':'请稍后重试。';
+  const reason=error.code==='KEY_CAPACITY'?'重复提交保护记录已满。':error.code==='UPLOAD_CAPACITY'?
+    '正在接收的文件过多。':'当前任务名额已满。';
+  return first?reason+'本次未创建任务。'+seconds:reason+'请先核对原提交的回执，避免重复操作。';
 }
 export const pendingLimit='本标签页已有 24 条待核对回执，请先在页面上方核对或忽略其中一条。';
 

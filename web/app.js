@@ -1,7 +1,7 @@
 import { createReviewPanel } from './supplements.js';
 import { showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
-import { requestKey, closeRequest, releaseRequest, pendingLimit, setUpReceipts } from './receipts.js';
+import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
@@ -92,6 +92,7 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
       const error = new Error(data?.error || `请求失败（HTTP ${response.status}）。`);
       error.status = response.status;
       error.code = data?.code;
+      error.retryAfter = Number(response.headers.get('retry-after'));
       error.issue = data?.issue;
       error.requestId = response.headers.get('x-request-id');
       throw error;
@@ -1588,9 +1589,10 @@ async function submitRun(isDemo = false) {
     void refreshHistory();
     void pollRun(accepted.runId);
   } catch (error) {
-    if (selection !== currentView.runSelection) return;
     const code=error?.status;
     if([400,403,409,410,412,413,415,422,428].includes(code))closeRequest(version,key);
+    const refusal=capacityRefusal(error,version,key);
+    if(selection!==currentView.runSelection)return;
     if(code===412){
       clearApproval();
       $('#validation-summary').textContent='预检结果与提交的内容不一致，请重新预检。';
@@ -1598,9 +1600,9 @@ async function submitRun(isDemo = false) {
       $('#validation-metrics').replaceChildren();
       showStep(2);
     }
-    const hint=({409:'本次提交与原内容冲突。请检查数据后重新诊断。',
+    const hint=refusal||({409:'本次提交与原内容冲突。请检查数据后重新诊断。',
       410:'原任务已过期。核对数据后可创建新任务。',
-      412:'数据版本已改变，请重新预检。',429:'当前任务已满。请稍后重试，本次未创建任务。',
+      412:'数据版本已改变，请重新预检。',
       400:'数据未通过校验，请检查输入。',503:'服务正在关闭，请稍后重试。'})[code] ||
       '尚未确认提交结果。点击“重试提交”可取回同一次任务。';
     $('#run-error').hidden=false;

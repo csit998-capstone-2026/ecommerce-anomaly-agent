@@ -1,4 +1,4 @@
-import { requestKey, closeRequest, releaseRequest, pendingLimit } from './receipts.js';
+import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
 import { publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 import { browserVersion, localInputToIso, timeExplanation } from './intake.js';
@@ -257,7 +257,8 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         if(live())open(child.runId,inputVersion);
       }catch(error){
         if([400,403,409,410,412,413,415,422,428].includes(error.status))closeRequest(intentVersion,key);
-        if(live())announce(errorMessage(error,true)+requestReference(error),'error');
+        const refusal=capacityRefusal(error,intentVersion,key);
+        if(live())announce((refusal||errorMessage(error,true))+requestReference(error),'error');
       }finally{
         releaseRequest(intentVersion,key);
         if(live()){submitting=false;components.forEach(el=>el.disabled=false)}

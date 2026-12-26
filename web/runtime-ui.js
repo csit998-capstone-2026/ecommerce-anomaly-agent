@@ -64,6 +64,7 @@ const operationNames={validate:'数据预检',submit:'提交诊断',receipt:'核
   revise:'提交复核',cancel:'取消任务',export:'下载报告',diagnose:'即时诊断',assistant:'报告问答',
   dataset:'读取样例',evaluation:'实验结果',other:'其他请求'};
 const remedies={
+  retention:'重复提交保护记录已满，请保留当前页面，待释放后重试。',
   interrupted:'连接提前断开。先到近期任务确认是否已受理，再重试同一份数据。',
   version:'数据或报告版本有变化，请重新预检或打开最新报告。',
   duplicate:'该提交与已受理的任务存在冲突，请先在近期任务确认版本。',
@@ -131,6 +132,7 @@ export function operationsPanel(fetchJson) {
   const details=document.querySelector('#operations-tools');
   const load=document.querySelector('#operations-load');
   const audit=document.querySelector('#operations-integrity');
+  const keys=document.querySelector('#operations-keys');
   const requests=document.querySelector('#operations-http');
   let epoch=0;
   async function refresh() {
@@ -158,6 +160,12 @@ export function operationsPanel(fetchJson) {
       }));
       showAdapters(details,data.adapters);
       showRequests(requests,data.http);
+      const k=data.keys;
+      keys.hidden=!k;
+      keys.classList.toggle('warning',k?.available===0);
+      keys.textContent=k?'提交回执 · 已关联 '+k.retained+' 项，淘汰后保护 '+k.protected+' 项，可用 '+k.available+' / '+k.limit+
+        ' 项。已回收 '+k.reclaimed+' 项，因保护记录已满拒绝 '+k.rejected+' 次。'+
+        (k.nextReleaseMs===null?'':'预计约 '+Math.max(1,Math.ceil(k.nextReleaseMs/1000))+' 秒后释放下一项。'):'';
       const check=data.integrity;
       audit.hidden=!check?.checked;
       audit.textContent=audit.hidden?'':['核对 '+check.checked+' 批','一致 '+check.verified+' 批','拒绝 '+check.rejected+' 批',
@@ -181,6 +189,7 @@ export function operationsPanel(fetchJson) {
       output.replaceChildren();
       showAdapters(details);
       showRequests(requests);
+      keys.hidden=true;keys.textContent='';
       audit.hidden=true;audit.textContent='';
       load.textContent='';
       stamp.textContent='暂时无法读取运行状态，请检查本地服务后刷新。';
