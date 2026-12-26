@@ -320,3 +320,106 @@ test('business figures agree in KPIs, bounded Q&A, cited rows and the portable b
   await page.waitForFunction(()=>!!document.querySelector(':target'));
   assert.match(page.url(),/stockout/);
 });
+
+test('a first-time user can run a transparent example inside the assistant, ask and continue after reload',async t=>{
+  const {page,base}=await workbench(t);
+  await page.goto(base+'/');
+  const requests:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/api/runs'))requests.push(r.url())});
+  const run=page.locator('#assistant-demo');
+  assert.equal(await run.count(),1);
+  assert.match(await run.innerText(),/合成示例/);
+  await run.evaluate((b:HTMLButtonElement)=>{b.click();b.click()});
+  await page.locator('#assistant-readings button').first().waitFor();
+  assert.equal(requests.length,1);
+  assert.equal(await page.isVisible('#view-assistant'),true);
+  const context=await page.textContent('#assistant-context');
+  assert.match(context!,/run-[0-9a-f-]+/);
+  assert.match(await page.innerText('#assistant-scope'),/p-6e73ee6e.*合成/);
+  assert.match(await page.innerText('#assistant-messages'),/日均销量.*下降/);
+  await page.locator('#assistant-readings button').filter({hasText:'库存'}).click();
+  await page.locator('.assistant-references a').first().waitFor();
+  assert.match(await page.innerText('#assistant-messages'),/零库存 10 天/);
+  assert.ok(await page.isVisible('#assistant-diagnosis-link'));
+  await page.reload();
+  await page.locator('#assistant-resume').waitFor();
+  assert.match(await page.innerText('#assistant-resume'),/p-6e73ee6e/);
+  assert.equal(await page.locator('.assistant-references').count(),0);
+  await page.click('#assistant-resume');
+  await page.waitForSelector('#assistant-readings button');
+  assert.equal(await page.textContent('#assistant-context'),context);
+  assert.equal(requests.length,1);
+  await page.fill('#assistant-input','这是关于上一份报告的追问');
+  await page.goto(base+'/#workbench');
+  await page.selectOption('#demo-sample','steady');
+  await page.click('#demo-run');
+  await page.waitForSelector('#result-overview[data-outcome="normal"]');
+  await page.goto(base+'/#assistant');
+  assert.equal(await page.inputValue('#assistant-input'),'');
+  assert.equal(await page.locator('.assistant-references').count(),0);
+  assert.doesNotMatch(await page.innerText('#assistant-messages'),/零库存 10 天|优先排查/);
+});
+
+test('the assistant exposes recovery and will not overwrite an imported file or an unfinished CSV form',async t=>{
+  const {page,base}=await workbench(t);
+  await page.setViewportSize({width:375,height:760});
+  await page.goto(base+'/#assistant');
+  const launch=page.locator('#assistant-demo');
+  assert.equal(await launch.count(),1);
+  await page.route('**/api/datasets/samples/02',r=>r.abort('failed'),{times:1});
+  await launch.click();
+  await page.locator('#assistant-launch-note').filter({hasText:/失败/}).waitFor();
+  assert.ok(await launch.isEnabled());
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.click('#assistant-workbench-link');
+  await page.fill('#csv-store-id','draft-1');
+  await page.goto(base+'/#assistant');
+  assert.equal(await launch.isVisible(),false);
+  assert.match(await page.innerText('#assistant-launch-note'),/导入|报表/);
+  await page.goto(base+'/#workbench');
+  await page.locator('#dataset-file').setInputFiles('data/mock-v1/files/examples/sample-01.json');
+  await page.waitForSelector('#run-button:enabled');
+  await page.goto(base+'/#assistant');
+  assert.equal(await launch.isVisible(),false);
+  assert.match(await page.innerText('#assistant-launch-note'),/预检|已选/);
+  assert.equal(await page.inputValue('#csv-store-id'),'draft-1');
+});
+
+test('a CSV can be dropped or chosen from the keyboard. Invalid drops never replace the prior selection',async t=>{
+  const {page}=await workbench(t);
+  const zone=page.locator('#csv-drop');
+  assert.equal(await zone.count(),1);
+  const submissions:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST')submissions.push(r.url())});
+  const drop=async(files:{name:string;size?:number}[])=>zone.evaluate((el,items)=>{
+    const transfer=new DataTransfer();
+    for(const f of items){
+      transfer.items.add(new File([f.size?'x'.repeat(f.size):'date,units_sold\n2026-10-01,33\n2026-10-02,44'],f.name));
+    }
+    const event=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer});
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  },files);
+  assert.ok(await drop([{name:'每日销量.CSV'}]));
+  await page.locator('#csv-preview').filter({hasText:/2026-10-02/}).waitFor();
+  assert.match(await page.innerText('#csv-file-name'),/每日销量/);
+  for(const [files,message] of [
+    [[{name:'one.csv'},{name:'two.csv'}],/一份/],
+    [[{name:'orders.xls'}],/CSV/],
+    [[{name:'units.csv',size:1048577}],/1 MiB/]
+  ] as const){
+    assert.ok(await drop([...files]));
+    assert.match(await page.innerText('#csv-drop-error'),message);
+    assert.equal(await page.locator('#csv-file').evaluate((i:HTMLInputElement)=>i.files?.[0]?.name),'每日销量.CSV');
+    assert.match(await page.innerText('#csv-preview'),/2026-10-02/);
+  }
+  assert.deepEqual(submissions,[]);
+  await page.focus('#csv-file');
+  assert.ok(await page.evaluate(()=>document.activeElement?.id==='csv-file'));
+  const chooser=page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles({name:'订单.csv',mimeType:'text/csv',buffer:Buffer.from('date,units_sold\n2026-11-06,12')});
+  await page.locator('#csv-preview').filter({hasText:/2026-11-06/}).waitFor();
+  assert.equal(await page.isVisible('#csv-drop-error'),false);
+  assert.doesNotMatch(await page.innerText('#csv-file-name'),/每日销量/);
+});

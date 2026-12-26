@@ -147,11 +147,6 @@ async function loadData(){
   if (historyEpoch!==currentView.historyEpoch) return;
   if (runsResult.status === 'fulfilled' && Array.isArray(runsResult.value?.runs)) {
     renderRunHistory(runsResult.value);
-    const latestCompleted = runsResult.value.runs.find((run) => run.status === 'completed');
-    const loadingExample = $('#demo-run').disabled || $('#load-example').disabled;
-    if (latestCompleted && !currentView.runSelection && !currentView.csvRevision && !loadingExample) {
-      openHistoryRun(latestCompleted.runId);
-    }
   } else renderRunHistory(null);
 }
 
@@ -170,15 +165,15 @@ function provenanceLabel(data, fallback, isEvaluation) {
 }
 
 const defaultAssistantQuestions = [
-  '如何上传经营数据？', '为什么销量下降？', '主要证据有哪些？', '还需要补查哪些数据？',
+  '需要准备哪些数据？', '如何上传经营数据？', '诊断后可以问什么？',
 ];
 
 function renderAssistantStatus(status) {
   const connected = status?.mode === 'local-report' && status.modelConfigured === false;
   const badge = $('#assistant-mode');
   badge.className = `assistant-mode-badge ${connected ? '' : 'error'}`;
-  badge.textContent = connected ? '本地报告问答 · 大模型待接入'
-    : '问答服务未连接或状态待核验 · 大模型待接入';
+  badge.textContent = connected ? '本地报告问答 · 未接入大模型'
+    : '问答服务未连接';
   if (!connected) $('#assistant-feedback').textContent = '问答服务暂不可用。可先在“数据与诊断”导入并运行任务。';
 }
 
@@ -221,27 +216,107 @@ function appendAssistantMessage(role, message, referenceIds = []) {
   }
   const log = $('#assistant-messages');
   log.appendChild(article);
+  $('#assistant').classList.remove('is-welcome');
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
 }
 
+let launching=false;
+let launchError='';
+function hasDraft(){
+  return Boolean($('#csv-file').files.length||[...document.querySelectorAll('#csv-import-form input:not([type=checkbox])')]
+    .some(input=>input.value!==input.defaultValue));
+}
+
+function renderAssistantEntry(){
+  const linked=Boolean(currentView.completedRunId);
+  const working=launching||currentView.submitting||['queued','running'].includes(currentView.activeStatus);
+  const loadingHistory=currentView.activeRunFromHistory&&currentView.activeRunId&&!currentView.activeStatus&&$('#run-error').hidden;
+  const file=currentView.datasetKind&&currentView.datasetKind!=='example';
+  const protect=file||hasDraft();
+  const latest=currentView.history?.runs?.find(r=>r.status==='completed');
+  const recent=$('#assistant-resume');
+  const note=$('#assistant-launch-note');
+  const error=!$('#run-error').hidden?$('#run-error').textContent:(protect?'':launchError);
+  $('#assistant').classList.toggle('is-linked',linked);
+  $('#assistant').classList.toggle('is-welcome',!linked&&!$('#assistant-messages').children.length);
+  $('#assistant-heading').textContent=linked?'解读诊断报告':'这件商品为什么卖少了？';
+  $('#assistant-linked').hidden=!linked;
+  $('#assistant-launch').hidden=$('#assistant-intro').hidden=linked;
+  $('#assistant-workbench-link').textContent=working||loadingHistory?'查看任务进度':protect?'继续导入与诊断':'导入经营报表';
+  $('#assistant-demo').hidden=Boolean(protect||loadingHistory);
+  $('#assistant-demo').disabled=working;
+  $('#assistant-demo').textContent=working?'正在诊断…':'试用合成示例';
+  recent.hidden=Boolean(!latest||working||loadingHistory||protect||linked);
+  if(!recent.hidden){
+    recent.textContent='继续最近的报告　'+latest.storeId+' / '+latest.skuId;
+    recent.dataset.resume=latest.runId;
+  }
+  note.classList.toggle('error',Boolean(error&&!working));
+  note.textContent=working?'任务处理中，完成后可在这里查看结果。':
+    error|| (loadingHistory?'正在载入所选报告…':
+    file?'已选经营报表，请在工作台核对预检结果并开始诊断。':
+    protect?'有未完成的报表导入，请先核对选中的文件和日期。':
+    currentView.activeStatus==='cancelled'?'任务已取消，可重新选择数据。':
+    '支持按日 CSV 或 JSON，每次诊断一家店的一个商品。');
+}
+
 function setChatContext(runId, dashboard = null) {
-  if (currentView.completedRunId === runId) return;
+  if (currentView.completedRunId === runId) {renderAssistantEntry();return;}
   currentView.chatEpoch++;
   setAssistantBusy(false);
   currentView.completedRunId = runId;
   $('#assistant-messages').replaceChildren();
+  $('#assistant-input').value='';
+  $('#assistant-input').placeholder=runId?'问问销量、访客、库存或下一步该核对什么':'问问如何导入报表，或先用示例体验诊断';
   $('#assistant-feedback').className = '';
-  $('#assistant-feedback').textContent = '本地结构化报告问答，回答需结合原始数据人工复核。';
-  $('#assistant-diagnosis-link').hidden = !runId;
+  $('#assistant-feedback').textContent = runId?'回答仅供排查，请复核原始记录。':'回车发送，Shift + 回车换行';
+  $('#assistant-linked details').open=false;
+  const readings=$('#assistant-readings');
+  readings.replaceChildren();
   if (runId && dashboard?.run) {
     const scope = dashboard.run;
-    $('#assistant-context').textContent = `已关联完成任务 ${runId} · 门店 ${scope.storeId || '—'} · SKU ${scope.skuId || '—'}；数据来源仍以上传者声明为准。`;
-    appendAssistantMessage('assistant', '已关联当前诊断报告。你可以询问销量下降的候选原因、支持或反对证据、数据缺口及经营建议。这里是本地结构化报告问答，尚未接入大模型。');
+    const summary=scope.salesSummary;
+    const origin=dashboard.sourceDeclaration?.synthetic===true?'合成数据':
+      dashboard.sourceDeclaration?.synthetic===false?'非合成声明待核验':'来源待核验';
+    $('#assistant-scope').textContent=scope.skuId+' · '+origin+' · '+windowLabel(scope.anomalyWindow);
+    $('#assistant-context').textContent = '门店 '+scope.storeId+' · 任务 '+runId;
+    const ratio=summary?.changeRatio;
+    const measured=Number.isFinite(ratio)&&!summary.gap?
+      '日均销量'+(ratio===0?'持平':(ratio>0?'上升 ':'下降 ')+number(Math.abs(ratio)*100,1)+'%')+'。':'';
+    appendAssistantMessage('assistant',measured+(outcomeLabels[scope.outcome]||'诊断完成')+'。'+scope.recommendation);
+    for(const [key,text] of Object.entries({visitors:'访客变化多少？',stock:'库存有几天为零？',conversion:'支付转化变化多少？',price:'价格变化多少？'})){
+      const figure=scope.figures?.[key];
+      if(figure?.state!=='available'||!figure.citations?.length)continue;
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.question=button.textContent=text;
+      readings.append(button);
+    }
     renderAssistantSuggestions(['销量下降了多少？', '为什么销量下降？', '主要证据有哪些？', '还需要补查哪些数据？']);
   } else {
-    $('#assistant-context').textContent = '尚未关联诊断报告。可以先了解数据导入流程。';
-    appendAssistantMessage('assistant', '当前没有已完成的诊断报告。请前往“数据与诊断”导入经营数据并运行任务；完成后这里会引用该报告回答。当前仅提供本地结构化报告问答，尚未接入大模型。');
+    $('#assistant-context').textContent = '';
+    $('#assistant-scope').textContent='';
     renderAssistantSuggestions(defaultAssistantQuestions);
+  }
+  readings.hidden=!readings.children.length;
+  renderAssistantEntry();
+}
+
+async function runAssistantExample(){
+  if(launching||$('#assistant-demo').hidden||$('#demo-run').disabled||currentView.submitting||hasDraft())return;
+  launching=true;
+  launchError='';
+  renderAssistantEntry();
+  $('#demo-sample').value='02';
+  $('#demo-sample').dispatchEvent(new Event('change'));
+  try{
+    await runDemo();
+    if(!currentView.activeRunId&&!currentView.completedRunId&&/失败|错误|未通过|未取得/.test($('#demo-feedback').textContent)){
+      launchError=$('#demo-feedback').textContent;
+    }
+  }finally{
+    launching=false;
+    renderAssistantEntry();
   }
 }
 
@@ -250,7 +325,7 @@ function setAssistantBusy(busy) {
   $('#assistant-send').disabled = busy;
   $('#assistant-input').disabled = busy;
   $('#assistant-send').textContent = busy ? '正在查询…' : '发送';
-  $('#assistant-suggestions').querySelectorAll('button').forEach((button) => { button.disabled = busy; });
+  document.querySelectorAll('#assistant-suggestions button,#assistant-readings button').forEach((button) => { button.disabled = busy; });
 }
 
 async function sendAssistantMessage(rawMessage) {
@@ -280,8 +355,8 @@ async function sendAssistantMessage(rawMessage) {
     appendAssistantMessage('assistant', reply.answer, reply.referenceIds);
     renderAssistantSuggestions(reply.suggestions);
     $('#assistant-feedback').textContent = runId
-      ? '回答来自当前结构化诊断报告，证据与建议仍需人工复核。'
-      : '尚无诊断报告；请先导入数据并完成诊断。';
+      ? '请结合原始记录复核。'
+      : '导入报表或选择合成示例后可追问。';
   } catch (error) {
     if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     $('#assistant-input').value = message;
@@ -1064,6 +1139,7 @@ function activateView() {
   const workbench = evidenceLink || ['workbench', 'workflow', 'history', 'json-upload', 'result-overview', 'diagnosis', 'sources'].includes(target);
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
   $('#view-assistant').hidden = view !== 'assistant';
+  if(view==='assistant')renderAssistantEntry();
   $('#view-workbench').hidden = view !== 'workbench';
   $('#view-experiments').hidden = view !== 'experiments';
   $('#breadcrumb-current').textContent = view === 'assistant' ? '智能问答'
@@ -1102,6 +1178,7 @@ function datasetDeclaration(dataset) {
 
 function resetResult() {
   currentView.runSelection++;
+  launchError='';
   currentView.pollEpoch++;
   currentView.activeVersion=null;
   currentView.submitting=false;
@@ -1146,6 +1223,7 @@ function openHistoryRun(runId) {
   $('#run-refresh').hidden = false;
   $('#run-button').disabled = !currentView.validation;
   $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
+  renderAssistantEntry();
   void pollRun(runId);
 }
 
@@ -1359,7 +1437,7 @@ async function pollRun(runId) {
     $('#run-error').hidden = false;
     $('#run-error').textContent = `暂时无法刷新任务状态：${error?.name === 'AbortError' ? '请求超时' : error?.message || '连接失败'}。可点击“刷新任务状态”重试；任务可能仍在服务端执行。`;
     if (currentView.demoRunId === runId) $('#demo-feedback').textContent = $('#run-error').textContent;
-  }
+  } finally { if(epoch===currentView.pollEpoch)renderAssistantEntry(); }
 }
 
 async function submitRun(isDemo = false) {
@@ -1449,6 +1527,7 @@ async function cancelActive() {
 
 function renderRunHistory(data) {
   currentView.history=data;
+  renderAssistantEntry();
   const all=Array.isArray(data?.runs)?data.runs:[];
   $('#run-count').textContent=String(all.length);
   const query=$('#history-query').value.trim().toLowerCase();
@@ -1486,6 +1565,37 @@ function setCsvStatus(message, tone = '') {
   status.textContent = message;
 }
 
+function csvFileError(file){
+  if(!file||!/[.]csv$/i.test(file.name))return '请选择扩展名为 .csv 的 CSV 报表。';
+  if(file.size>1024*1024)return 'CSV 文件超过 1 MiB，请缩小后重试。';
+  return '';
+}
+
+function enableCsvDrop(){
+  const drop=$('#csv-drop'),input=$('#csv-file'),notice=$('#csv-drop-error');
+  drop.addEventListener('dragover',event=>{
+    event.preventDefault();
+    event.dataTransfer.dropEffect='copy';
+    drop.classList.add('is-over');
+  });
+  drop.addEventListener('dragleave',event=>{
+    if(!drop.contains(event.relatedTarget))drop.classList.remove('is-over');
+  });
+  drop.addEventListener('drop',event=>{
+    event.preventDefault();
+    drop.classList.remove('is-over');
+    const files=event.dataTransfer.files;
+    const error=files.length!==1?'请一次只拖放一份 CSV 报表。':csvFileError(files[0]);
+    if(error){
+      notice.textContent=error+(input.files.length?' 已保留上次选择的文件。':'');
+      notice.hidden=false;
+      return;
+    }
+    input.files=files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+}
+
 let previewSequence=0;
 let csvSuggestion=null;
 
@@ -1493,6 +1603,9 @@ async function inspectSelectedCsv() {
   const seq=++previewSequence;
   const field=$('#csv-file'), file=field.files[0], summary=$('#csv-preview');
   const current=()=>seq===previewSequence&&field.files[0]===file;
+  $('#csv-file-name').textContent=file?.name||'或拖放一份 CSV 到这里，最大 1 MiB';
+  $('#csv-drop-error').hidden=true;
+  $('#csv-drop-error').textContent='';
   csvSuggestion=null;
   summary.hidden=!file;
   for(const id of ['#csv-last14','#partial-choice','#subset-choice'])$(id).hidden=true;
@@ -1501,7 +1614,7 @@ async function inspectSelectedCsv() {
   summary.className='';
   summary.textContent='正在本地检查报表…';
   try {
-    if(file.size>1024*1024)throw new Error('CSV 文件超过 1 MiB，请缩小后重试。');
+    if(csvFileError(file))throw new Error(csvFileError(file));
     const text=await file.text();
     if(!current())return;
     const result=previewDailyCsv(text);
@@ -1540,6 +1653,7 @@ function applyCsvRange(){
 }
 function onCsvEdit() {
   currentView.csvRevision++;
+  launchError='';
   if (currentView.datasetKind !== 'csv') return;
   // A preflight result only applies to the exact submitted file and metadata.
   currentView.datasetVersion++;
@@ -1581,7 +1695,7 @@ async function handleCsvSubmit(event) {
   button.textContent = '正在转换…';
   setCsvStatus('正在检查 CSV 格式与报表元数据……');
   try {
-    if (file.size > 1024 * 1024) throw new Error('CSV 文件超过 1 MiB，请缩小后重试。');
+    if(csvFileError(file))throw new Error(csvFileError(file));
     const csvText = await file.text();
     if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) {
       setCsvStatus('输入或任务已切换，如需使用此 CSV，请重新点击“载入 CSV 并预检”。');
@@ -1660,6 +1774,7 @@ async function runDemo() {
   const selector = $('#demo-sample');
   const feedback = $('#demo-feedback');
   const selection = currentView.runSelection;
+  const draftRevision=currentView.csvRevision;
   const id = selector.value;
   button.disabled = selector.disabled = true;
   feedback.textContent = '正在读取经营报表…';
@@ -1669,14 +1784,14 @@ async function runDemo() {
       '/api/datasets/basket-example' : ['steady','joint','gap','timing'].includes(id)
         ? '/api/datasets/examples/'+id : '/api/datasets/samples/' + encodeURIComponent(id);
     const dataset = await fetchJson(exampleUrl);
-    if (currentView.runSelection !== selection) return;
+    if (currentView.runSelection !== selection||draftRevision!==currentView.csvRevision) return;
     if (dataset.synthetic !== !isPublic) throw new Error('示例来源与选择不符，已停止。');
     const validation = isPublic ? setDataset(dataset, 'UCI 公开历史交易日汇总', false, 'public-sample')
       : setDataset(dataset, id === 'basket' ? '合成反例 · 流量增长却少卖了' : '合成示例 · ' + selector.selectedOptions[0].textContent, true);
     const demoSelection = currentView.runSelection;
     feedback.textContent = '正在预检示例数据…';
     await validation;
-    if (currentView.runSelection !== demoSelection) return;
+    if (currentView.runSelection !== demoSelection||draftRevision!==currentView.csvRevision) return;
     if (!currentView.validation) {
       feedback.textContent = $('#validation-summary').textContent;
       return;
@@ -1686,7 +1801,7 @@ async function runDemo() {
       feedback.textContent = $('#run-error').textContent || '任务未提交，请重试。';
     }
   } catch (error) {
-    feedback.textContent = '示例载入失败，请重试。' + (error?.message || '');
+    feedback.textContent = '示例载入失败，请检查本地服务后重试。';
   } finally {
     button.disabled = selector.disabled = false;
   }
@@ -1754,7 +1869,13 @@ $('#assistant-input').addEventListener('keydown', (event) => {
     $('#assistant-form').requestSubmit();
   }
 });
-$('#assistant-suggestions').addEventListener('click', (event) => {
+renderAssistantSuggestions(defaultAssistantQuestions);
+$('#assistant-resume').addEventListener('click',()=>{
+  const row=$('#assistant-resume');
+  if(!row.hidden&&row.dataset.resume)openHistoryRun(row.dataset.resume);
+});
+$('#assistant-demo').addEventListener('click',runAssistantExample);
+for(const host of ['#assistant-readings','#assistant-suggestions'])$(host).addEventListener('click', (event) => {
   const button = event.target.closest('[data-question]');
   if (button && !button.disabled) void sendAssistantMessage(button.dataset.question);
 });
@@ -1762,6 +1883,7 @@ $('#dataset-file').addEventListener('change', handleDatasetFileChange);
 $('#csv-import-form').addEventListener('input', onCsvEdit);
 $('#csv-import-form').addEventListener('change', onCsvEdit);
 $('#csv-import-form').addEventListener('submit', handleCsvSubmit);
+enableCsvDrop();
 $('#csv-file').addEventListener('change', inspectSelectedCsv);
 $('#csv-last14').addEventListener('click', applyCsvRange);
 $('#csv-template').addEventListener('click', downloadCsvTemplate);

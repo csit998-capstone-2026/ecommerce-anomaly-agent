@@ -124,3 +124,79 @@ body { color:var(--ink); background:#f7f9fc; }
 #event-sequence strong {display:block;font-size:15px;margin-top:5px}
 #event-sequence p {font-size:13px;line-height:1.55;color:#3f5777;margin:4px 0 0}
 #event-sequence a {display:inline-flex;font-size:13px;align-items:center;min-height:32px;color:#1e46ad;font-weight:650}
+
+/* Report assistant. The transcript takes over the welcome space after the first question. */
+.assistant-page {width:min(100%,816px);height:calc(100dvh - 108px);min-height:590px}
+.assistant-page.is-welcome {justify-content:center;padding-bottom:5vh}
+.assistant-page.is-welcome .assistant-messages {display:none}
+.assistant-header {padding:24px 0 16px}
+.assistant-page.is-welcome .assistant-header {text-align:center;padding-bottom:32px}
+.assistant-title {display:flex;gap:12px;align-items:center}
+.assistant-page.is-welcome .assistant-title {flex-direction:column;gap:20px}
+.assistant-symbol {display:grid;place-items:center;border-radius:14px;width:40px;height:40px;background:#1f48b9;color:white;flex:none}
+.assistant-symbol svg {width:24px}
+.is-welcome .assistant-symbol {width:58px;height:58px;border-radius:18px;box-shadow:0 8px 22px #2546a81a}
+.is-welcome .assistant-symbol svg {width:34px}
+.assistant-header h1 {margin:0;font-size:26px;line-height:1.32;letter-spacing:-.04em}
+.assistant-page.is-welcome h1 {font-size:clamp(28px,3.1vw,39px)}
+.assistant-page.is-welcome #assistant-intro {margin:14px auto 26px;color:#435873}
+.assistant-page:not(.is-welcome) #assistant-intro {display:none}
+.assistant-start {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
+.is-welcome .assistant-start {justify-content:center}
+.assistant-start .primary-button,.assistant-start .secondary-button {font-size:15px;font-weight:600;padding:11px 20px;border-radius:10px;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
+#assistant-launch-note {color:#4a6380;font-size:13px;margin:13px 0 0}
+#assistant-launch-note.error {color:#a52720}
+#assistant-resume {display:inline-block;color:#1d40aa;background:transparent;border:0;font-size:14px;margin-top:6px;min-height:40px;overflow-wrap:anywhere;padding:8px 2px}
+#assistant-resume:hover {text-decoration:underline}
+.assistant-context-bar {align-items:baseline;background:#fff}
+.assistant-context-bar details {flex:1;min-width:180px;overflow-wrap:anywhere}
+.assistant-context-bar summary {cursor:pointer;font-weight:600;line-height:1.5;color:#253e67}
+#assistant-context {display:block;font-size:13px;padding:9px 0 1px;overflow-wrap:anywhere}
+.assistant-messages {min-height:130px}
+.assistant-readings,.assistant-suggestions {gap:8px;display:flex;overflow-x:auto;flex-wrap:nowrap;flex:none;align-items:center;padding:6px 3px 8px}
+.assistant-readings button {flex:none;font-size:14px;min-height:38px;padding:7px 13px;color:#173986;border-radius:9px;background:#ebf2ff;border:1px solid transparent}
+.assistant-readings button:hover {border-color:#88a5e5;background:#e1ecff}
+.assistant-suggestions button {white-space:nowrap;min-height:40px;background:#fff;font-weight:500}
+.is-welcome .assistant-suggestions {justify-content:center}
+.assistant-composer {display:block;padding:8px 0;background:transparent;position:static}
+.assistant-box {display:flex;align-items:flex-end;padding:12px;background:white;border-radius:18px;
+ border:1px solid #b9cce5;box-shadow:0 9px 28px rgba(28,68,132,.07)}
+.assistant-box:focus-within {border-color:#244bbe;box-shadow:0 0 0 3px #244bbe20}
+.assistant-page .assistant-box textarea,.assistant-page .assistant-box textarea:focus {min-height:62px;outline:0;resize:none;padding:8px 12px 6px 8px;border:0;box-shadow:none}
+.assistant-box .primary-button {flex:none;min-height:44px;min-width:68px}
+.assistant-caption {display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-top:12px;padding:0 5px}
+.assistant-caption #assistant-mode {margin:0;padding:0;border:0;background:none;color:#52657f;font-weight:400;font-size:13px}
+.assistant-caption #assistant-mode.error {color:#ac352b}
+.assistant-caption p:not(.error) {color:#52657f}
+@media(max-width:960px){
+ .assistant-page{height:calc(100dvh - 165px);min-height:585px}
+}
+@media(max-width:620px){
+ .assistant-page.is-welcome {min-height:530px;padding-bottom:0}
+ .assistant-page.is-welcome .assistant-header {padding:14px 0 18px}
+ .assistant-page.is-welcome .assistant-title {gap:14px}
+ .is-welcome .assistant-symbol {height:44px;width:44px;border-radius:14px}
+ .is-welcome .assistant-symbol svg {width:26px}
+ .assistant-page.is-welcome h1 {font-size:clamp(22px,6.5vw,29px);letter-spacing:-.04em}
+ .assistant-page.is-welcome #assistant-intro {margin:12px auto 18px;font-size:14px;max-width:22em}
+ .assistant-start {gap:8px}
+ .assistant-start .primary-button,.assistant-start .secondary-button {padding:10px 12px;font-size:14px}
+ .assistant-page .assistant-header {padding:12px 0 6px}
+ .assistant-header h1 {font-size:21px}
+ .assistant-context-bar {padding:10px;margin-top:10px;gap:7px}
+ .assistant-messages {gap:12px;padding:10px 2px}
+ .is-welcome .assistant-suggestions {justify-content:flex-start}
+ .assistant-box {padding:7px}
+ .assistant-caption {font-size:12px;margin-top:8px;line-height:1.4}
+ .assistant-caption p,.assistant-caption #assistant-mode {font-size:12px}
+ #assistant-resume {font-size:13px;max-width:100%}
+}
+
+/* Keep the native file input focusable and use a localized label as the drop target. */
+#csv-drop .csv-file-field {position:relative;cursor:pointer;gap:5px;margin:0;border-radius:6px}
+#csv-drop #csv-file {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+#csv-drop .csv-file-field:focus-within {outline:3px solid #3669d4;outline-offset:5px}
+#csv-drop .csv-choose {color:#1746ab;display:flex;align-items:center;gap:8px;min-height:28px}
+#csv-file-name {font-size:13px;font-weight:400;color:#4b617f;overflow-wrap:anywhere;max-width:100%}
+#csv-import-form #csv-drop.is-over {background:#e4efff;outline:2px solid #315ec4}
+#csv-drop-error {margin:0;flex-basis:100%;line-height:1.5;font-size:13px;color:#a52a23}

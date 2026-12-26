@@ -236,6 +236,9 @@ test('assistant status and guide disclose local-report mode without a model or r
     assert.match(guide.json().answer, /先选择示例或上传经营数据/);
     assert.deepEqual(guide.json().referenceIds, []);
     assert.doesNotMatch(guide.body, /private-user-prompt-7391/);
+    const columns=await ask(handler,'需要准备哪些数据？');
+    assert.match(columns.json().answer,/日期.*成交件数/);
+    assert.match(columns.json().answer,/访客.*库存/);
     const upload = await ask(handler, '如何上传经营数据？');
     assert.equal(upload.status, 200);
     assert.match(upload.json().answer, /CSV/);

@@ -42,17 +42,43 @@
         <div id="view-assistant" class="workspace-view">
           <section id="assistant" class="assistant-page" aria-labelledby="assistant-heading">
             <header class="assistant-header">
-              <span class="eyebrow"><span class="eyebrow-line"></span>REPORT ASSISTANT</span>
-              <h1 id="assistant-heading">问问经营诊断助手</h1>
-              <p>围绕单店单 SKU 的销量异常提问。完成诊断后可引用当前报告中的原因、证据、数据缺口与建议。</p>
-              <div id="assistant-mode" class="assistant-mode-badge" role="status" aria-live="polite">本地报告问答 · 大模型待接入</div>
-              <div class="assistant-context-bar"><span id="assistant-context" class="assistant-context">尚未关联诊断报告。可以先了解数据导入流程。</span><a id="assistant-workbench-link" href="#workbench">前往数据与诊断</a><a id="assistant-diagnosis-link" href="#diagnosis" hidden>查看当前报告证据</a></div>
+              <div class="assistant-title">
+                <div class="assistant-symbol" aria-hidden="true">
+                  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 22V8a3 3 0 0 1 3-3h17a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-9l-6 5v-5H4Z"/>
+                    <path d="M9 14h3l2-5 3 9 2-5h3"/>
+                  </svg>
+                </div>
+                <h1 id="assistant-heading">这件商品为什么卖少了？</h1>
+              </div>
+              <p id="assistant-intro">对比两段时间的销量，分清哪些变化在先，哪些值得继续排查。</p>
+              <div id="assistant-launch">
+                <div class="assistant-start">
+                  <a id="assistant-workbench-link" href="#workbench" class="primary-button">导入经营报表</a>
+                  <button id="assistant-demo" class="secondary-button" type="button">试用合成示例</button>
+                </div>
+                <p id="assistant-launch-note" role="status">支持按日 CSV 或 JSON，每次诊断一家店的一个商品。</p>
+                <button id="assistant-resume" type="button" hidden></button>
+              </div>
+              <div class="assistant-context-bar" id="assistant-linked" hidden>
+                <details><summary id="assistant-scope">当前商品</summary><span id="assistant-context" class="assistant-context"></span></details>
+                <a id="assistant-diagnosis-link" href="#result-overview">查看完整报告</a>
+              </div>
             </header>
-            <div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="问答消息">
-              <article class="assistant-message is-assistant"><strong>本地报告助手</strong><p>你好。这里提供基于结构化诊断报告的本地问答，尚未接入大模型。你可以先问如何导入数据；诊断完成后，我会引用报告中的证据回答。</p></article>
-            </div>
-            <div id="assistant-suggestions" class="assistant-suggestions" aria-label="快捷问题"><button type="button" data-question="如何上传经营数据？">如何上传经营数据？</button><button type="button" data-question="为什么销量下降？">为什么销量下降？</button><button type="button" data-question="主要证据有哪些？">主要证据有哪些？</button><button type="button" data-question="还需要补查哪些数据？">还需要补查哪些数据？</button></div>
-            <form id="assistant-form" class="assistant-composer"><label for="assistant-input" class="sr-only">输入经营诊断问题</label><textarea id="assistant-input" name="message" rows="2" maxlength="2000" placeholder="询问原因、证据、数据缺口或经营建议……" required></textarea><button id="assistant-send" class="primary-button" type="submit">发送</button><p id="assistant-feedback" role="status" aria-live="polite">本地结构化报告问答，回答需结合原始数据人工复核。</p></form>
+            <div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="问答消息"></div>
+            <div id="assistant-readings" class="assistant-readings" aria-label="可用的经营读数" hidden></div>
+            <div id="assistant-suggestions" class="assistant-suggestions" aria-label="快捷问题"></div>
+            <form id="assistant-form" class="assistant-composer">
+              <label for="assistant-input" class="sr-only">输入经营诊断问题</label>
+              <div class="assistant-box">
+                <textarea id="assistant-input" name="message" rows="2" maxlength="2000" placeholder="问问如何导入报表，或先用示例体验诊断" required></textarea>
+                <button id="assistant-send" class="primary-button" type="submit">发送</button>
+              </div>
+              <div class="assistant-caption">
+                <span id="assistant-mode" class="assistant-mode-badge" role="status">正在连接本地报告问答</span>
+                <p id="assistant-feedback" role="status">回车发送，Shift + 回车换行</p>
+              </div>
+            </form>
           </section>
         </div>
 
@@ -105,11 +131,18 @@
               <article class="panel dataset-card">
                 <div class="panel-header"><div><h3>导入按日经营报表</h3><p>一份 CSV 只包含一个商品。<a id="jump-json" href="#json-upload">直接导入 JSON</a></p></div></div>
                 <form id="csv-import-form" class="csv-import-form">
-                  <div class="csv-pick">
-                    <label class="csv-file-field" for="csv-file">选择按日 CSV 报表
-                      <input id="csv-file" name="csvFile" type="file" accept=".csv,text/csv" required aria-describedby="csv-preview csv-status" />
+                  <div class="csv-pick" id="csv-drop">
+                    <label class="csv-file-field" for="csv-file">
+                      <span class="csv-choose">
+                        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/>
+                        </svg>选择 CSV 报表
+                      </span>
+                      <span id="csv-file-name">或拖放一份 CSV 到这里，最大 1 MiB</span>
+                      <input id="csv-file" name="csvFile" type="file" accept=".csv,text/csv" required aria-describedby="csv-preview csv-status csv-drop-error" />
                     </label>
                     <button id="csv-template" class="text-link" type="button">下载空白 CSV 模板</button>
+                    <p id="csv-drop-error" role="alert" hidden></p>
                   </div>
                   <details class="csv-format"><summary>查看支持的列名与格式</summary>
                     <p>每行一天，至少提供日期和成交件数。空白表示缺失，0 表示实测为零。日期采用 YYYY-MM-DD，促销标记填 0 或 1。</p>
