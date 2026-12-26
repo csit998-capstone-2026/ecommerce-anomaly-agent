@@ -34,7 +34,7 @@ export function createAdmission(maxConcurrent:number, maxBodyReads:number, runTi
   }
 
   /** No-queue lane for one-shot reads. Existing waiters always have priority. */
-  function immediate<T>(work:(signal:AbortSignal)=>Promise<T>, disconnected?:AbortSignal):Promise<T>{
+  function immediate<T>(work:(signal:AbortSignal,checkpoint:()=>void)=>Promise<T>, disconnected?:AbortSignal):Promise<T>{
     if(stopped)throw new HttpRequestError(503,'Run service is stopping');
     const release=hasWaiters()?undefined:take();
     if(!release){
@@ -67,10 +67,13 @@ export function createAdmission(maxConcurrent:number, maxBodyReads:number, runTi
     const onClose=()=>interrupt('disconnected');
     if(disconnected?.aborted)onClose();
     else disconnected?.addEventListener('abort',onClose,{once:true});
+    const checkpoint=()=>{
+      if(!done&&performance.now()-begin>=runTimeoutMs)interrupt('timedOut');
+    };
     async function invoke(){
       try{
         if(done)return;
-        const value=await work(controller.signal);
+        const value=await work(controller.signal,checkpoint);
         if(done)return;
         // A CPU-heavy adapter may have kept the timer from firing.
         if(performance.now()-begin>=runTimeoutMs)return interrupt('timedOut');

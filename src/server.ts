@@ -572,7 +572,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const fixture = getFixture(caseId);
       if (!fixture) return sendJson(response, 404, { error: 'Unknown synthetic case' });
       const report=await withClient(response,signal=>runStore.immediate(
-        active=>diagnoseFixture(fixture,{contextTokenCounter,signal:active}),signal));
+        (active,checkpoint)=>diagnoseFixture(fixture,{contextTokenCounter,signal:active,onTrace:checkpoint}),signal));
       return sendJson(response, 200, url.pathname === '/api/dashboard' ? buildDashboard(report) : report);
     }
     return serveFile(url.pathname, response);

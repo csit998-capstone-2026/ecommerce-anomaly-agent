@@ -167,13 +167,18 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     clearTimeout(r.timer);
 
     r.status='running';
-    r.started=performance.now();
+    const started=performance.now();
+    r.started=started;
     r.startedAt=new Date().toISOString();
     r.controller=new AbortController();
     r.progress.phase='starting';
     r.timer=setTimeout(()=>finish(r,'failed','deadline'),runTimeoutMs);
+    const ended=()=>{
+      if(r.finished===undefined && performance.now()-started>=runTimeoutMs)finish(r,'failed','deadline');
+      return r.finished!==undefined;
+    };
     const onTrace=(event:AgentTraceEvent)=>{
-      if(r.finished!==undefined)return;
+      if(ended())return;
       r.progress.phase=phaseFor[event.kind];
       if(event.kind==='repair') {r.progress.repairs++;counts.repairs++;}
       if(event.kind==='tool_decision') {
@@ -186,29 +191,37 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
         contextTokenCounter:options.contextTokenCounter,signal:r.controller.signal,onTrace,
       });
-      if(r.finished!==undefined)return;
-      if(!sameSnapshot(dataset,result))return finish(r,'failed','inconsistent');
+      if(ended())return;
+      const consistent=sameSnapshot(dataset,result);
+      if(ended())return;
+      if(!consistent)return finish(r,'failed','inconsistent');
       const {report:base,board}=prepareViews(result,r.inputVersion,r.sourceDeclaration);
       const report={...base,runId:r.runId,...(r.revision?{revision:r.revision}:{})};
-      const plan=buildSupplementPlan(report,r.inputVersion);
-      if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
-      r.supplementPlan=seal(plan);
-      r.report=seal(report);
-      r.dashboard=seal(board);
+      if(ended())return;
+      const plan=seal(buildSupplementPlan(report,r.inputVersion));
+      seal(report);
+      seal(board);
+      // Publish all views together only after sealing, including slow presentation work.
+      if(ended())return;
+      r.supplementPlan=plan;
+      r.report=report;
+      r.dashboard=board;
       finish(r,'completed');
     }catch{
-      finish(r,'failed','execution');
+      if(!ended())finish(r,'failed','execution');
     }finally{
       r.controller=undefined;
       release();
     }
   }
   function schedule() {
-    if(stopped||scheduled)return;
+    if(stopped||scheduled||!queued().length)return;
     scheduled=true;
-    queueMicrotask(()=>{
+    // Do not drain a whole queue of synchronous snapshots before polling for I/O.
+    setImmediate(()=>{
       scheduled=false;
-      while(!stopped){
+      let slots=maxConcurrent;
+      while(!stopped&&slots>0){
         const next=queued()[0];
         if(!next)break;
         if(performance.now()-next.created>=queueTimeoutMs){
@@ -217,6 +230,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         }
         const release=admission.take();
         if(!release)break;
+        slots--;
         void execute(next,release);
       }
     });
@@ -384,10 +398,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       counts.preconditionFailed++;
       throw new HttpRequestError(412,'Input no longer matches preflight',undefined,'INPUT_CHANGED');
     }
-    return admission.immediate(async signal=>{
+    return admission.immediate(async (signal,checkpoint)=>{
       const input=structuredClone(dataset);
       const result=await diagnose(structuredClone(input.diagnosisCase),toolsFor(input,inputVersion),{
-        synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,
+        synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,onTrace:checkpoint,
         contextTokenCounter:options.contextTokenCounter,
       });
       signal.throwIfAborted();
