@@ -49,7 +49,7 @@ test('demo uses the real preflight, run and report, explains the evidence then a
   assert.deepEqual(posts, ['/api/datasets/validate','/api/runs']);
   assert.equal(await page.locator('#module-path button').count(), 5);
   assert.match(await page.locator('#demo-verdict').innerText(), /流量下降.*缺货/);
-  for (const [idx, pattern] of [/调度/, /Token/, /放行/, /排序/, /销量跌幅明显大于流量跌幅/].entries()) {
+  for (const [idx, pattern] of [/调度/, /Token/, /放行/, /排序/, /有访客但成交归零/].entries()) {
     await page.locator('#module-path button').nth(idx).click();
     assert.match(await page.locator('#path-detail').innerText(), pattern);
   }

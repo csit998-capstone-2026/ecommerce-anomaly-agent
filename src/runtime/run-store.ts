@@ -6,6 +6,7 @@ import type { BusinessDataset } from '../data/json-tools.ts';
 import { createSnapshotReadTools } from '../data/snapshot-tools.ts';
 import type { buildDashboard } from '../server.ts';
 import { HttpRequestError, submissionKey, versionOf } from './requests.ts';
+import { businessOutcome,type BusinessOutcome } from './business-state.ts';
 
 export interface RunStoreOptions {
   maxRecords?: number;
@@ -41,7 +42,7 @@ interface RunRecord {
   dataset?:BusinessDataset;
   sourceDeclaration:ReturnType<typeof declarationOf>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string };
+  report?:DiagnosisReport & { sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -127,6 +128,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       queueMs:round((r.started??r.finished??now)-r.created),
       elapsedMs:r.started===undefined?null:round((r.finished??now)-r.started),
       ...(r.failureCode?{failureCode:r.failureCode}:{}),
+      ...(r.status==='completed'&&r.report?{outcome:r.report.outcome}:{}),
     };
   }
 
@@ -176,7 +178,8 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       });
       if(r.finished!==undefined)return;
       if(!sameSnapshot(dataset,result))return finish(r,'failed','inconsistent');
-      const report={...structuredClone(result),sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion};
+      const report={...structuredClone(result),outcome:businessOutcome(result),
+        sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion};
       const board={...dashboard(report),sourceDeclaration:r.sourceDeclaration};
       if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
       r.report=report;

@@ -17,7 +17,7 @@ export function rehearsalPlan() {
   });
 }
 export async function applicationHash() {
-  const files = await Promise.all(['index.html','app.js','daily-csv.js','styles.css','operator.css','runtime-ui.js'].map(n=>
+  const files = await Promise.all(['index.html','app.js','daily-csv.js','styles.css','operator.css','runtime-ui.js','business-view.js'].map(n=>
     readFile(new URL('../web/'+n,import.meta.url))));
   return hash('sha256',Buffer.concat([...files,Buffer.from((await sourceSnapshot()).sourceSha256)]));
 }

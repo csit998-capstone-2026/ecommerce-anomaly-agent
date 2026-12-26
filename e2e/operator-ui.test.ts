@@ -200,3 +200,48 @@ test('a slow CSV preview cannot overwrite a newer selection or inject untrusted 
   assert.equal(await page.locator('#csv-preview b').count(),0);
   assert.equal(await page.isVisible('#csv-last14'),false);
 });
+
+test('operator results explain a measured non-event, competing factors and a later price without contradictory actions',async t=>{
+  const {page}=await workbench(t);
+  for(const id of ['joint','gap','timing','steady']){
+    await page.selectOption('#demo-sample',id);
+    await page.click('#demo-run');
+    const outcome=({joint:'joint',gap:'uncertain',timing:'investigate',steady:'normal'})[id]!;
+    await page.waitForSelector('#result-overview[data-outcome="'+outcome+'"]:visible');
+    const banner=await page.innerText('#demo-verdict');
+    const kpi=await page.innerText('#kpi-grid');
+    if(id==='steady'){
+      assert.match(banner,/未达到|未触发/);
+      assert.doesNotMatch(banner+kpi,/证据不足|首位候选|暂不归因|未通过核验/);
+      assert.match(await page.innerText('#verification-summary'),/未达到|未触发/);
+      assert.doesNotMatch(await page.innerText('#verification-summary'),/调价|缺少价格/);
+      assert.equal(await page.isVisible('#event-sequence'),false);
+    }else if(id==='gap'){
+      assert.match(banner,/起跌日/);
+    }else{
+      const note=await page.innerText('#event-sequence');
+      assert.match(note,/\d{4}-\d{2}-\d{2}/);
+      assert.match(note,id==='joint'?/同期|同时/:/调价|价格/);
+      assert.ok(await page.locator('#event-sequence a').count()>=1);
+    }
+    await page.locator('#run-history [data-outcome="'+outcome+'"]').first().waitFor();
+  }
+});
+
+test('the workbench never waits for an unrelated evaluation and loads it only when opened',async t=>{
+  const {page}=await workbench(t);
+  const paths:string[]=[];
+  await page.route('**/api/evaluations/**',route=>{
+    paths.push(route.request().url());return route.fulfill({status:503,body:'{}'});
+  });
+  await page.reload();
+  await page.waitForSelector('#api-status:not(.loading)');
+  await page.click('#demo-run');
+  await page.waitForSelector('#report-link:visible');
+  assert.deepEqual(paths,[]);
+  await page.click('[data-view="experiments"]');
+  await page.waitForFunction(()=>document.querySelector('#experiment-provenance')?.textContent?.includes('演示'));
+  assert.ok(paths.length>=2);
+  await page.click('[data-view="workbench"]');
+  await page.locator('#report-link').waitFor({state:'visible'});
+});

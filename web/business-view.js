@@ -1,0 +1,75 @@
+export const outcomeLabels={
+  normal:'未达到异常阈值',
+  incomparable:'销量暂不可比',
+  joint:'多项指标同期下降',
+  investigate:'有优先排查方向',
+  uncertain:'暂不归因',
+};
+
+export function preflightNote(data,names) {
+  const readiness=data?.readiness;
+  if(!readiness||readiness.level==='ready')return '';
+  const issue=readiness.issues.find(i=>i.metric==='units_sold'&&i.code==='conflict');
+  if(issue){
+    const day=data.conflicts?.examples?.find(i=>i.metric===issue.metric)?.date;
+    return '销量暂不可比。请核对'+(day||'同日')+' 的不同来源记录。';
+  }
+  if(readiness.level==='incomparable')return '销量暂不可比。请为两期各补齐至少一半日期的有效成交件数。';
+  const missing=[...new Set(readiness.issues.filter(i=>i.code==='missing').map(i=>names[i.metric]))].filter(Boolean);
+  if(missing.length)return '部分原因无法核实，建议先补齐'+missing.join('、')+'。仍可发起有限诊断。';
+  return '数据存在缺口或冲突，请先核对下方标记的指标与日期。';
+}
+
+export function renderCalendarFacts(host,report,makeLink) {
+  host.replaceChildren();
+  host.hidden=true;
+  const {verification:check,outcome}=report.run;
+  if(!check||outcome==='normal'||outcome==='incomparable')return;
+  const facts=report.evidence;
+  const list=document.createElement('ol');
+  function add(day,label,body,source){
+    if(!day)return;
+    const row=document.createElement('li');
+    const title=document.createElement('strong'),time=document.createElement('span');
+    time.textContent=day;title.textContent=label;
+    const text=document.createElement('p');
+    text.textContent=body;
+    row.append(time,title,text);
+    if(source){
+      const a=document.createElement('a');
+      a.href=makeLink(source.evidenceId);
+      a.textContent='查看记录';
+      a.setAttribute('aria-label','查看'+label+'的原始证据');
+      row.append(a);
+    }
+    list.append(row);
+  }
+  const timing=check.timing;
+  if(check.timingGap){
+    const scope=check.timingGap.cause==='stockout'?'库存':'价格或促销';
+    add(check.timingGap.day,'起跌日缺少'+scope+'记录','补齐这一天的数据，才能判断变化的先后顺序。',
+      facts.find(e=>e.temporalRole==='uncertain'));
+  }else if(timing){
+    const find=cause=>facts.find(e=>e.cause===cause&&e.timing?.outcome===timing.outcome);
+    const change=r=>(100*(1-r)).toFixed(1)+'%';
+    const days=timing.start+' 至 '+timing.end;
+    if(timing.outcome==='joint'){
+      add(days,'访客量同期下降','较对照期对应星期平均低 '+change(timing.trafficRatio)+'。',find('traffic_decline'));
+      add(days,'支付转化同期下降','同日支付订单与访客之比较对照期平均低 '+change(timing.conversionRatio)+'。',find('conversion_decline'));
+    }else{
+      add(days,'有货时成交已经下降','支付转化较对照期对应星期平均低 '+change(timing.conversionRatio)+'。',find('conversion_decline'));
+      add(timing.eventDay,'随后出现调价或活动变化','后来的变化无法解释这段初跌。',facts.find(e=>
+        e.cause==='price_or_promotion_change'&&e.eventDay===timing.eventDay&&e.polarity==='supports'));
+    }
+  }else if(check.laterCause==='stockout'){
+    const later=facts.find(e=>e.temporalRole==='later_contributor'&&e.cause==='stockout');
+    const initial=facts.find(e=>e.cause===check.initialCause&&e.polarity==='supports');
+    add(later?.salesDropDay,'销量开始下降',initial?.explanation||'首轮变化已有可比日期。',initial);
+    add(later?.eventDay,'随后库存归零','当天销量在前期跌幅之上继续下降。',later);
+  }
+  if(!list.childElementCount)return;
+  const heading=document.createElement('h3');
+  heading.textContent='关键日期';
+  host.append(heading,list);
+  host.hidden=false;
+}

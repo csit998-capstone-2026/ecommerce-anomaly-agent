@@ -29,6 +29,7 @@ export function matchesRun(id,run,version) {
   const report=run.report,scope=report?.diagnosisCase,view=run.dashboard?.run;
   if (!report||!scope||!view||report.runId!==id||!run.inputVersion||
       report.inputVersion!==run.inputVersion) return false;
+  if(run.outcome!==report.outcome||view.outcome!==report.outcome)return false;
   for (const key of ['storeId','caseId','skuId']) {
     if (!scope[key]||scope[key]!==run[key]||scope[key]!==view[key]) return false;
   }

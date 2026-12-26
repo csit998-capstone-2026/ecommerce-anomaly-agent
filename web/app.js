@@ -1,3 +1,4 @@
+import { outcomeLabels, preflightNote, renderCalendarFacts } from './business-view.js';
 import { requestKey, closeRequest, matchesRun, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
 
@@ -103,16 +104,17 @@ function showStep(n) {
   });
 }
 
-async function loadData() {
-  const historyEpoch=++currentView.historyEpoch;
+let evaluationPromise;
+function ensureExperiments(){
+  evaluationPromise??=loadExperiments().catch(()=>{
+    $('#experiment-provenance').textContent='实验数据暂时不可用。工作台可继续使用。';
+    evaluationPromise=null;
+  });
+}
+
+async function loadExperiments(){
   void loadMockComparison();
-  const [healthResult, rawEvaluation, runsResult, assistantStatus] = await Promise.allSettled([
-    fetchJson('/api/health'), fetchJson('/api/evaluations/latest'),
-    fetchJson('/api/runs'), fetchJson('/api/assistant/status'),
-  ]);
-  currentView.apiAvailable = healthResult.status === 'fulfilled';
-  setApiStatus();
-  renderAssistantStatus(assistantStatus.status === 'fulfilled' ? assistantStatus.value : null);
+  const [rawEvaluation]=await Promise.allSettled([fetchJson('/api/evaluations/latest')]);
   const evaluationResult = checkedPayload(rawEvaluation, isEvaluationPayload, '评测接口');
   let evaluations;
   let fallback = false;
@@ -132,6 +134,16 @@ async function loadData() {
   currentView.evaluationFallback = fallback;
   renderEvaluations(evaluations, fallback);
   renderExperimentProvenance(evaluations, fallback);
+}
+
+async function loadData(){
+  const historyEpoch=++currentView.historyEpoch;
+  const [healthResult,runsResult,assistantStatus]=await Promise.allSettled([
+    fetchJson('/api/health'),fetchJson('/api/runs'),fetchJson('/api/assistant/status'),
+  ]);
+  currentView.apiAvailable=healthResult.status==='fulfilled';
+  setApiStatus();
+  renderAssistantStatus(assistantStatus.status==='fulfilled'?assistantStatus.value:null);
   if (historyEpoch!==currentView.historyEpoch) return;
   if (runsResult.status === 'fulfilled' && Array.isArray(runsResult.value?.runs)) {
     renderRunHistory(runsResult.value);
@@ -318,7 +330,9 @@ function renderDashboard(data, fallback, observations) {
   $('#scope-anomaly').textContent = windowLabel(run.anomalyWindow || data?.anomalyWindow);
   $('#diagnosis-source').className = 'data-badge demo';
   $('#diagnosis-source').textContent = provenanceLabel(data, fallback, false);
+  $('#result-overview').dataset.outcome=run.outcome||'uncertain';
   renderKpis(data);
+  renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id));
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
   renderCauses(data?.causes || [], run?.verification || data?.verification);
@@ -345,12 +359,17 @@ function renderKpis(data) {
   const topCause = Array.isArray(data?.causes) ? [...data.causes].filter((item) => hasFiniteValue(item.score) && Number(item.score) > 0).sort((a, b) => Number(b.score) - Number(a.score))[0] : null;
   const sources = Array.isArray(data?.sources) ? data.sources : [];
   const available = sources.filter((item) => sourceStatus(item) === 'ok').length;
+  const focus={
+    normal:{title:'诊断状态',value:'未触发异常',note:'照常监测当前商品',tone:'teal'},
+    joint:{title:'原因核验',value:'同期变化',note:'需按渠道复核访客与转化',tone:'amber'},
+    incomparable:{title:'诊断状态',value:'暂不可比',note:'先核对对照期和销量记录',tone:'amber'}
+  }[run.outcome];
   const cards = [
     { title: '日均销量变化', value: salesDelta, note: salesNote, tone: '' },
-    run.verification?.status === 'supported' && topCause
+    focus ?? (run.verification?.status === 'supported' && topCause
       ? { title: '首位候选原因', value: causeName(topCause.cause), note: '建议优先排查，仍需业务复核', tone: 'teal' }
       : { title: '原因核验', value: '暂不归因',
-          note: topCause ? '候选“' + causeName(topCause.cause) + '”未通过核验' : '本轮未确认具体原因', tone: 'amber' },
+          note: topCause ? '候选“' + causeName(topCause.cause) + '”未通过核验' : '本轮未确认具体原因', tone: 'amber' }),
     { title: '记录的证据', value: `${Array.isArray(data?.evidence) ? data.evidence.length : 0} 条`, note: '含支持与反对证据', tone: 'violet' },
     { title: '可用数据来源', value: sources.length ? `${available} / ${sources.length}` : '—', note: '错误与缺失单独记录', tone: 'amber' },
   ];
@@ -458,6 +477,14 @@ function svgNode(parent, tag, attrs) {
 }
 
 function renderCauses(causes, verification) {
+  if(verification?.screening){
+    $('#cause-list').textContent=verification.screening.outcome==='normal'?
+      '本轮销量变化未触发异常阈值，暂不展示原因排名。':'对照期缺少可比较的销量基线，无法可靠排序。';
+    const box=$('#verification-summary');
+    box.className='verification-box';
+    box.textContent=verification.reason||outcomeLabels.normal;
+    return;
+  }
   const sorted = [...causes].sort((a, b) => Number(b.score) - Number(a.score));
   const max = Math.max(1e-9, ...sorted.map((item) => Math.max(0, Number(item.score) || 0)));
   $('#cause-list').innerHTML = sorted.length ? sorted.slice(0, 4).map((item, index) => {
@@ -513,10 +540,12 @@ function renderDecisionPath({ run, trace, causes, context, contextBudgetTokens, 
   const verdict = run.verification;
   const banner = $('#demo-verdict');
   banner.className = verdict?.status === 'supported' ? 'supported' : 'needs-review';
-  const status = verificationNames[verdict?.status] || '待核验';
+  const status = ['normal','joint'].includes(run.outcome)?outcomeLabels[run.outcome]:
+    verificationNames[verdict?.status] || '待核验';
+  if(run.outcome==='normal')banner.className='normal';
   const publicExample = !currentView.activeRunFromHistory && currentView.datasetKind === 'public-sample';
   const source = synthetic === true ? '合成数据 · ' : publicExample ? 'UCI 历史交易 · ' : '';
-  banner.textContent = source + status + '　' + (verdict?.reason || '');
+  banner.textContent = source + (run.outcome==='normal'?(verdict?.reason||status):status + '　' + (verdict?.reason || ''));
   const orderCheck = verdict?.orderCheck;
   $('#order-check').hidden = !orderCheck;
   $('#order-check').textContent = orderCheck ?
@@ -538,6 +567,9 @@ function renderDecisionPath({ run, trace, causes, context, contextBudgetTokens, 
   const order = causes.map(item => causeName(item.cause)).join('、');
   const items = context?.items || [];
   const summary = items.filter(item => item.mode === 'summary').length;
+  const routes=actions.filter(e=>e.route);
+  const switches=routes.filter(e=>e.route.fallback).length;
+  const access=routes.length?' 同一快照读取 '+routes.length+' 次，其中切换路径 '+switches+' 次。':'';
   const modules = [
     ['任务调度', `${events('schedule').length} 批调度`,
       events('schedule').map(e => e.detail.replace(/^调度任务：/, '')
@@ -547,13 +579,13 @@ function renderDecisionPath({ run, trace, causes, context, contextBudgetTokens, 
       `问答保留 ${items.length - summary} 项全文、${summary} 项摘要，省略 ${context?.omittedIds?.length ?? 0} 项。` +
       (tokenAccounting === 'provided-counter' ? '本地分词器逐条统计正文，不含消息格式开销。' : 'Token 用量由本地算法估算。')],
     ['调用决策', `放行 ${count('execute')} 次`,
-      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。成功读取的指标按返回顺序为${metrics.join('、') || '无'}。放行不保证源数据完整。`],
+      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。成功读取的指标按返回顺序为${metrics.join('、') || '无'}。放行不保证源数据完整。`+access],
     ['原因排序', `${causes.length} 个候选`,
       `共排序 ${events('rank').length} 次。候选顺序为${order || '暂无'}。下方列出得分和证据，排序分数不代表因果概率。`],
     ['核验补查', `${checks.length} 次核验`,
       (checks.length > 1 ? `初次核验发现${firstCheck}。` : '') +
       (metrics.length > 2 ? `随后补查${metrics.slice(2).join('、')}。` : '') +
-      (run.recommendation || verdict?.reason || '')],
+      (checks.length>1?'已按新证据重新排序。':'本次未追加查询。')],
   ];
   const group = $('#module-path');
   group.replaceChildren();
@@ -1020,6 +1052,7 @@ function setImportStatus(message, tone = '') {
 function activateView() {
   const target = location.hash.slice(1);
   const experiments = target === 'experiments' || target === 'cases';
+  if(experiments)ensureExperiments();
   const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/[^/]+$/.exec(target);
   const workbench = evidenceLink || ['workbench', 'workflow', 'history', 'json-upload', 'result-overview', 'diagnosis', 'sources'].includes(target);
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
@@ -1080,6 +1113,7 @@ function resetResult() {
   clearTimeout(currentView.pollTimer);
   setChatContext(null);
   $('#result-overview').hidden = true;
+  delete $('#result-overview').dataset.outcome;
   $('#diagnosis').hidden = true;
   $('#sources').hidden = true;
   $('#result-empty').hidden = false;
@@ -1144,10 +1178,11 @@ function renderValidation(data) {
   const metrics = Array.isArray(data.metrics) ? data.metrics : [];
   const conflicts = Number(data.conflicts?.count) || 0;
   const stale = metrics.reduce((total, item) => total + (Number(item.stale) || 0), 0);
+  const warning=preflightNote(data,businessMetricNames);
   const note = (conflicts ? `发现 ${conflicts} 处多来源数值冲突，诊断时冲突值会留空并提示核验。` : '未发现多来源数值冲突。') +
     (stale ? `有效天数已剔除 ${stale} 条过期记录。` : '');
-  $('#validation-summary').className = `validation-summary ${conflicts || stale ? 'warning' : 'success'}`;
-  $('#validation-summary').innerHTML = `<strong>结构预检通过 · ${escapeHtml(number(data.observationCount))} 条记录</strong><span>门店 ${escapeHtml(scope.storeId)} · SKU ${escapeHtml(scope.skuId)} · 对照期 ${escapeHtml(windowLabel(scope.baselineWindow))} · 异常期 ${escapeHtml(windowLabel(scope.anomalyWindow))}</span><span>${escapeHtml(note)}</span>`;
+  $('#validation-summary').className = `validation-summary ${warning || conflicts || stale ? 'warning' : 'success'}`;
+  $('#validation-summary').innerHTML = `<strong>结构预检通过 · ${escapeHtml(number(data.observationCount))} 条记录</strong><span>门店 ${escapeHtml(scope.storeId)} · SKU ${escapeHtml(scope.skuId)} · 对照期 ${escapeHtml(windowLabel(scope.baselineWindow))} · 异常期 ${escapeHtml(windowLabel(scope.anomalyWindow))}</span><span>${escapeHtml(note)}</span>${warning?'<span class="readiness-warning">'+escapeHtml(warning)+'</span>':''}`;
   $('#validation-metrics').innerHTML = metrics.length ? `<div class="table-scroll"><table class="validation-table"><caption class="sr-only">各指标在对照期和异常期的数据覆盖率</caption><thead><tr><th scope="col">指标</th><th scope="col">对照期有效天数</th><th scope="col">异常期有效天数</th><th scope="col">缺失 / 错误</th><th scope="col">冲突</th></tr></thead><tbody>${metrics.map((item) => {
     const baseline = item.baseline || {}, anomaly = item.anomaly || {};
     return `<tr><th scope="row">${escapeHtml(businessMetricNames[item.metric] || item.metric)}</th><td>${escapeHtml(number(baseline.validDays))} / ${escapeHtml(number(baseline.totalDays))} 天（${escapeHtml(number((Number(baseline.coverageRatio) || 0) * 100, 1))}%）</td><td>${escapeHtml(number(anomaly.validDays))} / ${escapeHtml(number(anomaly.totalDays))} 天（${escapeHtml(number((Number(anomaly.coverageRatio) || 0) * 100, 1))}%）</td><td>${escapeHtml(number(item.missing))} / ${escapeHtml(number(item.error))}</td><td>${escapeHtml(number(data.conflicts?.byMetric?.[item.metric] || 0))}</td></tr>`;
@@ -1414,7 +1449,7 @@ function renderRunHistory(data) {
   $('#run-history').innerHTML = runs.map((run) => {
     const declared = run.sourceDeclaration?.synthetic;
     const origin = declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
-    return `<div class="run-history-item"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong><span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
+    return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
   }).join('');
   $('#history-empty').hidden = runs.length > 0;
   if(all.length>0&&!runs.length) $('#history-empty').textContent='没有匹配的任务，请调整搜索条件。';
@@ -1622,12 +1657,13 @@ async function runDemo() {
   try {
     const isPublic = id === 'uci';
     const exampleUrl = isPublic ? '/api/datasets/uci-example' : id === 'basket' ?
-      '/api/datasets/basket-example' : '/api/datasets/samples/' + encodeURIComponent(id);
+      '/api/datasets/basket-example' : ['steady','joint','gap','timing'].includes(id)
+        ? '/api/datasets/examples/'+id : '/api/datasets/samples/' + encodeURIComponent(id);
     const dataset = await fetchJson(exampleUrl);
     if (currentView.runSelection !== selection) return;
     if (dataset.synthetic !== !isPublic) throw new Error('示例来源与选择不符，已停止。');
     const validation = isPublic ? setDataset(dataset, 'UCI 公开历史交易日汇总', false, 'public-sample')
-      : setDataset(dataset, id === 'basket' ? '合成反例 · 流量增长却少卖了' : '合成示例 ' + id, true);
+      : setDataset(dataset, id === 'basket' ? '合成反例 · 流量增长却少卖了' : '合成示例 · ' + selector.selectedOptions[0].textContent, true);
     const demoSelection = currentView.runSelection;
     feedback.textContent = '正在预检示例数据…';
     await validation;

@@ -175,3 +175,52 @@ test('R6: runner cannot publish a wrong-scope report or leak input identifiers t
   assert.equal(final.dashboard,undefined);assert.equal((await call(r.statusUrl+'/report')).status,409);
   assert.ok(!JSON.stringify(final).includes('other-store-sensitive'));
 });
+
+test('preflight gives concrete coverage reasons without publishing metrics or treating a blank file as clean',async t=>{
+  const {call,example}=await start(t);
+  const data=structuredClone(example);
+  data.observations=data.observations.filter((r:any)=>r.metric==='units_sold');
+  const limited=await call('/api/datasets/validate',data);
+  assert.equal(limited.data.valid,true);
+  assert.equal(limited.data.readiness.level,'limited');
+  assert.ok(limited.data.readiness.issues.some((x:any)=>x.metric==='visitors'));
+  data.observations=[];
+  const missing=await call('/api/datasets/validate',data);
+  assert.equal(missing.data.readiness.level,'incomparable');
+  assert.equal(missing.data.readiness.issues[0].metric,'units_sold');
+  const sample=structuredClone(example);
+  const one=sample.observations.find((x:any)=>x.metric==='units_sold');
+  const conflict=await call('/api/datasets/validate',{...sample,observations:[...sample.observations,
+    {...one,source:'PRIVATE SOURCE',observationId:'PRIVATE ID',value:12345678}]});
+  assert.equal(conflict.data.readiness.level,'incomparable');
+  assert.ok(conflict.data.readiness.issues.some((x:any)=>x.code==='conflict'&&x.metric==='units_sold'));
+  assert.doesNotMatch(JSON.stringify(conflict.data),/PRIVATE|12345678/);
+});
+
+test('normal, competing and poorly dated signals carry a single operator outcome through upload, history, report, dashboard and chat',async t=>{
+  const {call,submit,finished}=await start(t);
+  for(const [name,key] of [['steady','normal'],['joint','joint'],['timing','investigate'],['gap','uncertain']]){
+    const res=await call('/api/datasets/examples/'+name);
+    assert.equal(res.status,200);
+    assert.deepEqual(Object.keys(res.data).sort(),['diagnosisCase','observations','provenance','synthetic']);
+    assert.equal(res.data.synthetic,true);
+    const accepted=await submit('demo-'+name,res.data);
+    const result=await finished(accepted.data.statusUrl);
+    const history=(await call('/api/runs')).data.runs.find((r:any)=>r.runId===result.runId);
+    const report=(await call(accepted.data.statusUrl+'/report')).data;
+    const sync=(await call('/api/diagnose-dataset',res.data)).data;
+    assert.equal(result.outcome,key);
+    assert.equal(history.outcome,key);
+    assert.equal(report.outcome,key);
+    assert.equal(result.dashboard.run.outcome,key);
+    assert.equal(sync.dashboard.run.outcome,key);
+    assert.equal(sync.report.outcome,key);
+    assert.deepEqual(result.report,report);
+    assert.deepEqual(sync.report.verification,report.verification);
+    assert.equal(history.observations,undefined);
+    const chat=(await call('/api/assistant/messages',{runId:result.runId,message:'为什么？'})).data;
+    assert.match(chat.answer,key==='joint'?/同期/:key==='normal'?/未达到/:key==='investigate'?/调价/:/不能确定|未通过/);
+  }
+  assert.equal((await call('/api/datasets/examples/timing?labels=1')).status,400);
+  assert.ok((await call('/api/datasets/examples/confirmation')).status>=400);
+});

@@ -111,3 +111,16 @@ body { color:var(--ink); background:#f7f9fc; }
 .csv-options label {display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px;color:#2a4366}
 #csv-import-form .csv-options input[type=checkbox] {accent-color:var(--blue);min-height:0;width:17px;height:17px;margin:0}
 #csv-last14 {white-space:normal;line-height:1.45;width:fit-content}
+
+.readiness-warning {font-weight:650;color:#804300}
+#demo-verdict.normal {color:#134e74;background:#edf6ff}
+.history-outcome {color:#214faf!important;font-weight:650}
+#event-sequence {padding:14px 18px;background:white;border:1px solid var(--line);border-radius:12px}
+#event-sequence h3 {font-size:15px;margin:0 0 9px}
+#event-sequence ol {padding:0;margin:0;display:flex;flex-wrap:wrap;gap:15px;list-style:none}
+#event-sequence li {flex:1 1 270px;border-left:3px solid #3262c9;padding-left:13px;min-width:0}
+#event-sequence li+li {border-left-color:#ae6719}
+#event-sequence span {color:#435c7b;font-variant-numeric:tabular-nums;font-size:13px;display:block}
+#event-sequence strong {display:block;font-size:15px;margin-top:5px}
+#event-sequence p {font-size:13px;line-height:1.55;color:#3f5777;margin:4px 0 0}
+#event-sequence a {display:inline-flex;font-size:13px;align-items:center;min-height:32px;color:#1e46ad;font-weight:650}

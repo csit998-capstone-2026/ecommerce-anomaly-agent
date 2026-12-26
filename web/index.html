@@ -81,6 +81,10 @@
               </div>
               <select id="demo-sample" aria-describedby="demo-feedback">
                 <option value="02">02 · 销量与访客同步变化</option>
+                <option value="joint">访客与转化同时下降</option>
+                <option value="timing">销量先跌还是先调价</option>
+                <option value="gap">关键日期缺少价格</option>
+                <option value="steady">正常波动对照</option>
                 <option value="04">04 · 关键数据中断</option>
                 <option value="basket">反例 · 流量增长却少卖了</option>
                 <option value="uci">UCI · 公开历史交易</option>
@@ -179,6 +183,7 @@
             </div>
             <div id="demo-verdict" aria-live="polite"></div>
             <div id="next-step" class="next-step"></div>
+            <div id="event-sequence" hidden></div>
             <p id="order-check" hidden></p>
             <p id="coverage-note"></p>
             <div class="scope-bar">

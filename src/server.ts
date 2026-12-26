@@ -5,7 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, diagnoseWithTools, type DiagnosisReport } from './agent/diagnose.ts';
-import { createJsonReadOnlyTools, validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
+import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
+import { createSnapshotReadTools } from './data/snapshot-tools.ts';
+import { businessOutcome, importReadiness } from './runtime/business-state.ts';
 import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
 import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
 import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
@@ -126,6 +128,7 @@ export function buildDashboard(report: DiagnosisReport) {
     provenance: report.provenance,
     synthetic: report.synthetic,
     run: {
+      outcome: businessOutcome(report),
       caseId: report.diagnosisCase.caseId,
       storeId: report.diagnosisCase.storeId,
       skuId: report.diagnosisCase.skuId,
@@ -231,6 +234,7 @@ function buildDatasetValidationSummary(dataset: BusinessDataset) {
     },
     observationCount: observations.length,
     metrics,
+    readiness: importReadiness(metrics,byMetric),
     conflicts: { count: conflicting.length, byMetric, examples,
       truncated: conflicting.length > examples.length },
   };
@@ -342,6 +346,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/business-view.js': {file:'business-view.js',contentType:'text/javascript; charset=utf-8'},
     '/runtime-ui.js': {file:'runtime-ui.js',contentType:'text/javascript; charset=utf-8'},
     '/operator.css': {file:'operator.css',contentType:'text/css; charset=utf-8'},
     '/app.js': { file: 'app.js', contentType: 'text/javascript; charset=utf-8' },
@@ -395,10 +400,12 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       }
       return sendJson(response, 200, answerFromReport(run.report, message));
     }
-    if (url.pathname === '/api/datasets/basket-example') {
+    const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap)$/.exec(url.pathname);
+    if (url.pathname === '/api/datasets/basket-example' || demonstration) {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
       if (url.searchParams.size) throw new HttpRequestError(400, 'No query parameters allowed');
-      const data = validateBusinessDataset(JSON.parse(await readFile(path.join(ROOT,'data','rehearsal','basket.json'),'utf8')));
+      const sampleName=demonstration?.[1]??'basket';
+      const data = validateBusinessDataset(JSON.parse(await readFile(path.join(ROOT,'data','rehearsal',sampleName+'.json'),'utf8')));
       if (data.synthetic !== true) throw Error('Invalid synthetic replay');
       return sendJson(response,200,{diagnosisCase:data.diagnosisCase,observations:data.observations,
         provenance:data.provenance,synthetic:true});
@@ -442,7 +449,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (url.searchParams.size) throw new HttpRequestError(400, 'Import endpoint does not accept query parameters');
       const dataset = await readBusinessDataset(request);
       const report = await diagnoseWithTools(
-        dataset.diagnosisCase, createJsonReadOnlyTools(dataset), {
+        dataset.diagnosisCase, createSnapshotReadTools(dataset,versionOf(dataset)), {
           contextTokenCounter,
           synthetic: dataset.synthetic,
           provenance: dataset.provenance ?? 'unverified-user-json',
@@ -450,7 +457,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const sourceDeclaration = declarationOf(dataset);
       return sendJson(response, 200, {
         dashboard: { ...buildDashboard(report), sourceDeclaration },
-        report: { ...report, sourceDeclaration },
+        report: { ...report, outcome:businessOutcome(report), sourceDeclaration },
         sourceDeclaration,
       });
     }
