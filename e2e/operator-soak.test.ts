@@ -1,6 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {exerciseService,summarizeSoak} from '../scripts/operator-soak.ts';
+import {exerciseService,summarizeSoak,wavePlan} from '../scripts/operator-soak.ts';
+
+test('R163: all 13 business inputs meet all five execution outcomes in the first 780 waves',()=>{
+  const pairs=new Set<string>(),inputs=new Set<number>();
+  for(let i=0;i<780;i++){
+    const row=wavePlan(i);
+    pairs.add(row.source+'/'+row.mode);
+    inputs.add(row.source);
+  }
+  assert.equal(inputs.size,13);assert.equal(pairs.size,65);
+  assert.deepEqual(wavePlan(780),wavePlan(0));
+});
 
 test('real HTTP waves close every phase, distinguish injected outcomes and reject edited measurements',async()=>{
   const rows=await exerciseService({rounds:6,intervalMs:0,localTokenizer:false});
@@ -24,6 +35,17 @@ test('real HTTP waves close every phase, distinguish injected outcomes and rejec
   assert.equal(result.modes.complete,2);
   assert.equal(result.renewals,0);
   assert.equal(result.peak,1);
+  assert.equal(result.cellsCovered,6);
+  assert.equal(result.cellsPossible,65);
+  assert.equal(result.httpCounted,result.responses-12);
+  assert.equal(result.httpRejected,40);
+  assert.ok(result.physicalPeak>=1&&result.physicalPeak<=2);
+  assert.equal(result.idleChecks,6);
+  for(const key of ['responses','httpCounted','httpRejected','activeAtEnd','physicalPeak','adapters','source'] as const){
+    const changed=structuredClone(rows);
+    changed[3][key]=key==='adapters'?0:changed[3][key]+10;
+    assert.throws(()=>summarizeSoak(changed),key);
+  }
   const bad=structuredClone(rows);
   bad[2].counts.replayed--;
   assert.throws(()=>summarizeSoak(bad));

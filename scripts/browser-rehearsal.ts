@@ -92,6 +92,8 @@ async function exercise(rounds:number,intervalMs:number,record?:string) {
         assert.equal(file.status(),200);
         const report=await file.json();
         assert.deepEqual(report.diagnosisCase,raw.diagnosisCase);
+        assert.equal(report.runId,ticket.runId);
+        assert.equal(report.inputVersion,ticket.inputVersion);
         assert.equal(report.synthetic,sample!=='uci');
         assert.equal(report.tokenAccounting,'provided-counter');
         assert.ok(report.context.estimatedTokens<=report.contextBudgetTokens);
@@ -111,6 +113,8 @@ async function exercise(rounds:number,intervalMs:number,record?:string) {
         assert.equal(qa.request().postDataJSON().runId,ticket.runId);
         const answer=await qa.json();
         assert.equal(answer.mode,'local-report');
+        assert.equal(answer.runId,report.runId);
+        assert.equal(answer.inputVersion,report.inputVersion);
         assert.ok(answer.referenceIds.every((id:string)=>report.context.items.some((r:{id:string})=>r.id===id)));
         await page.waitForFunction(answer=>document.getElementById('assistant-messages')?.textContent?.includes(answer),answer.answer);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'chat overflow');

@@ -13,9 +13,10 @@ import type { createRunStore } from '../src/runtime/run-store.ts';
 type Stats=ReturnType<ReturnType<typeof createRunStore>['operations']>;
 type Options={rounds:number;intervalMs:number;localTokenizer:boolean};
 const sources=['samples/02','examples/joint','examples/gap','examples/steady','examples/timing','basket-example',
-  'samples/01','samples/03','samples/04','samples/05','samples/06','uci-example'];
+  'samples/01','samples/03','samples/04','samples/05','samples/06','uci-example','examples/weekday'];
 const fault=(index:number)=>index%60===5?'timeout' as const:
   (['complete','cancel','error','inconsistent'] as const)[index%4]!;
+export function wavePlan(index:number){return {source:index%sources.length,mode:fault(index)}}
 const retention=600_000;
 const waveSize=6;
 const root=new URL('../',import.meta.url);
@@ -24,6 +25,7 @@ type Mode=ReturnType<typeof fault>;
 interface Row {
   index:number;source:number;mode:Mode;at:number;end:number;waveMs:number;
   renew:boolean;renewAge:number;responses:number;calls:number;rssMiB:number;heapMiB:number;
+  httpCounted:number;httpRejected:number;activeAtEnd:number;physicalPeak:number;
   result:string;counts:Stats['counts'];direct:Stats['direct'];peak:number;adapters:number;
 }
 function stats(list:number[]){
@@ -37,6 +39,7 @@ export function summarizeSoak(rows:Row[]){
   const modes={complete:0,cancel:0,error:0,inconsistent:0,timeout:0};
   let renewals=0,responses=0,calls=0;
   const results=new Map<number,string>();
+  const cells=new Set<string>();
   let lastEnd=0;
   for(const [i,row] of rows.entries()){
     assert.equal(row.index,i);
@@ -46,6 +49,7 @@ export function summarizeSoak(rows:Row[]){
     assert.ok(row.waveMs>=0&&row.end-row.at+10>=row.waveMs);
     lastEnd=row.end;
     modes[row.mode]++;
+    cells.add(row.source+'/'+row.mode);
     if(row.renew){assert.ok(row.renewAge>=retention);renewals++;}
     else assert.equal(row.renewAge,0);
     const n=i+1,c=row.counts;
@@ -66,7 +70,15 @@ export function summarizeSoak(rows:Row[]){
     assert.equal(row.direct.accepted,n);
     assert.equal(row.peak,1);
     assert.equal(row.calls,4+Number(row.renew));
-    assert.ok(row.responses>=22);
+    assert.ok(Number.isSafeInteger(row.responses)&&row.responses>=22);
+    assert.equal(row.httpCounted,responses+row.responses-2*n);
+    assert.equal(row.httpRejected,n*7-modes.complete);
+    assert.equal(row.activeAtEnd,0);
+    assert.ok([1,2].includes(row.physicalPeak));
+    if(i){
+      assert.ok(row.physicalPeak>=rows[i-1]!.physicalPeak);
+      assert.ok(row.adapters>rows[i-1]!.adapters);
+    }
     assert.ok(row.rssMiB>0&&row.heapMiB>0&&row.adapters>0);
     assert.match(row.result,/^[a-f0-9]{64}$/);
     if(results.has(row.source))assert.equal(results.get(row.source),row.result);
@@ -75,7 +87,10 @@ export function summarizeSoak(rows:Row[]){
   }
   const last=rows.at(-1)!;
   const gaps=rows.slice(1).map((r,i)=>r.at-rows[i]!.at);
+  if(rows.length>=780)assert.equal(cells.size,sources.length*5);
   return {complete:rows.length,modes,renewals,responses,calls,distinctInputs:results.size,
+    cellsCovered:cells.size,cellsPossible:sources.length*5,
+    httpCounted:last.httpCounted,httpRejected:last.httpRejected,physicalPeak:last.physicalPeak,idleChecks:rows.length,
     counters:last.counts,direct:last.direct,adapterCalls:last.adapters,peak:last.peak,
     elapsedMs:last.end-rows[0]!.at,maxStartGapMs:gaps.length?Math.max(...gaps):0,
     waveMs:stats(rows.map(r=>r.waveMs)),rssMiB:stats(rows.map(r=>r.rssMiB)),heapMiB:stats(rows.map(r=>r.heapMiB))};
@@ -105,6 +120,7 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
   const rows:Row[]=[];
   const contextTokenCounter=localTokenizer?await (await import('../src/experiments/replay.ts')).localTokenizer():undefined;
   let count=0,requests=0;
+  const ids=new Set<string>();
   let hook:{mode:Mode;gate:ReturnType<typeof Promise.withResolvers<void>>}|null=null;
   const server=createAppServer({maxRecords:3,maxConcurrent:1,runTimeoutMs:2400,queueTimeoutMs:30_000,
     keyRetentionMs:retention,contextTokenCounter,diagnose:async (scope,tools,config)=>{
@@ -126,6 +142,9 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
     const response=await fetch(base+path,{method:body!==undefined?'POST':'GET',headers:{'content-type':'application/json',...headers},
       body:body!==undefined?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15_000)});
     requests++;
+    const id=response.headers.get('x-request-id');
+    assert.ok(id&&/^[0-9a-f-]{36}$/.test(id)&&!ids.has(id),'missing or reused request id');
+    ids.add(id);
     const text=await response.text();
     assert.equal(response.status,expected,'unexpected HTTP status at '+path.split('/')[2]+': '+response.status);
     return response.headers.get('content-type')?.startsWith('application/json')?JSON.parse(text):text;
@@ -146,8 +165,8 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
   try{
     for(let i=0;i<rounds;i++){
       if(i&&intervalMs)await wait(Math.max(0,rows.at(-1)!.at+intervalMs-Date.now()));
-      const at=Date.now(),source=i%sources.length,mode=fault(i);
-      requests=0;count=0;
+      const at=Date.now(),{source,mode}=wavePlan(i);
+      requests=0;count=0;ids.clear();
       let renew=false,renewAge=0;
       if(probe&&at-probe.at>=retention+500){
         renew=true;renewAge=at-probe.at;
@@ -204,7 +223,12 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
       assert.deepEqual(downloaded.figures,task.dashboard.run.figures);
       assert.deepEqual(downloaded.salesSummary,task.dashboard.run.salesSummary);
       assert.equal(task.inputVersion,version);
+      assert.equal(downloaded.inputVersion,version);assert.equal(downloaded.runId,task.runId);
+      const mismatch=await request('/api/assistant/messages',409,{runId:task.runId,message:'那它有什么反证？',
+        topic:{runId:task.runId,subject:'stockout',inputVersion:version==='0'.repeat(64)?'1'.repeat(64):'0'.repeat(64)}});
+      assert.equal(mismatch.code,'TOPIC_MISMATCH');assert.ok(!mismatch.answer);
       const reply=await request('/api/assistant/messages',200,{runId:task.runId,message:'主要证据有哪些？'});
+      assert.equal(reply.runId,task.runId);assert.equal(reply.inputVersion,version);
       assert.ok(reply.referenceIds.every((id:string)=>downloaded.context.items.some((c:{id:string})=>c.id===id)));
       assert.ok((await request(thirdPath+'/brief')).includes(task.runId));
       const fourth=await submit(input,prefix+'fourth');
@@ -222,10 +246,18 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
       const fingerprint=digest(published);
       if(results.has(source))assert.equal(fingerprint,results.get(source));
       results.set(source,fingerprint);
-      const ops:Stats=await request('/api/operations');
+      const ops:Stats&{http:{counts:Record<string,number>}}=await request('/api/operations');
+      const h=ops.http.counts;
+      assert.equal(h.failed+h.disconnected+h.active,0);
+      assert.equal(h.total,h.responded+h.rejected);
+      assert.equal(ops.keys.available+ops.keys.protected+ops.keys.retained,ops.keys.limit);
+      assert.ok(ops.keys.retained<ops.keys.limit&&ops.sharing.retainedAliases<=ops.sharing.aliasLimit);
+      const physical=ops.adapters.physical;
+      assert.equal(physical.timeouts+physical.blocked,0);
       assert.equal(ops.capacity.retained,3);
-      assert.equal(ops.capacity.occupied+ops.capacity.draining+ops.capacity.queued+ops.capacity.running+
-        ops.ingress.active+ops.adapters.active,0);
+      const activeAtEnd=ops.capacity.occupied+ops.capacity.draining+ops.capacity.queued+ops.capacity.running+
+        ops.ingress.active+ops.adapters.active+physical.draining;
+      assert.equal(activeAtEnd,0);
       for(const metric of Object.values(ops.adapters.metrics)){
         assert.equal(metric.calls,metric.aborted+metric.errors+metric.succeeded);
         assert.ok(metric.duration.samples<=ops.adapters.window);
@@ -233,7 +265,11 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
       const memory=process.memoryUsage();
       const row={index:i,source,mode,at,end:Date.now(),waveMs,renew,renewAge,responses:requests,
         calls:count,rssMiB:Math.round(memory.rss/1048576),heapMiB:Math.round(memory.heapUsed/1048576),
+        activeAtEnd,physicalPeak:physical.peak,httpCounted:h.total,httpRejected:h.rejected,
         result:fingerprint,counts:ops.counts,direct:ops.direct,peak:ops.capacity.peak,adapters:ops.adapters.calls};
+      const prior=rows.at(-1);
+      assert.equal(row.httpCounted,(prior?.httpCounted??0)+requests-2);
+      assert.equal(row.httpRejected,(prior?.httpRejected??0)+(mode==='complete'?6:7));
       rows.push(row);
       if(onRow)await onRow(row);
     }
@@ -250,9 +286,13 @@ if(import.meta.main){
   if(mode==='--check'){
     const entries=(await readFile(target,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
     const header=entries.shift(),footer=entries.pop();
-    assert.equal(header.format,'998-soak-v1');
+    assert.equal(header.format,'998-soak-v2');
     optionsOk(header.options);
     assert.equal(header.options.rounds,entries.length);
+    assert.deepEqual(header.sources,sources);
+    assert.equal(header.waveSize,waveSize);assert.equal(header.expectedKeyRetentionMs,retention);
+    assert.ok(Date.parse(header.startedAt)<=entries[0].at&&Date.parse(footer.finishedAt)>=entries.at(-1).end);
+    for(const [i,row] of entries.entries())if(i)assert.ok(row.at+10>=entries[i-1].at+header.options.intervalMs);
     assert.deepEqual(header.source,await signature());
     assert.equal(footer.rowsHash,digest(entries));
     const result=summarizeSoak(entries);
@@ -266,7 +306,7 @@ if(import.meta.main){
     const options={rounds:Number(size),intervalMs:Number(pause),localTokenizer:!!tokenArg};
     optionsOk(options);
     const source=await signature();
-    const header={format:'998-soak-v1',node:process.version,source,options,startedAt:new Date().toISOString(),
+    const header={format:'998-soak-v2',node:process.version,source,options,startedAt:new Date().toISOString(),
       expectedKeyRetentionMs:retention,waveSize,sources};
     await writeFile(target,JSON.stringify(header)+'\n',{flag:'wx'});
     try{

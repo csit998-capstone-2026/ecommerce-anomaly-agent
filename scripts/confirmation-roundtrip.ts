@@ -90,6 +90,8 @@ export async function roundTrip({profiles,step,scenarios=[...catalog],saveTo}:Op
           assert.equal(chat.status(),200);
           assert.equal(chat.request().postDataJSON().runId,runId);
           const reply=await chat.json();
+          assert.equal(reply.runId,report.runId);
+          assert.equal(reply.inputVersion,report.inputVersion);
           assert.ok(reply.referenceIds.every((id:string)=>report.context.items.some((item:{id:string})=>id===item.id)));
           await site.waitForFunction(answer=>document.getElementById('assistant-messages')?.textContent?.includes(answer),reply.answer);
           await site.click('[data-view="workbench"]');
