@@ -289,3 +289,34 @@ test('an offline brief prints the same diagnosis with no server contact, scripts
     await offline.close();
   }
 });
+
+test('business figures agree in KPIs, bounded Q&A, cited rows and the portable brief',async t=>{
+  const {page,base}=await workbench(t);
+  await page.selectOption('#demo-sample','02');
+  await page.click('#demo-run');
+  await page.waitForSelector('#result-overview:visible');
+  const kpi=await page.innerText('#kpi-grid');
+  assert.match(kpi,/日均访客变化\s*-69.7%/);
+  assert.match(kpi,/零库存天数\s*10 天/);
+  const path=await page.getAttribute('#result-brief','href');
+  const brief=await (await fetch(new URL(path!,base))).text();
+  assert.match(brief,/日均访客.*下降 69.7%/);
+  assert.match(brief,/零库存 10 天.*2025-06-01/);
+  await page.goto(base+'/#assistant');
+  const ask=async(q:string,match:RegExp)=>{
+    await page.fill('#assistant-input',q);
+    await page.click('#assistant-send');
+    await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('#assistant-send')?.disabled);
+    const response=page.locator('.assistant-message.is-assistant').last();
+    assert.match(await response.innerText(),match);
+    return response.locator('.assistant-references a');
+  };
+  assert.equal(await (await ask('价格涨了多少？',/未查询/)).count(),0);
+  const traffic=await ask('访客下降多少？',/日均访客.*下降 69.7%/);
+  assert.match(await traffic.first().innerText(),/traffic_decline/);
+  const stock=await ask('缺货几天？',/零库存 10 天.*2025-06-01/);
+  assert.match(await stock.first().innerText(),/stockout/);
+  await stock.first().click();
+  await page.waitForFunction(()=>!!document.querySelector(':target'));
+  assert.match(page.url(),/stockout/);
+});

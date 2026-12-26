@@ -11,6 +11,7 @@ import { businessOutcome, importReadiness } from './runtime/business-state.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
 import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
 import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
+import { dailyProjection, operatorFigures } from './runtime/measurements.ts';
 import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
 
 import { createRunStore, declarationOf, type RunStoreOptions } from './runtime/run-store.ts';
@@ -71,41 +72,7 @@ function requireSameOriginForPost(request: IncomingMessage, expectedHost: string
 }
 
 export function buildDashboard(report: DiagnosisReport) {
-  const byDay = new Map<string, Map<Metric, DiagnosisReport['observations']>>();
-  for (const observation of report.observations) {
-    const metrics = byDay.get(observation.observedDate) ?? new Map();
-    const records = metrics.get(observation.metric) ?? [];
-    records.push(observation);
-    metrics.set(observation.metric, records);
-    byDay.set(observation.observedDate, metrics);
-  }
-  const conflictedPairs = new Set<string>();
-  const series = [...byDay.entries()].map(([date, metrics]) => {
-    const row: Record<string, unknown> = { date };
-    const metricStates: Record<string, string> = {};
-    const conflictedMetrics: Metric[] = [];
-    for (const [metric, records] of metrics) {
-      const current = records.filter(item => !predatesObservedDay(item));
-      const values = new Set(current.filter(item => item.status === 'ok').map(item => item.value));
-      if (dailyDisagreement(values)) {
-        row[metric] = null;
-        metricStates[metric] = 'conflict';
-        conflictedMetrics.push(metric);
-        conflictedPairs.add(`${date}\0${metric}`);
-      } else if (values.size === 1) {
-        row[metric] = values.values().next().value;
-        metricStates[metric] = current.length < records.length ? 'partial_stale' :
-          records.some(item => item.status !== 'ok') ? 'partial' : 'ok';
-      } else {
-        row[metric] = null;
-        metricStates[metric] = current.length < records.length ? 'stale' :
-          records.some(item => item.status === 'error') ? 'error' : 'missing';
-      }
-    }
-    row.metricStates = metricStates;
-    if (conflictedMetrics.length) row.conflictedMetrics = conflictedMetrics;
-    return row;
-  }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const {series,conflictedPairs}=dailyProjection(report.observations);
   const sourceMetrics = new Map<string, {
     source: string; metric: Metric; records: number; missing: number; error: number; stale: number; conflicts: number; latestUpdate: string | null;
   }>();
@@ -130,6 +97,7 @@ export function buildDashboard(report: DiagnosisReport) {
     synthetic: report.synthetic,
     run: {
       outcome: businessOutcome(report),
+      figures: operatorFigures(report, series),
       caseId: report.diagnosisCase.caseId,
       storeId: report.diagnosisCase.storeId,
       skuId: report.diagnosisCase.skuId,
@@ -458,7 +426,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const sourceDeclaration = declarationOf(dataset);
       return sendJson(response, 200, {
         dashboard: { ...buildDashboard(report), sourceDeclaration },
-        report: { ...report, outcome:businessOutcome(report), sourceDeclaration },
+        report: { ...report, outcome:businessOutcome(report), figures:operatorFigures(report), sourceDeclaration },
         sourceDeclaration,
       });
     }

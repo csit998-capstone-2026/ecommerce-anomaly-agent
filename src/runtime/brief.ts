@@ -1,8 +1,9 @@
+import { describeFigure, type OperatorFigures } from './measurements.ts';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
 import type { BusinessOutcome } from './business-state.ts';
 import type { DateWindow, Evidence } from '../domain/contracts.ts';
 
-type Result=DiagnosisReport&{runId:string;inputVersion:string;outcome:BusinessOutcome};
+type Result=DiagnosisReport&{runId:string;inputVersion:string;outcome:BusinessOutcome;figures?:OperatorFigures};
 
 export const briefPolicy="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'";
 const encode=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -87,6 +88,9 @@ export function renderBrief(report:Result):string{
     const sign=f.polarity==='supports'?'观察':'反证或限制';
     return '<li><b>'+encode(names[f.cause]+' · '+period+' · '+sign)+'</b>'+encode(f.explanation)+'</li>';
   }).join('');
+  const figures=report.figures;
+  const readings=figures?(['visitors','stock'] as const).filter(k=>figures[k].state==='available')
+    .map(k=>'<p class="muted">'+encode(describeFigure(figures,k))+'</p>').join(''):'';
   const boundary=report.outcome==='normal'?'未触发本次下降阈值。若大促或星期分布不同，请调整对照期后另行比较。':
     report.outcome==='incomparable'?'本次无法计算可靠的降幅。缺失记录没有按零成交计算。':
     '经营记录只能支持排查方向。请复核原始导出、日期和活动口径，再做经营调整。';
@@ -100,7 +104,7 @@ export function renderBrief(report:Result):string{
     '<div class="line"><h2>日均成交件数</h2><b class="value">'+delta+'</b></div>'+
     '<section class="pair">'+one('对照期',c.baselineWindow,s.baselineDays,s.baselineDailyAverage)+
       one('观察期',c.anomalyWindow,s.anomalyDays,s.anomalyDailyAverage)+'</section>'+
-    (rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
+    readings+(rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
     '<section><h2>建议先做</h2><p>'+encode(report.recommendation)+'</p></section>'+
     '<p class="muted">'+boundary+'</p><footer><span>任务 '+encode(report.runId)+'</span><span>输入版本 '+
     encode(report.inputVersion.slice(0,12))+'</span></footer></main></body></html>';

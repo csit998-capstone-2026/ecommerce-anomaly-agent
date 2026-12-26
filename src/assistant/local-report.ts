@@ -1,3 +1,4 @@
+import { describeFigure, type OperatorFigures } from '../runtime/measurements.ts';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
 import type { Cause, Evidence, Metric, RankedHypothesis } from '../domain/contracts.ts';
 import { predatesObservedDay } from '../algorithms/daily-observations.ts';
@@ -198,9 +199,28 @@ function describeSales(report: DiagnosisReport): string {
   return `对照期日均 ${quantity(baselineDailyAverage)} 件，异常期日均 ${quantity(anomalyDailyAverage)} 件，${change}。${threshold}`;
 }
 
+function readNumber(report:DiagnosisReport, figures:OperatorFigures, message:string):LocalReportAnswer|undefined{
+  const q=message.normalize('NFKC');
+  const key=/库存|缺货|断货/.test(q)&&/几天|多少天|哪天|哪几天|哪一天|什么时候/.test(q)?'stock':
+    !/多少|跌幅|变化|增幅|降幅|涨幅|均值/.test(q)?null:
+    /转化|每百访客/.test(q)?'conversion':/访客|流量/.test(q)?'visitors':/价格|售价|涨价|降价/.test(q)?'price':null;
+  if(!key)return;
+  const {state,citations}=figures[key];
+  const selected=new Set(report.context.items.map(item=>item.id));
+  const available=references(report.ranking.flatMap(h=>linkedEvidence(report,h))
+    .filter(e=>selected.has(e.evidenceId)&&citations.includes(e.evidenceId)));
+  const withheld=state==='available'&&(!citations.length||available.length!==citations.length);
+  return {mode:'local-report',answer:withheld?'问答预算内的证据未覆盖全部有效日期，请在完整报告中核对该指标。':
+    describeFigure(figures,key),referenceIds:withheld?[]:available,suggestions:[...SUGGESTIONS.sales]};
+}
+
 /** Answer a bounded set of report questions without model, network, env, or raw-data access. */
-export function answerFromReport(report: DiagnosisReport, message: string): LocalReportAnswer {
+export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures}, message: string): LocalReportAnswer {
   const topic = topicOf(message);
+  if(topic==='overview'&&report.figures){
+    const answer=readNumber(report,report.figures,message);
+    if(answer)return answer;
+  }
   if (topic === 'sales') {
     return { mode: 'local-report', answer: describeSales(report), referenceIds: [], suggestions: [...SUGGESTIONS.sales] };
   }

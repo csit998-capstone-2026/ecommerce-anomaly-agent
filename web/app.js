@@ -364,14 +364,21 @@ function renderKpis(data) {
     joint:{title:'原因核验',value:'同期变化',note:'需按渠道复核访客与转化',tone:'amber'},
     incomparable:{title:'诊断状态',value:'暂不可比',note:'先核对对照期和销量记录',tone:'amber'}
   }[run.outcome];
+  const {visitors,stock}=run.figures||{};
   const cards = [
     { title: '日均销量变化', value: salesDelta, note: salesNote, tone: '' },
     focus ?? (run.verification?.status === 'supported' && topCause
       ? { title: '首位候选原因', value: causeName(topCause.cause), note: '建议优先排查，仍需业务复核', tone: 'teal' }
       : { title: '原因核验', value: '暂不归因',
           note: topCause ? '候选“' + causeName(topCause.cause) + '”未通过核验' : '本轮未确认具体原因', tone: 'amber' }),
-    { title: '记录的证据', value: `${Array.isArray(data?.evidence) ? data.evidence.length : 0} 条`, note: '含支持与反对证据', tone: 'violet' },
-    { title: '可用数据来源', value: sources.length ? `${available} / ${sources.length}` : '—', note: '错误与缺失单独记录', tone: 'amber' },
+    visitors?.state==='available' ? {
+      title:'日均访客变化',value:(visitors.changeRatio>0?'+':'')+number(visitors.changeRatio*100,1)+'%',
+      note:number(visitors.before.value,1)+' → '+number(visitors.after.value,1)+' 人/日',tone:'violet'
+    } : { title: '记录的证据', value: `${Array.isArray(data?.evidence) ? data.evidence.length : 0} 条`, note: '含支持与反对证据', tone: 'violet' },
+    stock?.state==='available' ? {
+      title:'零库存天数',value:stock.zeroDays+' 天',
+      note:'观察期有效 '+stock.days+' / '+stock.total+' 天'+(stock.first?' · 首次 '+stock.first.slice(5):''),tone:stock.zeroDays?'amber':'teal'
+    } : { title: '可用数据来源', value: sources.length ? `${available} / ${sources.length}` : '—', note: '错误与缺失单独记录', tone: 'amber' },
   ];
   $('#kpi-grid').innerHTML = cards.map((card) => `<div class="kpi-card ${card.tone}"><div class="kpi-title">${escapeHtml(card.title)}</div><div class="kpi-value">${escapeHtml(card.value)}</div><div class="kpi-note">${escapeHtml(card.note)}</div></div>`).join('');
 }

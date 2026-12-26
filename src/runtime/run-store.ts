@@ -1,3 +1,4 @@
+import { operatorFigures, type OperatorFigures } from './measurements.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { summarizeSales } from '../algorithms/verification.ts';
 import { randomUUID } from 'node:crypto';
@@ -42,7 +43,7 @@ interface RunRecord {
   dataset?:BusinessDataset;
   sourceDeclaration:ReturnType<typeof declarationOf>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome };
+  report?:DiagnosisReport & { sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -178,7 +179,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       });
       if(r.finished!==undefined)return;
       if(!sameSnapshot(dataset,result))return finish(r,'failed','inconsistent');
-      const report={...structuredClone(result),outcome:businessOutcome(result),
+      const report={...structuredClone(result),outcome:businessOutcome(result),figures:operatorFigures(result),
         sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion};
       const board={...dashboard(report),sourceDeclaration:r.sourceDeclaration};
       if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
