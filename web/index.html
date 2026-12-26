@@ -74,8 +74,15 @@
               </div>
             </header>
             <div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="问答消息"></div>
-            <div id="assistant-readings" class="assistant-readings" aria-label="可用的经营读数" hidden></div>
-            <div id="assistant-suggestions" class="assistant-suggestions" aria-label="快捷问题"></div>
+            <div class="assistant-prompts">
+              <div id="assistant-readings" class="assistant-readings" aria-label="可用的经营读数" hidden></div>
+              <div id="assistant-suggestions" class="assistant-suggestions" aria-label="快捷问题"></div>
+            </div>
+            <div id="assistant-topic" hidden>
+              <span role="status"></span>
+              <button type="button" id="assistant-counter">查看反证</button>
+              <button type="button" id="assistant-end-topic">结束话题</button>
+            </div>
             <form id="assistant-form" class="assistant-composer">
               <label for="assistant-input" class="sr-only">输入经营诊断问题</label>
               <div class="assistant-box">

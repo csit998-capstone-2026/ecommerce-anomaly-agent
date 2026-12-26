@@ -9,13 +9,14 @@ import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
 import { screenReview } from './runtime/screen-review.ts';
-import {completionQuestion,completionView} from './runtime/completion-view.ts';
-import {reviewWeekdays,weekdayQuestion} from './runtime/weekday-review.ts';
+import {readTopic,replyForReport,type ReportTopic} from './runtime/continuation.ts';
+import {completionView} from './runtime/completion-view.ts';
+import {reviewWeekdays} from './runtime/weekday-review.ts';
 import { businessOutcome } from './runtime/business-state.ts';
 import { acceptBusinessInput,buildDatasetValidationSummary,IntakeError } from './runtime/intake.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
 import type { Metric } from './domain/contracts.ts';
-import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
+import { describeDataGaps } from './assistant/local-report.ts';
 import { dailyProjection, operatorFigures } from './runtime/measurements.ts';
 import { predatesObservedDay } from './algorithms/daily-observations.ts';
 
@@ -210,7 +211,7 @@ async function readBusinessDataset(request: IncomingMessage): Promise<BusinessDa
   return acceptBusinessInput(raw);
 }
 
-async function readAssistantMessage(request: IncomingMessage): Promise<{ runId?: string; message: string }> {
+async function readAssistantMessage(request: IncomingMessage): Promise<{ runId?: string; message: string; topic?:ReportTopic }> {
   const raw = await readJsonBody(request);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new HttpRequestError(400, 'Expected an object with message and optional runId');
@@ -224,8 +225,8 @@ async function readAssistantMessage(request: IncomingMessage): Promise<{ runId?:
       (typeof input.runId !== 'string' || !/^run-[0-9a-f-]{36}$/.test(input.runId))) {
     throw new HttpRequestError(400, 'Invalid runId');
   }
-  return { message: input.message.trim(),
-    ...(input.runId === undefined ? {} : { runId: input.runId as string }) };
+  const runId=input.runId as string|undefined;
+  return { message:input.message.trim(),runId,topic:readTopic(runId,input.topic) };
 }
 
 function assistantGuide(message: string) {
@@ -322,7 +323,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Assistant endpoint does not accept query parameters');
-      const { runId, message } = await runStore.receive(()=>readAssistantMessage(request));
+      const { runId, message, topic } = await runStore.receive(()=>readAssistantMessage(request));
       if (!runId) {
         return sendJson(response, 200, assistantGuide(message));
       }
@@ -331,8 +332,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (run.status !== 'completed' || !run.report) {
         return sendJson(response, 409, { error: 'Diagnosis report is not available yet' });
       }
-      const answer=completionQuestion(run.report.completion,message)??weekdayQuestion(run.report.weekdays,message)??
-        answerFromReport(run.report,message);
+      const answer=replyForReport(run.report,message,topic);
       return sendJson(response, 200, {...answer,runId,inputVersion:run.inputVersion});
     }
     const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap|weekday)$/.exec(url.pathname);

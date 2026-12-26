@@ -252,6 +252,24 @@ body { color:var(--ink); background:#f7f9fc; }
 .assistant-context-bar summary {cursor:pointer;font-weight:600;line-height:1.5;color:#253e67}
 #assistant-context {display:block;font-size:13px;padding:9px 0 1px;overflow-wrap:anywhere}
 .assistant-messages {min-height:130px}
+.assistant-prompts {display:contents}
+@media(max-width:620px) {
+  .assistant-prompts {display:flex;gap:2px;max-width:100%;flex:none;overflow-x:auto;overscroll-behavior-x:contain}
+  .assistant-prompts .assistant-readings,.assistant-prompts .assistant-suggestions {overflow:visible;flex:none}
+  .assistant-prompts .assistant-suggestions:empty {display:none}
+  #assistant-topic:not([hidden]) {margin:0 0 8px}
+}
+#assistant-topic:not([hidden]) {display:flex;flex-wrap:wrap;flex:none;gap:0 4px;align-items:center;
+  padding:1px 6px 1px 10px;background:#e9f5f2;color:#0e554c;border-radius:10px;font-size:14px}
+#assistant-topic span {margin-right:auto;font-weight:600}
+#assistant-topic button {border:0;border-radius:7px;background:none;min-height:40px;font-size:14px;padding:6px 8px;color:#134f48}
+#assistant-topic button:hover {background:#d2ebe4}
+#assistant-topic #assistant-end-topic {color:#406054}
+@media (max-width:420px){
+  #assistant-topic:not([hidden]),#assistant-topic button {font-size:13px}
+  #assistant-topic button {padding:6px 5px}
+  #assistant-topic:not([hidden]) {gap:2px}
+}
 .assistant-readings,.assistant-suggestions {gap:8px;display:flex;overflow-x:auto;flex-wrap:nowrap;flex:none;align-items:center;padding:6px 3px 8px}
 .assistant-readings button {flex:none;font-size:14px;min-height:38px;padding:7px 13px;color:#173986;border-radius:9px;background:#ebf2ff;border:1px solid transparent}
 #assistant-compare {background:#e7f5f2;color:#145d52;border-color:#c3e5db}

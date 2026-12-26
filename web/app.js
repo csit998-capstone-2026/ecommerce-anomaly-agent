@@ -63,7 +63,7 @@ const currentView = {
   dashboard: null, evaluations: null, evaluationFallback: false, importedFile: null,
   dataset: null, datasetBody: null, datasetName: null, datasetKind: null, datasetVersion: 0,
   validation: null, activeRunId: null, activeRunFromHistory: false, sharedDecision:null, joined:null,
-  completedRunId: null, assistantBusy: false, pollTimer: null, apiAvailable: false,
+  completedRunId: null, assistantTopic:null, assistantMetrics:new Map(), assistantBusy: false, pollTimer: null, apiAvailable: false,
   activeVersion: null, historyEpoch: 0, pollEpoch: 0, chatEpoch: 0, preflightEpoch: 0,
   history: null, submitting:false, activeStatus:null, demoRunId: null, validatedBody:null, sourceRevision: 0, runSelection: 0,
 };
@@ -306,9 +306,30 @@ function renderAssistantEntry(){
     '支持按日 CSV 或 JSON，每次诊断一家店的一个商品。');
 }
 
-function setChatContext(runId, dashboard = null, revision = null) {
+const topicLabels={stockout:'缺货',traffic_decline:'访客流量',conversion_decline:'支付转化',price:'价格',promotion_active:'促销'};
+function setTopic(topic){
+  currentView.assistantTopic=topic??null;
+  $('#assistant-topic').hidden=!topic;
+  $('#assistant-topic span').textContent=topic?'当前话题 · '+topicLabels[topic.subject]:'';
+}
+function matchesTopic(reply,prior){
+  const topic=reply.topic;
+  if(topic===undefined)return reply.continued===undefined;
+  if(!topic||Object.keys(topic).length!==3||topic.runId!==currentView.completedRunId||
+    topic.inputVersion!==currentView.activeVersion||typeof topic.subject!=='string'||!Object.hasOwn(topicLabels,topic.subject))return false;
+  if(reply.continued!==undefined&&(reply.continued!==true||prior?.subject!==topic.subject))return false;
+  const offer=['price','promotion_active'].includes(topic.subject);
+  const cause=offer?'price_or_promotion_change':topic.subject;
+  return reply.referenceIds.every(id=>{
+    const item=currentView.dashboard?.evidence?.find(row=>row.evidenceId===id);
+    return item?.cause===cause&&(!offer||item.observationIds?.some(key=>currentView.assistantMetrics.get(key)===topic.subject));
+  });
+}
+function setChatContext(runId, dashboard = null, revision = null, observations = []) {
   if (currentView.completedRunId === runId) {renderAssistantEntry();return;}
   currentView.chatEpoch++;
+  setTopic(null);
+  currentView.assistantMetrics=new Map(observations.map(row=>[row.observationId,row.metric]));
   setAssistantBusy(false);
   currentView.completedRunId = runId;
   $('#assistant-messages').replaceChildren();
@@ -405,10 +426,10 @@ function setAssistantBusy(busy) {
   $('#assistant-send').disabled = busy;
   $('#assistant-input').disabled = busy;
   $('#assistant-send').textContent = busy ? '正在查询…' : '发送';
-  document.querySelectorAll('#assistant-suggestions button,#assistant-readings button').forEach((button) => { button.disabled = busy; });
+  document.querySelectorAll('#assistant-suggestions button,#assistant-readings button,#assistant-topic button').forEach((button) => { button.disabled = busy; });
 }
 
-async function sendAssistantMessage(rawMessage) {
+async function sendAssistantMessage(rawMessage,{shortcut=false}={}) {
   const message = String(rawMessage || '').trim();
   if (currentView.assistantBusy) return;
   if (!message || message.length > 2000) {
@@ -418,6 +439,8 @@ async function sendAssistantMessage(rawMessage) {
   }
   const runId = currentView.completedRunId;
   const chatEpoch=currentView.chatEpoch;
+  const topic=currentView.assistantTopic;
+  const draft=shortcut?$('#assistant-input').value:'';
   appendAssistantMessage('user', message);
   $('#assistant-input').value = '';
   $('#assistant-feedback').className = '';
@@ -426,7 +449,7 @@ async function sendAssistantMessage(rawMessage) {
   try {
     const reply = await fetchJson('/api/assistant/messages', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...(runId ? { runId } : {}), message }),
+      body: JSON.stringify({ ...(runId ? { runId } : {}), message, ...(topic?{topic}:{}) }),
     }, 15_000);
     if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     if (reply?.mode !== 'local-report' || typeof reply.answer !== 'string') {
@@ -436,10 +459,12 @@ async function sendAssistantMessage(rawMessage) {
       const available=new Set(currentView.dashboard?.context?.items?.map(e=>e.id));
       const ids=reply.referenceIds;
       if(reply.runId!==runId||reply.inputVersion!==currentView.activeVersion||
-        !Array.isArray(ids)||ids.length>8||ids.some(id=>!available.has(id))||new Set(ids).size!==ids.length){
+        !Array.isArray(ids)||ids.length>8||ids.some(id=>!available.has(id))||new Set(ids).size!==ids.length||!matchesTopic(reply,topic)){
+        setTopic(null);
         throw Error('回答与当前报告的任务、版本或证据不一致。请重新打开该报告。');
       }
     }
+    setTopic(runId?reply.topic:null);
     appendAssistantMessage('assistant', reply.answer, reply.referenceIds);
     renderAssistantSuggestions(reply.suggestions);
     $('#assistant-feedback').textContent = runId
@@ -447,13 +472,15 @@ async function sendAssistantMessage(rawMessage) {
       : '导入报表或选择合成示例后可追问。';
   } catch (error) {
     if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
-    $('#assistant-input').value = message;
+    if([404,409,410].includes(error?.status))setTopic(null);
+    $('#assistant-input').value = draft||message;
     $('#assistant-feedback').className = 'error';
-    $('#assistant-feedback').textContent = `问答失败：${error?.name === 'AbortError' ? '请求超时' : error?.message || '服务不可用'}。问题已保留，可重试。`+requestReference(error);
+    $('#assistant-feedback').textContent = `问答失败：${error?.name === 'AbortError' ? '请求超时' : error?.message || '服务不可用'}。${draft?'已保留输入框中的草稿。':'问题已保留，可重试。'}`+requestReference(error);
   } finally {
     if(chatEpoch===currentView.chatEpoch) {
       setAssistantBusy(false);
-      if (!$('#view-assistant').hidden) $('#assistant-input').focus();
+      if(draft)$('#assistant-input').value=draft;
+      if (!shortcut&&!$('#view-assistant').hidden) $('#assistant-input').focus();
     }
   }
 }
@@ -1583,7 +1610,7 @@ function renderRunState(run) {
     const recovered=run.integrity?.recovered;
     $('#batch-note').hidden=!recovered;
     $('#batch-note').textContent=recovered?'发现 '+recovered+' 项指标的返回内容不一致，已从原始快照重新读取并核对一致。':'';
-    setChatContext(run.runId, run.dashboard,run.report?.revision);
+    setChatContext(run.runId, run.dashboard,run.report?.revision,run.report?.observations);
     renderDashboard(run.dashboard, false, run.report?.observations);
     $('#next-step').replaceChildren();
     const lead=document.createElement('strong');
@@ -2109,6 +2136,13 @@ $('.skip-link').addEventListener('click', event => {
 });
 window.addEventListener('hashchange', activateView);
 activateView();
+$('#assistant-counter').addEventListener('click',()=>{if(currentView.assistantTopic)void sendAssistantMessage('那它有什么反证？',{shortcut:true});});
+$('#assistant-end-topic').addEventListener('click',()=>{
+  if(currentView.assistantBusy)return;
+  setTopic(null);
+  $('#assistant-feedback').textContent='已结束话题，仍可追问这份报告。';
+  $('#assistant-input').focus();
+});
 $('#assistant-form').addEventListener('submit', (event) => {
   event.preventDefault();
   void sendAssistantMessage($('#assistant-input').value);
@@ -2127,7 +2161,7 @@ $('#assistant-resume').addEventListener('click',()=>{
 $('#assistant-demo').addEventListener('click',runAssistantExample);
 for(const host of ['#assistant-readings','#assistant-suggestions'])$(host).addEventListener('click', (event) => {
   const button = event.target.closest('[data-question]');
-  if (button && !button.disabled) void sendAssistantMessage(button.dataset.question);
+  if (button && !button.disabled) void sendAssistantMessage(button.dataset.question,{shortcut:true});
 });
 $('#dataset-file').addEventListener('change', handleDatasetFileChange);
 $('#csv-import-form').addEventListener('input', onCsvEdit);
