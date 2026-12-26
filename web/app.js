@@ -2021,6 +2021,14 @@ $('#repair-review').addEventListener('toggle',async()=>{
     await module.mountRepair(host,fetchJson);
   }catch{host.textContent='调用实验暂不可用，请稍后再展开。'}
 });
+$('#focus-review').addEventListener('toggle',async()=>{
+  if(!$('#focus-review').open)return;
+  const host=$('#focus-lab');
+  try{
+    const module=await import('./focused-review.js');
+    await module.mountFocus(host,fetchJson);
+  }catch{host.textContent='问答实验暂不可用，请稍后再展开。'}
+});
 $('#public-replay').addEventListener('toggle',async()=>{
   if(!$('#public-replay').open)return;
   const host=$('#public-lab');
