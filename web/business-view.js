@@ -27,11 +27,13 @@ function addWeekdays(panel,warning,w,show){
   const title=show('h3',w.headline,detail);
   title.id='weekday-title';
   detail.setAttribute('aria-labelledby',title.id);
-  show('p',w.explanation,detail);
+  const explanation=w.explanation.replace(/降幅(未?达到) /,'降幅$1筛查门槛 ');
+  show('p',explanation,detail);
   if(w.level!=='stable'&&warning){
     const note=show('div','',warning);
     show('strong',w.headline,note);
-    show('span',w.action,note);
+    const core=explanation.replace('部分星期仅有一天记录。','');
+    show('span',(w.level==='limited'?'':core)+w.action,note);
     const check=show('button','核对可比日期',warning);
     check.type='button';check.className='secondary-button';
     check.setAttribute('aria-controls',detail.id);
@@ -45,7 +47,7 @@ function addWeekdays(panel,warning,w,show){
   const grid=show('div','',detail);
   grid.className='weekday-grid';
   const table=show('table','',grid);
-  show('caption','每天的有效记录天数与日均销量',table).className='sr-only';
+  show('caption','每个星期几的有效记录天数与日均销量',table).className='sr-only';
   const head=show('tr','',show('thead','',table));
   for(const text of ['星期','对照期','观察期'])show('th',text,head).scope='col';
   const rows=show('tbody','',table);
@@ -95,7 +97,9 @@ export function renderSensitivity(panel,review,weekday,warning){
     return element;
   };
   const note=review.level==='sensitive'?' · '+review.flipCount+' 次改变判断':'';
-  show('summary',review.headline+note);
+  const single=review.level==='stable'?'单日排除后判断一致':review.level==='limited'?review.headline:'单日排除'+note;
+  const label=weekday?.changed?single+' · 按星期对比时判断有变化':review.headline+note;
+  show('summary',label);
   show('p',review.detail);
   if(review.examples.length){
     show('p','以下日期对判断影响较大，建议从这些日期开始核对');

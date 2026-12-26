@@ -481,12 +481,18 @@ function renderResultProvenance(data) {
     ` provenance=${escapeHtml(declaration.provenance ?? '未声明')}。该声明由上传者提供，系统未验证数据来源；诊断建议需人工复核。`;
 }
 
+function reportRange(window){
+  if(!window?.start||!window?.end)return '—';
+  return window.start.replaceAll('-','/')+' 至 '+(window.start.slice(0,4)===window.end.slice(0,4)?
+    compactDate(window.end):window.end.replaceAll('-','/'));
+}
+
 function renderDashboard(data, fallback, observations) {
   const run = data?.run || {};
   $('#scope-store').textContent = textOrDash(run.storeId || data?.storeId);
   $('#scope-sku').textContent = textOrDash(run.skuId || data?.skuId);
-  $('#scope-baseline').textContent = windowLabel(run.baselineWindow || data?.baselineWindow);
-  $('#scope-anomaly').textContent = windowLabel(run.anomalyWindow || data?.anomalyWindow);
+  $('#scope-baseline').textContent = reportRange(run.baselineWindow || data?.baselineWindow);
+  $('#scope-anomaly').textContent = reportRange(run.anomalyWindow || data?.anomalyWindow);
   $('#diagnosis-source').className = 'data-badge demo';
   $('#diagnosis-source').textContent = provenanceLabel(data, fallback, false);
   $('#result-overview').dataset.outcome=run.outcome||'uncertain';
@@ -1301,7 +1307,28 @@ function clearApproval(){
   showSubmissionScope();
 }
 
+// Follow an uploaded diagnosis only while the user is still waiting for it.
+// Neither a different selection nor a long-running request can steal focus.
+let waitingForUpload=null;
+function stopFollowing(){
+  waitingForUpload?.abort();
+  waitingForUpload=null;
+}
+function followUpload(){
+  stopFollowing();
+  if(!canShareFile()||$('#view-workbench').hidden||document.hidden)return;
+  const listener=new AbortController();
+  waitingForUpload=listener;
+  for(const name of ['keydown','pointerdown','wheel','touchmove','input','focusin','hashchange','visibilitychange']){
+    window.addEventListener(name,stopFollowing,{signal:listener.signal,capture:true,passive:true,once:true});
+  }
+}
 function resetResult() {
+  stopFollowing();
+  $('#run-identity').hidden=true;
+  $('#run-identity').open=false;
+  $('#run-identity-id').textContent='';
+  $('#run-identity-version').textContent='';
   renderReview(null);
   currentView.revisionJump=null;
   currentView.runSelection++;
@@ -1464,7 +1491,8 @@ function renderRunState(run) {
   currentView.activeStatus=status;
   showStep(status==='completed'?4:3);
   const busy=status==='queued'||status==='running';
-  if(!busy)currentView.sharedDecision=null;
+  const follow=!!waitingForUpload&&status==='completed'&&!document.hidden&&!$('#view-workbench').hidden;
+  if(!busy){stopFollowing();currentView.sharedDecision=null;}
   $('#shared-cancel').hidden=currentView.sharedDecision!==run.runId;
   $('#run-cancel').hidden=!busy||!$('#shared-cancel').hidden;
   const reuseNote=$('#reuse-note');
@@ -1476,7 +1504,10 @@ function renderRunState(run) {
   $('#run-timing').hidden=!run.progress;
   $('#run-timing').textContent=renderTiming(run);
   $('#run-button').disabled = busy || !currentView.validation;
-  $('#run-status').innerHTML = `<strong>${escapeHtml(label)}</strong><span>任务 ${escapeHtml(run.runId || '—')} · 门店 ${escapeHtml(run.storeId)} · SKU ${escapeHtml(run.skuId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')}</span>`;
+  $('#run-status').innerHTML = `<strong>${escapeHtml(label)}</strong><span>门店 ${escapeHtml(run.storeId)} · SKU ${escapeHtml(run.skuId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')}</span>`;
+  $('#run-identity').hidden=false;
+  $('#run-identity-id').textContent=run.runId;
+  $('#run-identity-version').textContent=run.inputVersion;
   $('#run-progress').innerHTML = `<li class="done">数据已提交</li><li class="${status === 'queued' || status === 'running' ? 'current' : status === 'failed' ? 'failed' : 'done'}">${status === 'queued' ? '等待执行' : status === 'running' ? '读取数据并分析' : status === 'failed' ? '任务中断' : status==='cancelled'?'已取消':'分析完成'}</li><li class="${status === 'completed' ? 'done' : ''}">${status === 'completed' ? '结果可复核' : '等待结论'}</li>`;
   $('#run-refresh').hidden = false;
   $('#run-error').hidden = status !== 'failed';
@@ -1528,7 +1559,7 @@ function renderRunState(run) {
     $('#result-download').href=$('#report-link').href;
     $('#result-brief').href='/api/runs/'+encodeURIComponent(run.runId)+'/brief';
     if (location.hash.startsWith('#evidence/' + run.runId + '/')) activateView();
-    else if(currentView.revisionJump===run.runId){
+    else if(follow||currentView.revisionJump===run.runId){
       currentView.revisionJump=null;
       if(!$('#view-workbench').hidden){
         $('#result-overview').focus({preventScroll:true});
@@ -1590,6 +1621,7 @@ async function pollRun(runId) {
     return true;
   } catch (error) {
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
+    stopFollowing();
     if (error?.status === 404) {
       resetResult();
       $('#run-status').textContent = '任务 ' + runId + ' 已失效。';
@@ -1635,6 +1667,7 @@ async function submitRun(isDemo = false) {
   $('#run-button').textContent = '正在提交…';
   $('#run-error').hidden = true;
   $('#run-status').textContent = '正在向本地服务提交诊断任务……';
+  if(!isDemo)followUpload();
   try {
     const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version,...share});
     if (!/^run-[0-9a-f-]{36}$/.test(accepted?.runId)||accepted.inputVersion!==version ||
@@ -1666,6 +1699,7 @@ async function submitRun(isDemo = false) {
     if([400,403,409,410,412,413,415,422,428].includes(code))closeRequest(version,key);
     const refusal=capacityRefusal(error,version,key);
     if(selection!==currentView.runSelection)return;
+    stopFollowing();
     if(code===412){
       clearApproval();
       $('#validation-summary').textContent='预检结果与提交的内容不一致，请重新预检。';

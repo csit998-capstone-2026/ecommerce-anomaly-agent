@@ -248,6 +248,10 @@
               <p id="reuse-note" role="status" hidden></p>
               <div id="run-status" class="run-status" role="status" aria-live="polite">尚未提交诊断任务。</div>
               <p id="run-timing" hidden></p>
+              <details id="run-identity" hidden><summary>任务编号与输入版本</summary>
+                <p>任务编号 <code id="run-identity-id"></code></p>
+                <p>输入版本 <code id="run-identity-version"></code></p>
+              </details>
               <div id="shared-cancel" role="group" aria-labelledby="shared-caution" hidden>
                 <p id="shared-caution">其他提交也在使用这份诊断。取消会影响所有等待结果的窗口。</p>
                 <button type="button" id="shared-keep" class="secondary-button">继续等待</button>
@@ -274,6 +278,13 @@
             <div class="section-heading"><div><span class="section-index">02 / RESULT</span><h2>本次诊断概览</h2></div>
               <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a id="result-download" download>完整 JSON</a><a id="result-brief" download>下载简报</a></div>
             </div>
+            <div class="scope-bar">
+              <div><span>门店</span><strong id="scope-store">—</strong></div>
+              <div><span>商品 SKU</span><strong id="scope-sku">—</strong></div>
+              <div><span>对照期</span><strong id="scope-baseline">—</strong></div>
+              <div><span>观察期</span><strong id="scope-anomaly">—</strong></div>
+            </div>
+            <div id="kpi-grid" class="kpi-grid" aria-label="诊断概览指标"></div>
             <div id="demo-verdict" aria-live="polite"></div>
             <div id="weekday-warning" role="status" hidden></div>
             <div id="next-step" class="next-step"></div>
@@ -283,13 +294,6 @@
             <p id="batch-note" hidden></p>
             <p id="coverage-note"></p>
             <details id="sensitivity" hidden></details>
-            <div class="scope-bar">
-              <div><span>门店</span><strong id="scope-store">—</strong></div>
-              <div><span>商品 SKU</span><strong id="scope-sku">—</strong></div>
-              <div><span>对照周期</span><strong id="scope-baseline">—</strong></div>
-              <div><span>异常周期</span><strong id="scope-anomaly">—</strong></div>
-            </div>
-            <div id="kpi-grid" class="kpi-grid" aria-label="诊断概览指标"></div>
             <article class="panel path-panel" aria-label="本次诊断的五个模块">
               <div id="module-path" role="group" aria-label="选择要复核的模块"></div>
               <div id="path-detail" aria-live="polite"></div>

@@ -69,7 +69,37 @@ body { color:var(--ink); background:#f7f9fc; }
 #next-step { display:flex; gap:12px;align-items:baseline; margin:8px 0 15px;line-height:1.65; font-size:14px; color:#384e68; overflow-wrap:anywhere; }
 #next-step strong { flex-shrink:0; color:var(--ink); }
 #next-step:empty { display:none; }
-#result-overview .section-heading { align-items:center; }
+#result-overview .section-heading {align-items:center;gap:4px 16px;margin-bottom:14px}
+#result-overview .scope-bar {margin:0 0 14px}
+#result-overview .scope-bar div {padding:10px 14px}
+#result-overview .scope-bar strong {font-size:15px;overflow-wrap:anywhere;line-height:1.55}
+#result-overview #kpi-grid {margin:0 0 16px}
+#result-overview .kpi-card {min-height:122px;padding:15px 18px;min-width:0;overflow-wrap:anywhere}
+#result-overview .kpi-value {line-height:1.4}
+#run-identity {margin:4px clamp(12px,2vw,20px) 10px;color:var(--secondary);font-size:13px}
+#run-identity summary {padding:10px 0;min-height:40px;cursor:pointer;color:#29519d}
+#run-identity p {margin:0 0 8px;line-height:1.6}
+#run-identity code {display:block;user-select:all;overflow-wrap:anywhere;font-size:13px;color:#314d79}
+@media(max-width:1150px){
+  #result-overview .scope-bar strong {font-size:14px}
+  #result-overview .scope-bar div {padding:9px 11px}
+}
+@media(max-width:670px){
+  #result-overview {padding-top:18px}
+  #view-workbench #result-overview .section-heading {gap:2px;margin-bottom:7px}
+  #view-workbench #result-overview .report-shortcuts {width:100%;gap:0;justify-content:space-between;flex-wrap:nowrap}
+  #view-workbench #result-overview .report-shortcuts a {padding:0;font-size:13px;white-space:nowrap}
+  #result-overview .scope-bar {grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px}
+  #result-overview .scope-bar div {padding:7px 8px}
+  #result-overview .scope-bar span {font-size:12px}
+  #result-overview .scope-bar strong {font-size:13px;font-variant-numeric:tabular-nums}
+  #result-overview #kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
+  #result-overview .kpi-card {min-height:0;padding:12px 10px}
+  #result-overview .kpi-title {font-size:13px}
+  #result-overview .kpi-value {font-size:clamp(18px,5.9vw,23px);margin:5px 0}
+  #result-overview .kpi-note {font-size:12px;line-height:1.6}
+  #result-overview #demo-verdict {padding:11px 13px;font-size:15px;margin-bottom:10px}
+}
 #result-overview .section-index { display:none; }
 #view-workbench .run-history { max-height:345px; overflow:auto; }
 #view-workbench .run-history-item small {overflow-wrap:anywhere;}
