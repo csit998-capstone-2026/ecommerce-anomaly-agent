@@ -11,7 +11,7 @@ const METRICS = Object.keys(METRIC_UNITS);
 const REQUIRED_HEADERS = ['date', ...METRICS];
 const COUNT_METRICS = new Set(['units_sold', 'paid_orders', 'visitors', 'stock_on_hand']);
 
-function parseCsv(csvText) {
+export function parseCsv(csvText) {
   if (typeof csvText !== 'string') throw new Error('CSV 内容必须是文本。');
   const text = csvText.startsWith('\uFEFF') ? csvText.slice(1) : csvText;
   const records = [];
@@ -119,7 +119,7 @@ function requiredText(value, label) {
   return value.trim();
 }
 
-function metricValue(raw, metric, line) {
+export function metricValue(raw, metric, line) {
   const text = raw.trim();
   if (text === '') return null;
   if (!/^\d+(?:\.\d+)?$/.test(text)) {
@@ -255,6 +255,10 @@ function parseDaily(text,partial,selection) {
   if(!scope||selection&&(scope.storeId!==selection.storeId||scope.skuId!==selection.skuId)){
     throw new Error('当前选择与 CSV 不匹配，请重新选择门店和 SKU。');
   }
+  return readDailyGroup(scope,column,missingMetrics);
+}
+
+function readDailyGroup(scope,column,missingMetrics){
   const seen=new Set();
   let emptyCells=0;
   const days=scope.records.map(({cells,line})=>{
@@ -272,6 +276,45 @@ function parseDaily(text,partial,selection) {
   });
   days.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   return {days,storeId:scope.storeId,skuId:scope.skuId,missingMetrics,emptyCells};
+}
+
+/** Local two-week screening. No missing-day estimates or per-product moving goalposts. */
+export function csvPriorities(text) {
+  const {groups,column,missingMetrics}=groupDaily(text,true);
+  const excluded={earlier:0,gaps:0,zero:0,invalid:0};
+  const candidates=[],tails=[],scopes=[];
+  let end=null;
+  for(const [index,scope] of [...groups.values()].entries()){
+    const {storeId,skuId,records}=scope;
+    scopes.push({storeId,skuId,rows:records.length});
+    if(groups.size===1)continue;
+    try{
+      const {days}=readDailyGroup(scope,column,missingMetrics);
+      const tail=days.slice(-14);
+      const latest=tail.at(-1).date;
+      if(!end||latest>end)end=latest;
+      tails.push({index,storeId,skuId,tail,latest});
+    }catch{excluded.invalid++}
+  }
+  const start=end&&new Date(Date.parse(end)-13*86400000).toISOString().slice(0,10);
+  for(const {index,storeId,skuId,tail,latest} of tails){
+    if(latest!==end){excluded.earlier++;continue;}
+    if(tail.length!==14||tail[0].date!==start||tail.some(d=>d.values.units_sold===null)){
+      excluded.gaps++;continue;
+    }
+    const sum=rows=>rows.reduce((n,row)=>n+row.values.units_sold,0);
+    const before=sum(tail.slice(0,7)),after=sum(tail.slice(7));
+    if(!Number.isSafeInteger(before+after)){excluded.invalid++;continue;}
+    if(!before){excluded.zero++;continue;}
+    const delta=before-after;
+    if(BigInt(delta)*10n>=BigInt(before))candidates.push({index,skuId,storeId,before,after,delta});
+  }
+  const compare=(a='',b='')=>a===b?0:a<b?-1:1;
+  // Equal lost units and a smaller positive baseline imply a greater decline ratio.
+  candidates.sort((a,b)=>b.delta-a.delta||a.before-b.before||compare(a.storeId,b.storeId)||compare(a.skuId,b.skuId));
+  const total=groups.size;
+  const comparable=groups.size===1?0:total-Object.values(excluded).reduce((n,k)=>n+k,0);
+  return {start,end,total,comparable,excluded,candidates,scopes};
 }
 
 export function previewDailyCsv(text,scope) {

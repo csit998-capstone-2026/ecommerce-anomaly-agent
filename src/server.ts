@@ -260,6 +260,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
     '/input-format.js':{file:'input-format.ts',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
+    '/review-sheet.js':{file:'review-sheet.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
     '/operator-review.js':{file:'operator-review.js',contentType:'text/javascript; charset=utf-8'},
@@ -271,6 +272,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/csv-picker.js': { file: 'csv-picker.js', contentType: 'text/javascript; charset=utf-8' },
     '/daily-csv.js': { file: 'daily-csv.js', contentType: 'text/javascript; charset=utf-8' },
     '/styles.css': { file: 'styles.css', contentType: 'text/css; charset=utf-8' },
+    '/data/multi-product.csv': {file:'data/multi-product.csv',contentType:'text/csv; charset=utf-8'},
     '/data/demo.json': { file: 'data/demo.json', contentType: 'application/json; charset=utf-8' },
   };
   const route = routes[requestPath];

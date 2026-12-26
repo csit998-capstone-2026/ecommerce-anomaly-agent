@@ -196,6 +196,7 @@
                     <p>每个商品每天一行，至少提供日期和成交件数。多商品报表请加商品 SKU（sku_id），跨店请加门店 ID（store_id）。空白表示缺失，0 表示实测为零。日期采用 YYYY-MM-DD，促销标记填 0 或 1。</p>
                     <p>日期、成交件数、支付订单数、访客数、可售库存、商品价格、促销标记</p>
                     <code>date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active</code>
+                    <p><a id="csv-catalog" href="/data/multi-product.csv" download="multi-product.csv">下载多商品合成示例</a> · 4 个商品，2026 年 2 月 1 日至 14 日。来源可填“合成日报”，性质选“合成数据”。示例更新时间为 2 月 16 日 08:00，导出时间为当天 09:00。</p>
                   </details>
                   <div id="csv-scope-box" class="csv-form-grid" hidden>
                     <label id="csv-scope-search" for="csv-scope-filter" hidden>查找门店或 SKU
@@ -205,6 +206,7 @@
                       <select id="csv-scope" aria-describedby="csv-scope-note" disabled></select>
                     </label>
                     <p id="csv-scope-note" role="status"></p>
+                    <details id="csv-priority" hidden></details>
                   </div>
                   <div id="csv-preview" role="status" aria-live="polite" hidden></div>
                   <button id="csv-last14" class="secondary-button" type="button" hidden>比较最近两周</button>

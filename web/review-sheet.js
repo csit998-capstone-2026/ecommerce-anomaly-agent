@@ -1,0 +1,65 @@
+import {parseCsv,metricValue} from './daily-csv.js';
+
+const labels={
+  units_sold:['销量','件'],paid_orders:['支付订单','单'],visitors:['访客','人'],
+  stock_on_hand:['可售库存','件'],price:['价格','元'],promotion_active:['促销状态','0 否 / 1 是'],
+};
+const header=['经营日','指标','单位','核对值','序号','报告编号','输入版本'];
+const line=(i,msg)=>Error('清单第 '+i+' 行'+msg+'。');
+function manifest(run){
+  const {runId,inputVersion,supplementPlan}=run;
+  const slots=supplementPlan?.slots;
+  if(!/^run-[0-9a-f-]{36}$/.test(runId)||!/^[a-f0-9]{64}$/.test(inputVersion)||
+    !Array.isArray(slots)||!slots.length||slots.length>60)throw Error('当前报告没有可导出的补查项。');
+  return slots.map(({observedDate:date,metric},i)=>{
+    if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Object.hasOwn(labels,metric))throw Error('请重新打开报告核对补查项。');
+    const tag='Q'+String(i+1).padStart(2,'0');
+    return {metric,key:date+'|'+metric,tag,columns:[date,...labels[metric],'',tag,runId,'v-'+inputVersion]};
+  });
+}
+export function reviewSheet(run){
+  // No user-controlled labels, paths, task titles, data sources or values in this export.
+  return '\uFEFF'+[header,...manifest(run).map(r=>r.columns)].map(row=>row.join(',')).join('\r\n')+'\r\n';
+}
+function normalizeDate(day){
+  return day.replace(/^(\d{4})\/(\d\d?)\/(\d\d?)$/,(_,y,m,d)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));
+}
+function measurement(text,metric,n){
+  const value=metricValue(text,metric,n);
+  const integer=metric!=='price';
+  if(value===null||value>Number.MAX_SAFE_INTEGER||integer&&!/^\d+(?:\.0+)?$/.test(text)||
+    value===0&&/[1-9]/.test(text))throw line(n,'不是该指标允许的数值');
+  return value;
+}
+
+/** Validate every row first. Only a fully accepted batch can be applied. */
+export function planSheetFill(raw,run,entries){
+  const all=new Map(manifest(run).map(row=>[row.tag,row]));
+  const [first,...rows]=parseCsv(raw);
+  if(first.cells.length!==header.length||first.cells.some((x,i)=>x.trim()!==header[i])){
+    throw Error('表头与补查模板不一致，请从本报告重新下载清单。');
+  }
+  const seen=new Set(),fills={};
+  let blanks=0,same=0;
+  for(const {line:n,cells} of rows){
+    const cols=cells.map(s=>s.trim());
+    if(cols.length!==header.length)throw line(n,'的列数不正确');
+    const original=all.get(cols[4]);
+    if(!original||seen.has(original.key))throw line(n,'序号不存在或重复');
+    const {columns,key,metric}=original;
+    if(cols[5]!==columns[5]||cols[6]!==columns[6])throw line(n,'来自另一份报告或输入版本');
+    if(normalizeDate(cols[0])!==columns[0]||cols[1]!==columns[1]||cols[2]!==columns[2]){
+      throw line(n,'的日期、指标或单位与序号不匹配');
+    }
+    seen.add(key);
+    const text=cols[3];
+    if(!text){blanks++;continue;}
+    const value=measurement(text,metric,n);
+    if(Object.hasOwn(entries,key)){
+      if(Number(entries[key])!==value)throw line(n,'与表单已有数值冲突，请先核对');
+      same++;
+    }else fills[key]=String(value);
+  }
+  if(!same&&!Object.keys(fills).length)throw Error('请至少填入一条已核实的数值，空白仍表示未知。');
+  return {fills,blanks,same};
+}

@@ -23,7 +23,14 @@
 #supplement-form input:focus-visible { outline:3px solid #2852ae; }
 #revision-proposal { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:10px; flex-wrap:wrap; border-top:1px solid #c1d3e6; padding:14px 0 0; }
 #revision-proposal>div { max-height:195px; overflow:auto; }
-#revision-feedback:empty { display:none; }
+#revision-feedback:empty,#review-sheet-feedback:empty { display:none; }
+.review-sheet {margin:12px 0 8px;border-top:1px solid #d3deef;padding:12px 0 0}
+.review-sheet>div {display:flex;flex-wrap:wrap;gap:6px 10px}
+#review-panel .review-sheet button {font-size:13px;min-height:40px;padding:8px 12px}
+#review-panel .review-sheet p {font-size:13px}
+#review-panel #review-sheet-feedback:not([data-state="error"]) {color:#12574c}
+#review-panel #review-revert {color:#1e4ba8;background:none;border-color:transparent}
+@media(max-width:400px){#review-panel .review-sheet button {flex:auto}}
 #review-panel .draft-controls {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 #review-panel .draft-controls p {flex:1 1 220px;font-size:13px;color:#284c86}
 #review-panel .draft-controls button {width:fit-content;min-height:38px;padding:7px 12px;font-size:13px}

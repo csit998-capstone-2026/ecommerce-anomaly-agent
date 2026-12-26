@@ -115,7 +115,7 @@ setUpReceipts($('#pending-receipts'),{request:fetchJson,changed:showSubmissionSc
   return null;
 }});
 const renderReview = createReviewPanel($('#review-panel'),{
-  metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory,
+  metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory, readFile:fileText,
   open:(id,version)=>openHistoryRun(id,version,true),
   draftsChanged:()=>{if(currentView.history)renderRunHistory(currentView.history)}
 });

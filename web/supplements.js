@@ -1,3 +1,4 @@
+import {reviewSheet,planSheetFill} from './review-sheet.js';
 import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
 import { publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
@@ -49,7 +50,7 @@ export function createReviewDrafts(changed=()=>{}){
   };
 }
 
-export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged}){
+export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile}){
   const drafts=createReviewDrafts(draftsChanged);
   let active=null;
   function render(run){
@@ -121,6 +122,16 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
     node(form,'p','只填写已核对的数据。空白表示暂不补充，0 表示确实为零。新报告保留与上版的对照，原文件不变。');
     if(plan.total>plan.slots.length)node(form,'p','本次先列出 '+plan.slots.length+' 处。提交后可在新报告继续补查，或一次导入完整文件。');
     const demo=plan.demo?button(form,'fill-demo','填入合成示例，体验复核',()=>fill(plan.demo)):null;
+    const batch=node(form,'section',null,{class:'review-sheet','aria-label':'批量补查'});
+    const controls=node(batch,'div',null);
+    const download=button(controls,'review-template','下载待核对清单',saveSheet);
+    const choose=button(controls,'review-import','从清单填入草稿',()=>upload.click());
+    const upload=node(controls,'input',null,{type:'file',hidden:'',id:'review-upload',accept:'.csv','aria-label':'选择本报告的补查清单'});
+    const revert=button(controls,'review-revert','撤销本次填入',revertSheet);
+    revert.hidden=true;
+    const instructions=node(batch,'p','只填“核对值”列，保存为 UTF-8 CSV。仅限本机当前报告，重启前请另存原始输入。',{id:'review-sheet-help'});
+    choose.setAttribute('aria-describedby',instructions.id);
+    const feedback=node(batch,'p','',{id:'review-sheet-feedback',role:'status'});
     const fields=node(form,'div',null,{class:'review-entries'});
     const values=plan.slots.map(slot=>{
       const label=node(fields,'label',null);
@@ -154,13 +165,67 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
     let epoch=0,draft=null,submitting=false;
     const path='/api/runs/'+encodeURIComponent(run.runId)+'/supplements';
     const headers={'Content-Type':'application/json','X-Input-Version':run.inputVersion};
-    const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo,clear,undo].filter(Boolean);
+    const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo,clear,undo,
+      download,choose,upload,revert].filter(Boolean);
+    let beforeSheet;
+    function showBatch(text,state=''){
+      feedback.textContent=text;
+      feedback.dataset.state=state;
+    }
+    function saveSheet(){
+      if(!live()||submitting)return;
+      try{
+        const link=document.createElement('a');
+        const address=URL.createObjectURL(new Blob([reviewSheet(run)],{type:'text/csv;charset=utf-8'}));
+        link.download='review-'+run.runId.slice(4,12)+'.csv';
+        link.href=address;
+        try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(address),1200)}
+        showBatch('清单包含 '+values.length+' 个待核对位置。原表数值和草稿都未写入。');
+      }catch{showBatch('清单生成失败，请重新打开报告。','error')}
+    }
+    function revertSheet(){
+      if(!live()||submitting||!beforeSheet)return;
+      const saved=beforeSheet;
+      edit();restore(saved);remember();
+      showBatch('已撤销本次填入，原有内容已保留。');
+    }
+    upload.addEventListener('change',async()=>{
+      const file=upload.files[0];
+      upload.value='';
+      if(!file||submitting||!live())return;
+      edit();
+      const ticket=epoch;
+      preview.disabled=true;
+      showBatch('正在本地核对报告、日期、指标和填入值…');
+      try{
+        if(!/\.csv$/i.test(file.name)||file.size>128*1024)throw Error('请使用 128 KiB 以内的 CSV 清单。');
+        const raw=await readFile(file);
+        if(!live()||epoch!==ticket||submitting)return;
+        const saved=copy();
+        const {fills,same,blanks}=planSheetFill(raw,run,saved.entries);
+        const count=Object.keys(fills).length;
+        if(count){
+          beforeSheet=saved;
+          cleared=undefined;
+          restore({...saved,entries:{...saved.entries,...fills}});
+          remember();
+          revert.hidden=false;
+        }
+        const skipped=[blanks?blanks+' 处空白':'',same?same+' 条相同值':''].filter(Boolean);
+        showBatch('填入 '+count+' 条'+(skipped.length?'，跳过 '+skipped.join('、'):'')+'。请核对来源和时间，预览后再提交。');
+      }catch(error){
+        if(live()&&epoch===ticket)showBatch((error.message||'清单读取失败')+' 未填入本批数据。','error');
+      }finally{if(live()&&epoch===ticket&&!submitting)preview.disabled=false}
+    });
     function announce(text,state=''){
       message.dataset.state=state; message.textContent=text;
     }
     function edit(){
       if(submitting)return;
       epoch++;
+      beforeSheet=undefined;
+      revert.hidden=true;
+      showBatch('');
       draft=null;
       preview.disabled=false;
       proposal.hidden=true;
@@ -199,8 +264,8 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       cleared=recover?undefined:copy();
       edit();restore(prev);remember(recover);
     }
-    form.addEventListener('input',()=>{
-      if(submitting||!live())return;
+    form.addEventListener('input',event=>{
+      if(event.target===upload||submitting||!live())return;
       cleared=undefined;
       edit();remember();
     });
