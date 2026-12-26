@@ -13,7 +13,7 @@ function summary(bucket:Bucket){
   return {...counts,duration:{samples:values.length,p50:p(.5),p95:p(.95)}};
 }
 
-/** Measure the adapter call itself, before row validation. Never export payloads,
+/** Measure the installed read path including the batch check, before downstream diagnosis. Never export payloads,
  * diagnostic IDs, arbitrary route IDs, exception strings or business values. */
 export function createReadTelemetry(){
   const buckets=new Map<Metric,Bucket>(names.map(key=>[key,initial()]));
@@ -44,7 +44,7 @@ export function createReadTelemetry(){
   return {
     observe(tools:ReadOnlyDiagnosisTools):ReadOnlyDiagnosisTools{
       const routing=tools.routing;
-      return {...tools,queryMetric:wrap(tools,'adapter'),routing:routing&&{...routing,
+      return {...tools,queryMetric:wrap(tools,'adapter'),routing:routing&&{...routing,get version(){return routing.version},
         routes:routing.routes.map(route=>({...route,adapter:{...route.adapter,queryMetric:wrap(route.adapter,route.kind)}}))}};
     },
     snapshot(){

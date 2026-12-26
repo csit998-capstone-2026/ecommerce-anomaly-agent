@@ -1,4 +1,5 @@
 import { publicMatch } from './public-versions.ts';
+import { createIntegrityTotals,createJobAudit,checkSnapshotReads } from './read-integrity.ts';
 import { createReadTelemetry } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
@@ -22,6 +23,8 @@ export interface RunStoreOptions {
   keyRetentionMs?: number;
   maxKeys?: number;
   diagnose?: typeof diagnoseWithTools;
+  /** Installation-only provider, never read from an uploaded dataset. */
+  snapshotProvider?: typeof createSnapshotReadTools;
   contextTokenCounter?: (text: string) => number;
 }
 
@@ -52,6 +55,7 @@ interface RunRecord {
   supplementPlan?:SupplementPlan;
   successorRunId?:string;
   sourceDeclaration:ReturnType<typeof declarationOf>;
+  integrity:ReturnType<typeof createJobAudit>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
   report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
@@ -110,7 +114,13 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const queued=()=>[...records.values()].filter(r=>r.status==='queued');
 
   const telemetry=createReadTelemetry();
-  const toolsFor=(dataset:BusinessDataset,version:string)=>telemetry.observe(createSnapshotReadTools(dataset,version));
+  const integrity=createIntegrityTotals();
+  function toolsFor(dataset:BusinessDataset,version:string,audit:ReturnType<typeof createJobAudit>){
+    // Keep the intake copy independent from any configured provider.
+    const tools=options.snapshotProvider?options.snapshotProvider(structuredClone(dataset),version):
+      createSnapshotReadTools(dataset,version);
+    return telemetry.observe(checkSnapshotReads(dataset,version,tools,integrity,audit).tools);
+  }
   const admission=createAdmission(maxConcurrent,maxBodyReads,runTimeoutMs,()=>queued().length>0,schedule);
 
   function summarize(r:RunRecord) {
@@ -118,7 +128,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     return {
       runId:r.runId,status:r.status,createdAt:r.createdAt,startedAt:r.startedAt,finishedAt:r.finishedAt,
       caseId:r.caseId,storeId:r.storeId,skuId:r.skuId,sourceDeclaration:r.sourceDeclaration,
-      progress:{...r.progress},inputVersion:r.inputVersion,
+      progress:{...r.progress},inputVersion:r.inputVersion,integrity:structuredClone(r.integrity),
       queuePosition:r.status==='queued'?queued().indexOf(r)+1:null,
       queueMs:round((r.started??r.finished??now)-r.created),
       elapsedMs:r.started===undefined?null:round((r.finished??now)-r.started),
@@ -187,12 +197,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       }
     };
     try{
-      const result=await diagnose(structuredClone(dataset.diagnosisCase),toolsFor(dataset,r.inputVersion),{
+      const readTools=toolsFor(dataset,r.inputVersion,r.integrity);
+      if(ended())return;
+      const result=await diagnose(structuredClone(dataset.diagnosisCase),readTools,{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
         contextTokenCounter:options.contextTokenCounter,signal:r.controller.signal,onTrace,
       });
       if(ended())return;
-      const consistent=sameSnapshot(dataset,result);
+      const consistent=!r.integrity.unresolved&&sameSnapshot(dataset,result);
       if(ended())return;
       if(!consistent)return finish(r,'failed','inconsistent');
       const {report:base,board}=prepareViews(result,r.inputVersion,r.sourceDeclaration);
@@ -208,7 +220,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       r.dashboard=board;
       finish(r,'completed');
     }catch{
-      if(!ended())finish(r,'failed','execution');
+      if(!ended())finish(r,'failed',r.integrity.unresolved?'inconsistent':'execution');
     }finally{
       r.controller=undefined;
       release();
@@ -329,7 +341,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
       startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,
-      progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
+      integrity:createJobAudit(),progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
     };
     if(key){
       row.binding={runId:row.runId,intent,expiresAt:Infinity};
@@ -400,15 +412,26 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     }
     return admission.immediate(async (signal,checkpoint)=>{
       const input=structuredClone(dataset);
-      const result=await diagnose(structuredClone(input.diagnosisCase),toolsFor(input,inputVersion),{
-        synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,onTrace:checkpoint,
-        contextTokenCounter:options.contextTokenCounter,
-      });
+      const audit=createJobAudit();
+      const readTools=toolsFor(input,inputVersion,audit);
+      checkpoint();
       signal.throwIfAborted();
-      if(!sameSnapshot(input,result))throw new HttpRequestError(500,'Inconsistent diagnosis result',undefined,'INCONSISTENT_REPORT');
+      const inconsistent=()=>new HttpRequestError(500,'Inconsistent diagnosis result',undefined,'INCONSISTENT_REPORT');
+      let result:DiagnosisReport;
+      try{
+        result=await diagnose(structuredClone(input.diagnosisCase),readTools,{
+          synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,onTrace:checkpoint,
+          contextTokenCounter:options.contextTokenCounter,
+        });
+      }catch(error){
+        if(audit.unresolved)throw inconsistent();
+        throw error;
+      }
+      signal.throwIfAborted();
+      if(audit.unresolved||!sameSnapshot(input,result))throw inconsistent();
       const sourceDeclaration=declarationOf(input,inputVersion);
       const {report,board}=prepareViews(result,inputVersion,sourceDeclaration);
-      return {inputVersion,sourceDeclaration,report,dashboard:board};
+      return {inputVersion,sourceDeclaration,report,dashboard:board,integrity:audit};
     },disconnected);
   }
 
@@ -431,7 +454,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     },
     operations(){
       const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
-      return {startedAt,counts:{...counts},receipts:{...receipts},direct,ingress,adapters:telemetry.snapshot(),
+      return {startedAt,counts:{...counts},receipts:{...receipts},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
         capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
         keyRetentionMs,runTimeoutMs,queueTimeoutMs};

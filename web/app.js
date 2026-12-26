@@ -1390,6 +1390,9 @@ function renderRunState(run) {
   }
   if (status === 'completed' && isDashboardPayload(run.dashboard)) {
     currentView.dashboard = run.dashboard;
+    const recovered=run.integrity?.recovered;
+    $('#batch-note').hidden=!recovered;
+    $('#batch-note').textContent=recovered?'发现 '+recovered+' 项指标的返回内容不一致，已从原始快照重新读取并核对一致。':'';
     setChatContext(run.runId, run.dashboard,run.report?.revision);
     renderDashboard(run.dashboard, false, run.report?.observations);
     $('#next-step').replaceChildren();

@@ -57,7 +57,7 @@ function showAdapters(details,stats){
   }
   const paths=stats.routes;
   note.textContent='本地索引读取 '+paths.index+' 次，逐行扫描 '+paths.scan+' 次。'+
-    '包括同步与后台导入，累计行数包含重查。仅统计读取耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
+    '包括同步与后台导入，累计行数包含重查。统计适配器读取与批次核对耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
 }
 
 const operationNames={validate:'数据预检',submit:'提交诊断',receipt:'核对回执',progress:'查询任务',preview:'预览补查',
@@ -130,6 +130,7 @@ export function operationsPanel(fetchJson) {
   const stamp=document.querySelector('#operations-stamp');
   const details=document.querySelector('#operations-tools');
   const load=document.querySelector('#operations-load');
+  const audit=document.querySelector('#operations-integrity');
   const requests=document.querySelector('#operations-http');
   let epoch=0;
   async function refresh() {
@@ -157,6 +158,11 @@ export function operationsPanel(fetchJson) {
       }));
       showAdapters(details,data.adapters);
       showRequests(requests,data.http);
+      const check=data.integrity;
+      audit.hidden=!check?.checked;
+      audit.textContent=audit.hidden?'':['核对 '+check.checked+' 批','一致 '+check.verified+' 批','拒绝 '+check.rejected+' 批',
+        '重新核对通过 '+check.recovered+' 次',check.empty?'原表无对应记录 '+check.empty+' 批':'',
+        check.reordered?'已恢复原表顺序 '+check.reordered+' 批':''].filter(Boolean).join(' · ');
       const direct=data.direct;
       const ingress=data.ingress;
       const limits=direct&&ingress?[
@@ -175,6 +181,7 @@ export function operationsPanel(fetchJson) {
       output.replaceChildren();
       showAdapters(details);
       showRequests(requests);
+      audit.hidden=true;audit.textContent='';
       load.textContent='';
       stamp.textContent='暂时无法读取运行状态，请检查本地服务后刷新。';
     }
