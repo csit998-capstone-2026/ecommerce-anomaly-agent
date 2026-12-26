@@ -1,3 +1,4 @@
+import {DuplicateField,fileIssue,parseUniqueJson} from './runtime/input-format.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { KeyCapacityError } from './runtime/replay-index.ts';
 import { createRequestMetrics, requestId, recordIssue } from './runtime/http-telemetry.ts';
@@ -186,8 +187,11 @@ export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Prom
       if (contentLength !== undefined && bytes !== Number(contentLength)) {
         return finish(new HttpRequestError(400, 'Content-Length does not match request body'));
       }
-      try { finish(undefined, JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))); }
-      catch { finish(new HttpRequestError(400, 'Invalid JSON request body')); }
+      try {finish(undefined,parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))))}
+      catch(error){
+        finish(error instanceof DuplicateField?new HttpRequestError(400,'Duplicate JSON field',undefined,'DUPLICATE_FIELD'):
+          new HttpRequestError(400,'Invalid JSON request body'));
+      }
     }
     function onError(): void { finish(new HttpRequestError(400, 'Request body could not be read')); }
     function onClose(): void { finish(new HttpRequestError(400, 'Request body ended unexpectedly')); }
@@ -200,8 +204,10 @@ export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Prom
 }
 
 async function readBusinessDataset(request: IncomingMessage): Promise<BusinessDataset> {
-  return acceptBusinessInput(await readJsonBody(request));
-
+  const raw=await readJsonBody(request);
+  const problem=fileIssue(raw,true);
+  if(problem)throw new IntakeError(problem);
+  return acceptBusinessInput(raw);
 }
 
 async function readAssistantMessage(request: IncomingMessage): Promise<{ runId?: string; message: string }> {
@@ -251,6 +257,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/focused-review.js':{file:'focused-review.js',contentType:'text/javascript; charset=utf-8'},
     '/repair-review.js':{file:'repair-review.js',contentType:'text/javascript; charset=utf-8'},
     '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
+    '/input-format.js':{file:'input-format.ts',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
@@ -268,7 +275,8 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const route = routes[requestPath];
   if (!route) return sendJson(response, 404, { error: 'Not found' });
   try {
-    const body = await readFile(path.join(WEB_ROOT, route.file));
+    const dir=requestPath==='/input-format.js'?path.join(ROOT,'src','runtime'):WEB_ROOT;
+    const body = await readFile(path.join(dir,route.file));
     response.writeHead(200, { 'content-type': route.contentType, ...RESPONSE_HEADERS });
     response.end(body);
   } catch (error) {

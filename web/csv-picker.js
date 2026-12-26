@@ -1,3 +1,4 @@
+import {fileText} from './input-format.js';
 import { dailyCsvScopes,previewDailyCsv } from './daily-csv.js';
 
 const $=id=>document.getElementById('csv-'+id);
@@ -94,7 +95,7 @@ export function bindCsvPicker({fileError,metrics,onEdit,notify}){
     try {
       const invalid=fileError(input);
       if(invalid)throw new Error(invalid);
-      const raw=await input.text();
+      const raw=await fileText(input);
       if(version!==revision||input!==field.files[0])return;
       groups=dailyCsvScopes(raw);
       text=raw;

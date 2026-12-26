@@ -1,5 +1,6 @@
 import { createReviewPanel } from './supplements.js';
-import { showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
+import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
+import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
@@ -1301,6 +1302,40 @@ function showSubmissionScope(){
   const range=w=>w.start+' 至 '+w.end;
   add('span','对照期 '+range(scope.baselineWindow)+'  /  异常期 '+range(scope.anomalyWindow));
   add('span',origin+' · '+validation.observationCount+' 条观测 · 版本 '+validation.inputVersion.slice(0,10));
+  const body=currentView.validatedBody;
+  if(body&&body===currentView.datasetBody){
+    const save=document.createElement('button');
+    save.id='save-input';save.type='button';save.className='secondary-button';
+    save.textContent='保存本次输入';
+    const info=document.createElement('small');
+    info.id='save-notice';
+    info.textContent='包含上方预检的经营数据，不含后续补查。请妥善保管。';
+    save.setAttribute('aria-describedby',info.id);
+    save.addEventListener('click',async()=>{
+      if(save.disabled)return;
+      save.disabled=true;
+      const same=()=>save.isConnected&&currentView.validation===validation&&
+        currentView.validatedBody===body&&currentView.datasetBody===body;
+      try{
+        if(!same())return;
+        const data=JSON.parse(body);
+        if(fileIssue(data)||await browserVersion(data)!==validation.inputVersion)throw Error('Changed');
+        if(!same())return;
+        const address=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+        const link=document.createElement('a');
+        link.href=address;
+        link.download='diagnosis-input-'+validation.inputVersion.slice(0,12)+'.json';
+        document.body.append(link);
+        try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(address),1000)}
+      }catch{
+        if(same())info.textContent='无法核对输入版本，请重新预检后保存。';
+      }finally{save.disabled=false}
+    });
+    const tools=document.createElement('div');
+    tools.className='input-copy';
+    tools.append(save,info);
+    box.append(tools);
+  }
   if(pending)add('span','此版本还有待核对的回执，再次提交将沿用原提交编号。','history-warning');
   if(activeRunFromHistory&&activeVersion!==validation.inputVersion){
     add('span','正在查看另一份历史任务。再次启动会分析上方已预检的数据。','history-warning');
@@ -1952,9 +1987,9 @@ async function handleDatasetFileChange(event) {
   input.disabled = true;
   try {
     if (file.size > 1024 * 1024) throw new Error('文件超过 1 MiB，请缩小后重试。');
-    let dataset;
-    try { dataset = JSON.parse(await file.text()); }
-    catch { throw new Error('JSON 格式无效，请检查文件内容。'); }
+    const dataset=parseUniqueJson(await fileText(file));
+    const problem=fileIssue(dataset);
+    if(problem)throw Error(describeIssue(problem));
     if (selection !== currentView.runSelection||revision!==currentView.sourceRevision) return;
     setDataset(dataset, file.name);
   } catch (error) {

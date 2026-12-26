@@ -141,6 +141,9 @@ body { color:var(--ink); background:#f7f9fc; }
   border-radius:10px;font-size:13px;line-height:1.65;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #submit-scope strong, #submit-scope span {display:block}
 #submit-scope strong {color:#173363;font-weight:650}
+#submit-scope .input-copy { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin-top:8px; }
+#submit-scope .input-copy button {min-height:44px; font-size:14px; }
+#submit-scope .input-copy small {flex:1 1 184px; font-size:13px; color:#465c78; line-height:1.55}
 #submit-scope .history-warning {margin-top:4px;color:#894105}
 #view-workbench .validation-metrics { overflow-wrap:anywhere; }
 #validation-metrics .intake-note { margin:0; padding:2px 0; flex:1 1 100%; color:var(--secondary); background:transparent; border:none; line-height:1.65; }

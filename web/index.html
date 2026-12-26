@@ -227,7 +227,7 @@
                     <button id="load-example" class="secondary-button" type="button">载入合成示例</button>
                     <button id="download-example" class="secondary-button" type="button">下载示例 JSON</button>
                   </div>
-                  <div class="dataset-help"><p>JSON 需要 <code>diagnosisCase</code> 和 <code>observations[]</code>；顶层 <code>provenance</code> 与 <code>synthetic</code> 由上传者声明。下载示例后替换数据，并保持各记录的 caseId、storeId、skuId 一致。文件上限 1 MiB。</p></div>
+                  <div class="dataset-help"><p>JSON 需要 <code>diagnosisCase</code> 和 <code>observations[]</code>；顶层 <code>provenance</code> 与 <code>synthetic</code> 由上传者声明。下载示例后替换数据，保持 caseId、storeId、skuId 一致。可重新导入已保存的输入文件。诊断报告只含实际读取的指标。文件上限 1 MiB。</p></div>
                 </details>
                 <div id="dataset-summary" class="dataset-summary empty-state">尚未选择数据文件。</div>
                 <div id="dataset-declaration" class="dataset-declaration">来源：未声明；合成数据：未声明。系统不验证数据来源。</div>
@@ -276,7 +276,7 @@
           <div id="result-empty" class="panel result-empty"><h2>诊断结果将在这里显示</h2><p>完成数据预检并启动诊断后，可查看销量趋势、候选原因、证据、Agent 执行轨迹和完整报告。</p></div>
           <section id="result-overview" class="result-overview" hidden tabindex="-1">
             <div class="section-heading"><div><span class="section-index">02 / RESULT</span><h2>本次诊断概览</h2></div>
-              <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a id="result-download" download>完整 JSON</a><a id="result-brief" download>下载简报</a></div>
+              <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a id="result-download" download>报告 JSON</a><a id="result-brief" download>下载简报</a></div>
             </div>
             <div class="scope-bar">
               <div><span>门店</span><strong id="scope-store">—</strong></div>
