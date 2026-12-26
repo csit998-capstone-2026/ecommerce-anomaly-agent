@@ -5,3 +5,9 @@
 在该提交的**单独副本**中完成 `npm ci`，将本目录记录复制到副本的 `eval/results/operator-initial.ndjson`，运行 `node scripts/operator-soak.ts --check operator-initial`。不要在当前版本上将旧摘要当作新结果。需要重跑时使用新名称。
 
 本次采用本地分词器、121 轮、间隔 30 秒、1 个实际任务槽、3 条历史记录。UTC 2026-12-26，首末两轮跨越 3,603,939 毫秒。共 3,683 次 HTTP 响应、489 个后台任务、726 次同键复用，及 5 次到期后重新登记。后台终态为 278 个完成、149 个取消、62 个失败。失败由实验安排的 30 轮适配器错误、30 轮结果不一致和 2 轮超时构成。运行过程中同时记录了过载、冲突与淘汰后拒绝。按脚本断言核对，没有把预期故障算作意外错误，也没有将这些注入发生率解释为生产故障率。
+
+## 等价变换的初始结果
+
+`invariance-initial.json` 对应 `3c0787764a83470215e6e3a6b6ee6ccfd201758c`，SHA-256 为 `86f3c1cc048601fc41fb4bd22d46a0e942d9b10f33d5b91eb0ea413158e9900e`。当时进行了 2,088 次即时诊断。288 个合成输入里，有 16 份在倒序时改变了 M4 价格证据的原始浮点强度，237 份在重编号后改变了 M2 全文与摘要的分配。没有改变此次样本的证据选择、排名结论和业务判断。将文件复制到上述提交副本的 `eval/results/invariance-study.json`，运行 `node scripts/invariance-study.ts --check` 可复算。控制组与变换说明见 `specs/002-operator-reliability/invariance.md`。
+
+`concurrency-initial.json` 的 SHA-256 为 `7c1c98e31550b9b0aa9087ec5ec7a2b8064810b3d1a0b5f67e02842a6a66c6ec`。在提交 `a1849ae` 的副本中把它放回 `eval/results/concurrency-study.json`，运行 `node scripts/concurrency-study.ts --check`。
