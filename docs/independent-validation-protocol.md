@@ -31,3 +31,19 @@
 ## 复现包
 
 保存脱敏案例版本、独立标注原件、共识标签、源码提交、命令、Node 版本、`case-results.csv`、失败案例和人工更正日志。实际店铺数据不得提交到公开仓库；可在许可范围内提供匿名统计、字段规范和可运行的合成替代集。
+
+## 对已完成共识标注的案例运行配对评测
+
+准备两个本地 JSON 文件。`datasets.json` 是数据契约中的业务数据对象数组，每项包含 diagnosisCase、observations，可附 synthetic 或 provenance。案例编号、来源名称及其他业务输入均应与答案无关。`consensus.json` 单独保存评分所需的三个字段。例如一条记录可以写成：
+
+```json
+[{"caseId":"case-001","causes":["stockout"],"decisionSupported":true}]
+```
+
+causes 可选 stockout、traffic_decline、conversion_decline、price_or_promotion_change。第一期对单原因及双原因评分，证据不足可取空数组和 false。双人标注原件、分歧与裁决记录由团队另外保留。两个文件必须有完全相同的一组唯一案例编号。输入资料可以保存在本地忽略目录 data/local/。
+
+```bash
+node eval/external.ts data/local/datasets.json data/local/consensus.json > data/local/scores.json
+```
+
+M4 计算单原因首位命中数，以及双原因前两位覆盖的标签数。M5 以固定顺序补查为主对照，另列全量读取后直接断言的结果。三者分别报告正确决策、错误强结论、弃权和调用次数。baseline 和 full 是累计数值，denominator 是对应分母。paired95 是按案例配对计算的“完整方案减基线”的比率差或每例平均调用数差，单例组返回 null。输出另附源码、数据、共识标签的 SHA-256。六类各有 5 例时 meetsCaseQuota 才为 true。作者独立性、标注质量与数据许可需要小组留档确认。

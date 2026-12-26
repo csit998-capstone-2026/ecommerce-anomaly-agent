@@ -7,6 +7,8 @@ export interface ExecutableTask extends TaskNode {
 export interface TaskExecutionEvent {
   kind: 'dispatch' | 'completed' | 'repair';
   taskIds: string[];
+  /** Successful results still available immediately after a local repair. */
+  preservedTaskIds?: string[];
   detail: string;
 }
 
@@ -35,6 +37,7 @@ export async function executeTaskGraph(
   tasks: readonly ExecutableTask[],
   options: TaskExecutionOptions,
 ): Promise<TaskExecutionResult> {
+  if (tasks.length === 0) throw new Error('Task graph must contain at least one node');
   if (!Number.isInteger(options.maxParallel) || options.maxParallel < 1) {
     throw new Error('maxParallel must be a positive integer');
   }
@@ -51,6 +54,14 @@ export async function executeTaskGraph(
   const emit = (event: TaskExecutionEvent) => {
     events.push(event);
     options.onEvent?.(event);
+  };
+  const scheduleRepair = (failedIds: string[], reason: string) => {
+    const plan = getLocalRepairPlan(nodeSpecs, failedIds);
+    for (const id of plan.rerunIds) results.delete(id);
+    const preservedTaskIds = plan.preserveIds.filter(id => results.has(id));
+    repairRounds += 1;
+    emit({ kind: 'repair', taskIds: plan.rerunIds, preservedTaskIds,
+      detail: `${reason} ${repairRounds}: rerun ${plan.rerunIds.join(', ')}; preserve ${preservedTaskIds.join(', ')}` });
   };
 
   while (true) {
@@ -84,11 +95,7 @@ export async function executeTaskGraph(
         if (repairRounds >= maxRepairRounds) {
           throw new Error(`Repair budget exhausted for: ${failureReasons.join('; ')}`);
         }
-        const plan = getLocalRepairPlan(nodeSpecs, failedIds);
-        for (const id of plan.rerunIds) results.delete(id);
-        repairRounds += 1;
-        emit({ kind: 'repair', taskIds: plan.rerunIds,
-          detail: `Repair ${repairRounds}: rerun ${plan.rerunIds.join(', ')}; preserve ${plan.preserveIds.join(', ')}` });
+        scheduleRepair(failedIds, 'Repair');
       }
     }
     const failedIds = await options.verdict?.(results) ?? [];
@@ -96,10 +103,6 @@ export async function executeTaskGraph(
     if (repairRounds >= maxRepairRounds) {
       throw new Error(`Repair budget exhausted after verdict for: ${failedIds.join(', ')}`);
     }
-    const plan = getLocalRepairPlan(nodeSpecs, failedIds);
-    for (const id of plan.rerunIds) results.delete(id);
-    repairRounds += 1;
-    emit({ kind: 'repair', taskIds: plan.rerunIds,
-      detail: `Verdict repair ${repairRounds}: rerun ${plan.rerunIds.join(', ')}; preserve ${plan.preserveIds.join(', ')}` });
+    scheduleRepair(failedIds, 'Verdict repair');
   }
 }

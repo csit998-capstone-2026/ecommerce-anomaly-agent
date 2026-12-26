@@ -1,5 +1,6 @@
 import type { DiagnosisReport } from '../agent/diagnose.ts';
-import type { Cause, Evidence, Metric } from '../domain/contracts.ts';
+import type { Cause, Evidence, Metric, RankedHypothesis } from '../domain/contracts.ts';
+import { predatesObservedDay } from '../algorithms/daily-observations.ts';
 
 export interface LocalReportAnswer {
   mode: 'local-report';
@@ -8,7 +9,7 @@ export interface LocalReportAnswer {
   suggestions: string[];
 }
 
-type Topic = 'cause' | 'evidence' | 'advice' | 'gaps' | 'overview';
+type Topic = 'cause' | 'evidence' | 'counter' | 'advice' | 'gaps' | 'sales' | 'overview';
 
 const CAUSE_LABELS: Record<Cause, string> = {
   stockout: '缺货',
@@ -46,6 +47,7 @@ const EVIDENCE_SUMMARIES: Record<string, string> = {
   '流量下降晚于销量开始下降': '流量下降晚于销量下降',
   '访客数未明显下降': '访客流量未明显下降',
   '支付订单数与访客数之比下降': '同口径支付转化表现下降',
+  '缺货前连续有货日的支付转化率已经下降': '在首次缺货前的连续有货日，支付转化已先下降',
   '转化率下降晚于销量开始下降': '转化下降晚于销量下降',
   '支付转化率未明显下降': '支付转化表现未明显下降',
   '异常期商品价格上涨': '异常期存在商品涨价记录',
@@ -58,10 +60,12 @@ const EVIDENCE_SUMMARIES: Record<string, string> = {
 };
 
 const SUGGESTIONS: Record<Topic, string[]> = {
+  counter: ['主要证据有哪些？', '还缺哪些数据？', '可以先做什么？'],
   cause: ['有哪些证据支持？', '还缺哪些数据？', '可以先做什么？'],
   evidence: ['最值得排查的原因是什么？', '有没有反对证据？', '还缺哪些数据？'],
   advice: ['最值得排查的原因是什么？', '有哪些证据支持？', '还缺哪些数据？'],
   gaps: ['有哪些证据支持？', '最值得排查的原因是什么？', '可以先做什么？'],
+  sales: ['为什么销量下降？', '主要证据有哪些？', '还缺哪些数据？'],
   overview: ['最值得排查的原因是什么？', '有哪些证据支持？', '还缺哪些数据？'],
 };
 
@@ -69,9 +73,11 @@ function topicOf(message: string): Topic {
   // Only classify the question. Its text never enters an answer or a tool call.
   const question = message.normalize('NFKC').toLowerCase();
   if (/缺口|缺失|缺少|补查|补充|还需|还要|什么数据|哪些数据|数据不足|missing|gap/.test(question)) return 'gaps';
-  if (/建议|怎么办|怎么做|如何处理|如何改善|行动|措施|策略|advice|recommend/.test(question)) return 'advice';
-  if (/证据|依据|凭什么|怎么判断|反对|支持|evidence|basis|proof/.test(question)) return 'evidence';
+  if (/建议|怎么办|怎么做|先做什么|如何处理|如何改善|行动|措施|策略|advice|recommend/.test(question)) return 'advice';
+  if (/反证|反对|反面证据|不支持|counter.?evidence|evidence against|contradiction/.test(question)) return 'counter';
+  if (/证据|依据|凭什么|怎么判断|支持|evidence|basis|proof/.test(question)) return 'evidence';
   if (/原因|为什么|为何|导致|归因|根因|cause|reason|why/.test(question)) return 'cause';
+  if (/销量|成交件数|卖了|sales/.test(question) && /多少|降幅|幅度|跌幅|变化|均值|日均|几件|百分比|how much|change/.test(question)) return 'sales';
   return 'overview';
 }
 
@@ -83,13 +89,33 @@ function readableCause(cause: Cause | undefined): string | undefined {
   return cause && Object.hasOwn(CAUSE_LABELS, cause) ? CAUSE_LABELS[cause] : undefined;
 }
 
+function usableInWindow(report: DiagnosisReport, metric: Metric, window: {start:string; end:string}) {
+  return report.observations.some(r => r.metric === metric && r.status === 'ok' &&
+    r.value !== null && !predatesObservedDay(r) && r.observedDate >= window.start && r.observedDate <= window.end);
+}
+
+export function describeDataGaps(report: DiagnosisReport, item: RankedHypothesis): string {
+  const pending = item.missingMetrics.filter(m => !report.queriedMetrics.includes(m));
+  const missing = item.missingMetrics.filter(m => !pending.includes(m));
+  const { baselineWindow, anomalyWindow } = report.diagnosisCase;
+  if (item.cause === 'conversion_decline' && ['paid_orders','visitors'].every(m =>
+    missing.includes(m as Metric) && usableInWindow(report,m as Metric,baselineWindow) &&
+    usableInWindow(report,m as Metric,anomalyWindow))) {
+    return '支付订单与非零访客记录在至少一期内无法按日配对';
+  }
+  return [pending.length ? '本次未查询' + pending.map(readableMetric).join('、') : '',
+    missing.length ? '仍需核对' + missing.map(readableMetric).join('、') : ''].filter(Boolean).join('。');
+}
+
 function missingMetricLabels(report: DiagnosisReport): string[] {
   const metrics = [report.verification.nextQuery?.metric, ...(report.ranking[0]?.missingMetrics ?? [])];
+  for (const metric of report.queriedMetrics) {
+    if (!usableInWindow(report,metric,report.diagnosisCase.anomalyWindow)) metrics.push(metric);
+  }
   return [...new Set(metrics.map(readableMetric).filter((item): item is string => !!item))];
 }
 
-function linkedEvidence(report: DiagnosisReport): Evidence[] {
-  const leading = report.ranking[0];
+function linkedEvidence(report: DiagnosisReport, leading = report.ranking[0]): Evidence[] {
   if (!leading) return [];
   const byId = new Map(report.evidence.map(item => [item.evidenceId, item]));
   const links: Array<[string, Evidence['polarity']]> = [
@@ -117,6 +143,12 @@ function evidenceSummary(item: Evidence): string {
 }
 
 function gapFromVerdict(report: DiagnosisReport): string | undefined {
+  if (report.salesSummary?.gap === 'zero_baseline') return '对照期日均销量为零，无法计算相对变化。请核对对照期选择。';
+  switch (report.verification.salesGap) {
+    case 'conflict': return '同日销量来自多个来源，数值发生冲突。请核对原始销量导出及统计口径。';
+    case 'stale': return '销量快照早于所记录的经营日期。请补充覆盖两个时间窗的有效销量记录。';
+    case 'missing_units': return '当前缺少足够的成交件数，请补充两个时间窗的逐日商品销量记录。';
+  }
   const reason = report.verification.reason;
   // The Agent may append an adapter error to a failed-query reason. Handle that
   // envelope first, then classify only known verifier messages, never raw text.
@@ -144,23 +176,73 @@ function gapFromVerdict(report: DiagnosisReport): string | undefined {
   return undefined;
 }
 
+function describeSales(report: DiagnosisReport): string {
+  const summary = report.salesSummary;
+  if (!summary || summary.gap || summary.changeRatio === null ||
+      summary.baselineDailyAverage === null || summary.anomalyDailyAverage === null) {
+    return gapFromVerdict(report) ?? '报告没有可核对的日均销量变化，请补充两期成交件数。';
+  }
+  const quantity = (value: number) => value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  const { changeRatio, baselineDailyAverage, anomalyDailyAverage } = summary;
+  const direction = changeRatio < 0 ? '下降' : '上升';
+  const change = changeRatio === 0 ? '两期持平' : `日均销量${direction} ${(Math.abs(changeRatio) * 100).toFixed(1)}%`;
+  const threshold = report.verification.reason.startsWith('商品销量降幅未达到异常判断阈值')
+    ? '本次未达到异常判定阈值。' : '';
+  return `对照期日均 ${quantity(baselineDailyAverage)} 件，异常期日均 ${quantity(anomalyDailyAverage)} 件，${change}。${threshold}`;
+}
+
 /** Answer a bounded set of report questions without model, network, env, or raw-data access. */
 export function answerFromReport(report: DiagnosisReport, message: string): LocalReportAnswer {
   const topic = topicOf(message);
+  if (topic === 'sales') {
+    return { mode: 'local-report', answer: describeSales(report), referenceIds: [], suggestions: [...SUGGESTIONS.sales] };
+  }
   const supported = report.verification.status === 'supported';
   const leading = report.ranking[0];
   const cause = readableCause(leading?.cause);
-  const evidence = linkedEvidence(report);
+  const leadingEvidence = linkedEvidence(report);
+  const selectedIds = new Set(report.context.items.map(item => item.id));
+  if (topic === 'counter') {
+    const negative = report.ranking.flatMap(row => linkedEvidence(report,row))
+      .filter(item => item.polarity === 'contradicts');
+    const visible = negative.filter(item => selectedIds.has(item.evidenceId)).slice(0, 8);
+    const notes: string[] = [];
+    if (!negative.length) notes.push('当前报告未列出反对证据。缺少反证也不能证实原因。');
+    if (cause && negative.length && !negative.some(e => e.cause === leading.cause)) {
+      notes.push('对首位候选“'+cause+'”，报告没有列出直接反对证据。');
+    }
+    for (const item of visible) {
+      notes.push('关于“'+readableCause(item.cause)+'”，'+evidenceSummary(item)+'。');
+    }
+    if (visible.length < negative.length) notes.push('问答预算内未列全反对证据，请核对完整报告。');
+    if (!supported) notes.push('本次未确认异常原因。');
+    return {mode:'local-report',answer:notes.join(''),referenceIds:references(visible),suggestions:[...SUGGESTIONS.counter]};
+  }
+  const evidence = leadingEvidence.filter(item => selectedIds.has(item.evidenceId));
   const supports = evidence.filter(item => item.polarity === 'supports');
   const contradictions = evidence.filter(item => item.polarity === 'contradicts');
+  const budgetLimited = evidence.length < leadingEvidence.length;
+  if (topic !== 'gaps' && budgetLimited &&
+      (!evidence.length || (topic !== 'evidence' && !supports.length))) {
+    return {
+      mode: 'local-report',
+      answer: '本次问答预算内的证据不足以说明首位候选原因。请查看完整报告中的支持和反对记录。',
+      referenceIds: [],
+      suggestions: [...SUGGESTIONS[topic]],
+    };
+  }
   const gaps = missingMetricLabels(report);
   const verdictGap = gapFromVerdict(report);
   const gapText = [
-    gaps.length ? `报告标记待补查或缺失的指标：${gaps.join('、')}。` : undefined,
     verdictGap,
+    gaps.length ? `报告标记待补查或缺失的指标：${gaps.join('、')}。` : undefined,
   ].filter(Boolean).join(' ') || (supported ? '报告未标记明确缺失指标。' :
     '报告未标记明确缺失指标；可复核数据口径、日期覆盖和反对证据。');
   let answer: string;
+  const scopeNote = report.verification.orderCheck?.outcome === 'basket_change'
+    ? '可比有货日的订单量未明显减少，每单件数下降。请先核对件单量与订单统计口径。'
+    : report.verification.orderCheck?.outcome === 'before_gap'
+      ? '转化判断仅适用于前段有货日。后续零成交日库存缺失，该日原因仍需核对。' : '';
 
   switch (topic) {
     case 'cause':
@@ -195,9 +277,19 @@ export function answerFromReport(report: DiagnosisReport, message: string): Loca
         : `报告尚未形成通过核验的原因结论。${gapText}可继续查看证据和补查方向。`;
   }
 
+  if (scopeNote) answer = scopeNote + (topic === 'gaps' || topic === 'advice' ? '' : answer);
+  const later = supported && supports.length && report.verification.initialCause === leading?.cause &&
+    report.verification.laterCause === 'stockout' && topic !== 'gaps'
+    ? report.evidence.find(item => item.caseId === report.diagnosisCase.caseId &&
+      item.cause === 'stockout' && item.temporalRole === 'later_contributor' &&
+      item.polarity === 'supports' && selectedIds.has(item.evidenceId)) : undefined;
+  if (later) {
+    answer += '缺货出现在初跌之后，可能进一步拉低销量，建议核对库存与到货记录。';
+    evidence.push(later);
+  }
   return {
     mode: 'local-report',
-    answer,
+    answer: budgetLimited ? `${answer} 本次问答只纳入了部分证据，其余记录见完整报告。` : answer,
     referenceIds: topic === 'gaps' ? [] : references(evidence),
     suggestions: [...SUGGESTIONS[topic]],
   };

@@ -63,7 +63,23 @@
                 <h1>电商经营异常诊断系统</h1>
                 <p class="hero-description">上传单店单 SKU 经营数据，预检后启动只读 Agent 诊断，查看原因、证据和经营建议。</p>
               </div>
-              <a class="primary-link" href="#diagnosis" id="jump-result" hidden>查看诊断结果</a>
+              <a class="primary-link" href="#result-overview" id="jump-result" hidden>查看诊断结果</a>
+            </div>
+            <div class="sample-launch">
+              <div class="sample-copy"><label for="demo-sample">快速体验<span id="demo-label">合成数据</span></label>
+                <p id="demo-feedback" role="status" aria-live="polite">选择一份经营报表，现场运行预检与只读诊断。</p>
+              </div>
+              <select id="demo-sample" aria-describedby="demo-feedback">
+                <option value="02">02 · 销量与访客同步变化</option>
+                <option value="04">04 · 关键数据中断</option>
+                <option value="basket">反例 · 流量增长却少卖了</option>
+                <option value="uci">UCI · 公开历史交易</option>
+                <option value="06">06 · 销量连续七天归零</option>
+                <option value="01">01 · 渠道访问变化</option>
+                <option value="03">03 · 访客与支付订单</option>
+                <option value="05">05 · 活动前后对比</option>
+              </select>
+              <button id="demo-run" type="button" class="primary-button">运行示例</button>
             </div>
             <div id="provenance-banner" class="provenance-banner" role="status" aria-live="polite">尚未提交数据。上传文件中的来源和合成标记属于上传者声明，系统不会自动核实真实业务来源。</div>
           </section>
@@ -125,8 +141,13 @@
           </section>
 
           <div id="result-empty" class="panel result-empty"><h2>诊断结果将在这里显示</h2><p>完成数据预检并启动诊断后，可查看销量趋势、候选原因、证据、Agent 执行轨迹和完整报告。</p></div>
-          <section id="result-overview" class="result-overview" hidden>
-            <div class="section-heading"><div><span class="section-index">02 / RESULT</span><h2>本次诊断概览</h2><p>以下结果仅适用于当前门店、SKU 和所选时间窗口。</p></div></div>
+          <section id="result-overview" class="result-overview" hidden tabindex="-1">
+            <div class="section-heading"><div><span class="section-index">02 / RESULT</span><h2>本次诊断概览</h2></div>
+              <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a href="#experiments">算法实验</a></div>
+            </div>
+            <div id="demo-verdict" aria-live="polite"></div>
+            <p id="order-check" hidden></p>
+            <p id="coverage-note"></p>
             <div class="scope-bar">
               <div><span>门店</span><strong id="scope-store">—</strong></div>
               <div><span>商品 SKU</span><strong id="scope-sku">—</strong></div>
@@ -134,6 +155,10 @@
               <div><span>异常周期</span><strong id="scope-anomaly">—</strong></div>
             </div>
             <div id="kpi-grid" class="kpi-grid" aria-label="诊断概览指标"></div>
+            <article class="panel path-panel" aria-label="本次诊断的五个模块">
+              <div id="module-path" role="group" aria-label="选择要复核的模块"></div>
+              <div id="path-detail" aria-live="polite"></div>
+            </article>
           </section>
 
         <section id="diagnosis" class="section-block" hidden>
@@ -168,13 +193,31 @@
         </div>
 
         <div id="view-experiments" class="workspace-view" hidden>
-          <section id="experiments" class="hero-section experiments-hero"><div class="eyebrow"><span class="eyebrow-line"></span>ALGORITHM EVALUATION</div><h1>五模块算法实验</h1><p class="hero-description">对照普通基线、完整方法与关键消融；本区使用合成评测案例（已用于调试），不混入工作台上传的数据。</p><div id="experiment-provenance" class="provenance-banner demo" role="status" aria-live="polite">正在读取实验结果。合成案例不代表真实店铺效果。</div></section>
+          <section id="experiments" class="hero-section experiments-hero">
+            <div class="mock-heading"><h1>五模块算法实验</h1><span>mock-v1 · 固定合成评测</span></div>
+            <div id="mock-comparison" aria-label="固定合成评测的五模块配对结果">正在核对合成评测结果…</div>
+            <section id="replay" class="panel" aria-labelledby="replay-title">
+              <div class="replay-header">
+                <div><h2 id="replay-title">现场对照</h2><p id="replay-prompt">在上方选择一个模块，现场重算单例。</p></div>
+                <div class="replay-controls">
+                  <select id="replay-parameter" aria-label="现场对照条件" hidden></select>
+                  <button id="replay-start" class="primary-button" type="button" disabled>运行对照</button>
+                </div>
+              </div>
+              <div id="replay-output" role="status" aria-live="polite"></div>
+            </section>
+            <details id="extended-review" class="panel">
+              <summary>进一步验证 · 更强对照、失败案例与公开交易</summary>
+              <div id="extended-content" aria-live="polite">展开后读取本地实验记录。</div>
+            </details>
+          </section>
 
         <section id="experiment-results" class="section-block experiments-section">
           <div class="section-heading">
-            <div><span class="section-index">01 / EVALUATION</span><h2>模块指标与消融</h2><p>每个模块均展示普通基线、完整方法与关键消融。</p></div>
+            <div><span class="section-index">REGRESSION / 01</span><h2>早期回归实验</h2><p>以下结果来自另一组合成调试案例，指标与上方的固定评测分开计算。</p></div>
             <span id="evaluation-source" class="data-badge">—</span>
           </div>
+          <div id="experiment-provenance" class="provenance-banner demo" role="status" aria-live="polite">正在读取回归实验结果…</div>
           <div id="evaluation-meta" class="evaluation-meta"></div>
           <article id="stress-panel" class="panel stress-panel" hidden>
             <div class="stress-heading"><div><span class="section-index">STRESS / BOUNDARY</span><h3>跨模块压力检查</h3><p>固定手工场景的机制与边界检查；通过率不是业务诊断准确率。</p></div><div id="stress-summary" class="stress-count"></div></div>
@@ -191,7 +234,7 @@
         </section>
 
         <section id="cases" class="section-block">
-          <div class="section-heading"><div><span class="section-index">02 / CASES</span><h2>案例与错误分析</h2><p>保留失败样例，用于检查方法是否只在少数简单情形有效。</p></div><div class="section-actions"><a id="case-export" class="export-link" href="/api/evaluations/cases.csv" download="synthetic-evaluation-cases.csv" hidden>导出合成评测 CSV</a><span id="case-count" class="data-badge">—</span></div></div>
+          <div class="section-heading"><div><span class="section-index">REGRESSION / 02</span><h2>回归案例与错误分析</h2><p>保留失败样例，用于检查方法是否只在少数简单情形有效。</p></div><div class="section-actions"><a id="case-export" class="export-link" href="/api/evaluations/cases.csv" download="synthetic-evaluation-cases.csv" hidden>导出回归案例 CSV</a><span id="case-count" class="data-badge">—</span></div></div>
           <div class="panel cases-panel"><div class="table-header case-toolbar"><div><h3>评测案例</h3><p>程序评测结果显示完整查询指标数；无证据结论会标明“保留判断”。</p></div><div class="filters"><input id="case-search" type="search" placeholder="搜索案例 ID / SKU" aria-label="搜索案例" /><select id="case-filter" aria-label="筛选评测结果"><option value="all">全部结果</option><option value="correct">正确</option><option value="incorrect">错误</option><option value="abstained">未下结论</option></select></div></div><div class="table-scroll"><table class="cases-table"><caption class="sr-only">诊断案例及预测结果</caption><thead><tr><th scope="col">案例 / SKU</th><th scope="col">场景</th><th scope="col">标注原因</th><th scope="col">系统结论</th><th scope="col">结果</th><th scope="col">查询指标数</th></tr></thead><tbody id="case-rows"></tbody></table></div><div id="case-empty" class="empty-state" hidden>没有符合条件的案例。</div></div>
         </section>
 

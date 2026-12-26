@@ -1,0 +1,6616 @@
+{
+  "datasetVersion": "mock-v1",
+  "seed": 20261202,
+  "synthetic": true,
+  "split": "evaluation",
+  "exploratory": true,
+  "independenceVerified": false,
+  "labelSource": "scripted scenarios",
+  "manifestSha256": "3626ac02c1c5cc46028cac1c8610b74f8ab4043c7027e1c4abcfba067ad207d4",
+  "environment": {
+    "node": "v24.15.0",
+    "sourceSha256": "3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80",
+    "sourceFiles": [
+      "eval/external.ts",
+      "eval/independent-review.ts",
+      "eval/m12-challenge.ts",
+      "eval/m2-balanced.ts",
+      "eval/m3-challenge.ts",
+      "eval/m45-challenge.ts",
+      "eval/mock-mechanisms.ts",
+      "eval/modules-1-3.ts",
+      "eval/modules-4-5.ts",
+      "eval/order-check.ts",
+      "eval/run.ts",
+      "eval/scenario-shift.ts",
+      "eval/source-snapshot.ts",
+      "eval/stress.ts",
+      "eval/supply-challenge.ts",
+      "eval/token-audit.ts",
+      "eval/token-crosscheck.ts",
+      "eval/uci-replay.ts",
+      "src/agent/diagnose.ts",
+      "src/agent/task-executor.ts",
+      "src/algorithms/context-budget.ts",
+      "src/algorithms/context-selection-variant.ts",
+      "src/algorithms/daily-observations.ts",
+      "src/algorithms/order-accounting.ts",
+      "src/algorithms/ranking.ts",
+      "src/algorithms/scheduler.ts",
+      "src/algorithms/tool-gate.ts",
+      "src/algorithms/verification.ts",
+      "src/assistant/local-report.ts",
+      "src/cli.ts",
+      "src/data/fixtures.ts",
+      "src/data/json-tools.ts",
+      "src/domain/contracts.ts",
+      "src/domain/validation.ts",
+      "src/experiments/replay.ts",
+      "src/experiments/review.ts",
+      "src/server.ts"
+    ]
+  },
+  "caseCount": 72,
+  "maxQueries": 6,
+  "counts": {
+    "single": 48,
+    "mixed": 12,
+    "mixedLabels": 24,
+    "orderedMixed": 12,
+    "insufficient": 12
+  },
+  "module4": {
+    "fixed": {
+      "singleTop1": 36,
+      "mixedTop2": 20,
+      "bothFound": 8,
+      "mixedFirst": 4,
+      "bothOrdered": 4
+    },
+    "upstreamFirst": {
+      "singleTop1": 48,
+      "mixedTop2": 24,
+      "bothFound": 12,
+      "mixedFirst": 4,
+      "bothOrdered": 4
+    },
+    "onsetThenPriority": {
+      "singleTop1": 48,
+      "mixedTop2": 24,
+      "bothFound": 12,
+      "mixedFirst": 12,
+      "bothOrdered": 12
+    },
+    "withoutTemporal": {
+      "singleTop1": 48,
+      "mixedTop2": 24,
+      "bothFound": 12,
+      "mixedFirst": 4,
+      "bothOrdered": 4
+    },
+    "full": {
+      "singleTop1": 48,
+      "mixedTop2": 20,
+      "bothFound": 8,
+      "mixedFirst": 12,
+      "bothOrdered": 8
+    },
+    "positiveOnly": {
+      "singleTop1": 48,
+      "mixedTop2": 16,
+      "bothFound": 4,
+      "mixedFirst": 12,
+      "bothOrdered": 4
+    }
+  },
+  "module5": {
+    "fixed": {
+      "correct": 72,
+      "unsafe": 0,
+      "falseAbstentions": 0,
+      "mixedFirst": 12,
+      "queries": 310,
+      "queriesOnSupportedLabels": 256,
+      "queriesOnInsufficientLabels": 54,
+      "failedCaseIds": []
+    },
+    "fixedSalesRetry": {
+      "correct": 72,
+      "unsafe": 0,
+      "falseAbstentions": 0,
+      "mixedFirst": 12,
+      "queries": 292,
+      "queriesOnSupportedLabels": 256,
+      "queriesOnInsufficientLabels": 36,
+      "failedCaseIds": []
+    },
+    "fixedSalesGate": {
+      "correct": 72,
+      "unsafe": 0,
+      "falseAbstentions": 0,
+      "mixedFirst": 12,
+      "queries": 289,
+      "queriesOnSupportedLabels": 256,
+      "queriesOnInsufficientLabels": 33,
+      "failedCaseIds": []
+    },
+    "targeted": {
+      "correct": 72,
+      "unsafe": 0,
+      "falseAbstentions": 0,
+      "mixedFirst": 12,
+      "queries": 285,
+      "queriesOnSupportedLabels": 252,
+      "queriesOnInsufficientLabels": 33,
+      "failedCaseIds": []
+    }
+  },
+  "pairedQueries": {
+    "fixed": {
+      "fewer": 17,
+      "same": 47,
+      "more": 8,
+      "totalDifference": -25,
+      "perCaseDifference95": [
+        -0.5694,
+        -0.125
+      ],
+      "excludingOneFamilyRange": [
+        -29,
+        -16
+      ],
+      "byFamily": {
+        "archived-ledger-only": {
+          "cases": 3,
+          "difference": -9
+        },
+        "campaign-pauses": {
+          "cases": 4,
+          "difference": 0
+        },
+        "channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "checkout-and-channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "coupon-ends-and-deliveries-slip": {
+          "cases": 4,
+          "difference": -8
+        },
+        "infrequent-ledger-snapshots": {
+          "cases": 3,
+          "difference": -3
+        },
+        "intermittent-delivery": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-list-price-increase": {
+          "cases": 4,
+          "difference": 4
+        },
+        "late-page-change": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-supply-stop": {
+          "cases": 4,
+          "difference": 0
+        },
+        "ordinary-weekly-variation": {
+          "cases": 3,
+          "difference": 0
+        },
+        "outage-then-exposure-loss": {
+          "cases": 4,
+          "difference": 0
+        },
+        "payment-provider-flaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "phased-checkout-rollout": {
+          "cases": 4,
+          "difference": 0
+        },
+        "short-campaigns-lapse": {
+          "cases": 4,
+          "difference": -4
+        },
+        "staged-markup": {
+          "cases": 4,
+          "difference": 4
+        },
+        "two-sales-ledgers-disagree": {
+          "cases": 3,
+          "difference": -9
+        },
+        "two-supply-gaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "weekend-placement-lost": {
+          "cases": 4,
+          "difference": 0
+        }
+      }
+    },
+    "fixedSalesRetry": {
+      "fewer": 11,
+      "same": 53,
+      "more": 8,
+      "totalDifference": -7,
+      "perCaseDifference95": [
+        -0.25,
+        0.0556
+      ],
+      "excludingOneFamilyRange": [
+        -11,
+        1
+      ],
+      "byFamily": {
+        "archived-ledger-only": {
+          "cases": 3,
+          "difference": 0
+        },
+        "campaign-pauses": {
+          "cases": 4,
+          "difference": 0
+        },
+        "channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "checkout-and-channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "coupon-ends-and-deliveries-slip": {
+          "cases": 4,
+          "difference": -8
+        },
+        "infrequent-ledger-snapshots": {
+          "cases": 3,
+          "difference": -3
+        },
+        "intermittent-delivery": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-list-price-increase": {
+          "cases": 4,
+          "difference": 4
+        },
+        "late-page-change": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-supply-stop": {
+          "cases": 4,
+          "difference": 0
+        },
+        "ordinary-weekly-variation": {
+          "cases": 3,
+          "difference": 0
+        },
+        "outage-then-exposure-loss": {
+          "cases": 4,
+          "difference": 0
+        },
+        "payment-provider-flaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "phased-checkout-rollout": {
+          "cases": 4,
+          "difference": 0
+        },
+        "short-campaigns-lapse": {
+          "cases": 4,
+          "difference": -4
+        },
+        "staged-markup": {
+          "cases": 4,
+          "difference": 4
+        },
+        "two-sales-ledgers-disagree": {
+          "cases": 3,
+          "difference": 0
+        },
+        "two-supply-gaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "weekend-placement-lost": {
+          "cases": 4,
+          "difference": 0
+        }
+      }
+    },
+    "fixedSalesGate": {
+      "fewer": 8,
+      "same": 56,
+      "more": 8,
+      "totalDifference": -4,
+      "perCaseDifference95": [
+        -0.1944,
+        0.0833
+      ],
+      "excludingOneFamilyRange": [
+        -8,
+        4
+      ],
+      "byFamily": {
+        "archived-ledger-only": {
+          "cases": 3,
+          "difference": 0
+        },
+        "campaign-pauses": {
+          "cases": 4,
+          "difference": 0
+        },
+        "channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "checkout-and-channel-taper": {
+          "cases": 4,
+          "difference": 0
+        },
+        "coupon-ends-and-deliveries-slip": {
+          "cases": 4,
+          "difference": -8
+        },
+        "infrequent-ledger-snapshots": {
+          "cases": 3,
+          "difference": 0
+        },
+        "intermittent-delivery": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-list-price-increase": {
+          "cases": 4,
+          "difference": 4
+        },
+        "late-page-change": {
+          "cases": 4,
+          "difference": 0
+        },
+        "late-supply-stop": {
+          "cases": 4,
+          "difference": 0
+        },
+        "ordinary-weekly-variation": {
+          "cases": 3,
+          "difference": 0
+        },
+        "outage-then-exposure-loss": {
+          "cases": 4,
+          "difference": 0
+        },
+        "payment-provider-flaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "phased-checkout-rollout": {
+          "cases": 4,
+          "difference": 0
+        },
+        "short-campaigns-lapse": {
+          "cases": 4,
+          "difference": -4
+        },
+        "staged-markup": {
+          "cases": 4,
+          "difference": 4
+        },
+        "two-sales-ledgers-disagree": {
+          "cases": 3,
+          "difference": 0
+        },
+        "two-supply-gaps": {
+          "cases": 4,
+          "difference": 0
+        },
+        "weekend-placement-lost": {
+          "cases": 4,
+          "difference": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "caseId": "c-054a4a8b5dabeff0",
+      "family": "short-campaigns-lapse",
+      "label": {
+        "caseId": "c-054a4a8b5dabeff0",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "conversion_decline": 0.2827,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-07ca9bbbd89fb671",
+      "family": "short-campaigns-lapse",
+      "label": {
+        "caseId": "c-07ca9bbbd89fb671",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "conversion_decline": 0.0845,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-0ce833ae7bb1e115",
+      "family": "infrequent-ledger-snapshots",
+      "label": {
+        "caseId": "c-0ce833ae7bb1e115",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        }
+      },
+      "agentReason": "目前仅有支付订单数可供比较，商品成交件数的日期覆盖不足，无法核验销量下降",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-0d41a4a9533843ee",
+      "family": "archived-ledger-only",
+      "label": {
+        "caseId": "c-0d41a4a9533843ee",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "traffic_decline": 0,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "销量记录过期，两个时间窗缺少足够有效日期，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-1034c6cecd4cb9a8",
+      "family": "payment-provider-flaps",
+      "label": {
+        "caseId": "c-1034c6cecd4cb9a8",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-116fdc2e924b2c0f",
+      "family": "campaign-pauses",
+      "label": {
+        "caseId": "c-116fdc2e924b2c0f",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-179255046610cc7d",
+      "family": "short-campaigns-lapse",
+      "label": {
+        "caseId": "c-179255046610cc7d",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "conversion_decline": 0.2149,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-218d28a6d2550470",
+      "family": "campaign-pauses",
+      "label": {
+        "caseId": "c-218d28a6d2550470",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-223ddb02d75bdebc",
+      "family": "checkout-and-channel-taper",
+      "label": {
+        "caseId": "c-223ddb02d75bdebc",
+        "causes": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "conversion_decline",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "full": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-2292d37c3aea568f",
+      "family": "coupon-ends-and-deliveries-slip",
+      "label": {
+        "caseId": "c-2292d37c3aea568f",
+        "causes": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "price_or_promotion_change",
+        "stockout"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "stockout"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "stockout": 0.4,
+        "conversion_decline": 0.3,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持价格或促销变化为初始可能原因，缺货可能是后续加重因素；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-22ec5b48823827a1",
+      "family": "weekend-placement-lost",
+      "label": {
+        "caseId": "c-22ec5b48823827a1",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 0.6352,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-2be1b090743bf4a4",
+      "family": "two-supply-gaps",
+      "label": {
+        "caseId": "c-2be1b090743bf4a4",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-31a0d2786f4fa162",
+      "family": "channel-taper",
+      "label": {
+        "caseId": "c-31a0d2786f4fa162",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-32478b874432e54c",
+      "family": "staged-markup",
+      "label": {
+        "caseId": "c-32478b874432e54c",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.5886,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-32c79b35ca594c58",
+      "family": "two-sales-ledgers-disagree",
+      "label": {
+        "caseId": "c-32c79b35ca594c58",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "同日销量来源相互冲突，无法判断销量降幅，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-353779507a37a001",
+      "family": "infrequent-ledger-snapshots",
+      "label": {
+        "caseId": "c-353779507a37a001",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        }
+      },
+      "agentReason": "目前仅有支付订单数可供比较，商品成交件数的日期覆盖不足，无法核验销量下降",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-3917a3af85381a3b",
+      "family": "campaign-pauses",
+      "label": {
+        "caseId": "c-3917a3af85381a3b",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-3a375d851cfaa08e",
+      "family": "weekend-placement-lost",
+      "label": {
+        "caseId": "c-3a375d851cfaa08e",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 0.6141,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-3b51c7c0f82384af",
+      "family": "coupon-ends-and-deliveries-slip",
+      "label": {
+        "caseId": "c-3b51c7c0f82384af",
+        "causes": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "price_or_promotion_change",
+        "stockout"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "stockout"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "stockout": 0.4,
+        "conversion_decline": 0.3,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持价格或促销变化为初始可能原因，缺货可能是后续加重因素；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-3bfbda553c2dbc13",
+      "family": "late-supply-stop",
+      "label": {
+        "caseId": "c-3bfbda553c2dbc13",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-41aa72b6ec033b2b",
+      "family": "intermittent-delivery",
+      "label": {
+        "caseId": "c-41aa72b6ec033b2b",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-443f74ee54ac6134",
+      "family": "outage-then-exposure-loss",
+      "label": {
+        "caseId": "c-443f74ee54ac6134",
+        "causes": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "stockout",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-46ff28002f64072b",
+      "family": "late-page-change",
+      "label": {
+        "caseId": "c-46ff28002f64072b",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-47a0d687343bdad7",
+      "family": "intermittent-delivery",
+      "label": {
+        "caseId": "c-47a0d687343bdad7",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-4e8845a6ce23cb97",
+      "family": "staged-markup",
+      "label": {
+        "caseId": "c-4e8845a6ce23cb97",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.9621,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-51f2436a322c8c72",
+      "family": "ordinary-weekly-variation",
+      "label": {
+        "caseId": "c-51f2436a322c8c72",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [],
+        "upstreamFirst": [],
+        "onsetThenPriority": [],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-522b54cbd082c083",
+      "family": "two-sales-ledgers-disagree",
+      "label": {
+        "caseId": "c-522b54cbd082c083",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "同日销量来源相互冲突，无法判断销量降幅，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-52ae9c9f4548eac5",
+      "family": "outage-then-exposure-loss",
+      "label": {
+        "caseId": "c-52ae9c9f4548eac5",
+        "causes": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "stockout",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-54ef95441ea0e9a8",
+      "family": "phased-checkout-rollout",
+      "label": {
+        "caseId": "c-54ef95441ea0e9a8",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-55d15b1fd0ee7f88",
+      "family": "late-list-price-increase",
+      "label": {
+        "caseId": "c-55d15b1fd0ee7f88",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.7441,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-58b023c53bdd8b7f",
+      "family": "late-supply-stop",
+      "label": {
+        "caseId": "c-58b023c53bdd8b7f",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-5dd07ddfd40b3bc4",
+      "family": "intermittent-delivery",
+      "label": {
+        "caseId": "c-5dd07ddfd40b3bc4",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-614e93dfd7c1e429",
+      "family": "checkout-and-channel-taper",
+      "label": {
+        "caseId": "c-614e93dfd7c1e429",
+        "causes": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "conversion_decline",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "full": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-61f59211564533fb",
+      "family": "late-page-change",
+      "label": {
+        "caseId": "c-61f59211564533fb",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-64f329d002a0c53b",
+      "family": "two-supply-gaps",
+      "label": {
+        "caseId": "c-64f329d002a0c53b",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-69705986d92d055c",
+      "family": "phased-checkout-rollout",
+      "label": {
+        "caseId": "c-69705986d92d055c",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-69caf983b0399cf0",
+      "family": "payment-provider-flaps",
+      "label": {
+        "caseId": "c-69caf983b0399cf0",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-70421a3946154259",
+      "family": "weekend-placement-lost",
+      "label": {
+        "caseId": "c-70421a3946154259",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 0.5178,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-7436723efb24e1ee",
+      "family": "ordinary-weekly-variation",
+      "label": {
+        "caseId": "c-7436723efb24e1ee",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [],
+        "upstreamFirst": [],
+        "onsetThenPriority": [],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-7869dae08370495d",
+      "family": "two-sales-ledgers-disagree",
+      "label": {
+        "caseId": "c-7869dae08370495d",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "同日销量来源相互冲突，无法判断销量降幅，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-81d1f0900a093e64",
+      "family": "late-supply-stop",
+      "label": {
+        "caseId": "c-81d1f0900a093e64",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-84e9b2538c5c4909",
+      "family": "archived-ledger-only",
+      "label": {
+        "caseId": "c-84e9b2538c5c4909",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "traffic_decline": 0,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "销量记录过期，两个时间窗缺少足够有效日期，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-8f97aee63771fa2b",
+      "family": "checkout-and-channel-taper",
+      "label": {
+        "caseId": "c-8f97aee63771fa2b",
+        "causes": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "conversion_decline",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "full": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-967b2362a196f721",
+      "family": "payment-provider-flaps",
+      "label": {
+        "caseId": "c-967b2362a196f721",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-96ada4279077a945",
+      "family": "archived-ledger-only",
+      "label": {
+        "caseId": "c-96ada4279077a945",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "traffic_decline": 0,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "traffic_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "units_sold"
+          ]
+        }
+      },
+      "agentReason": "销量记录过期，两个时间窗缺少足够有效日期，复查后仍缺少可靠的销量依据",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-9743088c76f973c5",
+      "family": "short-campaigns-lapse",
+      "label": {
+        "caseId": "c-9743088c76f973c5",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "conversion_decline": 0.2156,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-9cf263504e8ef374",
+      "family": "phased-checkout-rollout",
+      "label": {
+        "caseId": "c-9cf263504e8ef374",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-a13ef19098905867",
+      "family": "late-list-price-increase",
+      "label": {
+        "caseId": "c-a13ef19098905867",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.9442,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-a1db4a09974bde80",
+      "family": "weekend-placement-lost",
+      "label": {
+        "caseId": "c-a1db4a09974bde80",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 0.5907,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-a5b8cc0681aa6e56",
+      "family": "coupon-ends-and-deliveries-slip",
+      "label": {
+        "caseId": "c-a5b8cc0681aa6e56",
+        "causes": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "price_or_promotion_change",
+        "stockout"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "stockout"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "stockout": 0.4,
+        "conversion_decline": 0.3,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持价格或促销变化为初始可能原因，缺货可能是后续加重因素；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-ab3f11c4341ba13c",
+      "family": "outage-then-exposure-loss",
+      "label": {
+        "caseId": "c-ab3f11c4341ba13c",
+        "causes": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "stockout",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-ab5a4a8049ee2020",
+      "family": "two-supply-gaps",
+      "label": {
+        "caseId": "c-ab5a4a8049ee2020",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-b7aa08901daf6b21",
+      "family": "outage-then-exposure-loss",
+      "label": {
+        "caseId": "c-b7aa08901daf6b21",
+        "causes": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "stockout",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "traffic_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-b960beef03219f87",
+      "family": "channel-taper",
+      "label": {
+        "caseId": "c-b960beef03219f87",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-bd07544aea772ebd",
+      "family": "two-supply-gaps",
+      "label": {
+        "caseId": "c-bd07544aea772ebd",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-cb839244cc309274",
+      "family": "infrequent-ledger-snapshots",
+      "label": {
+        "caseId": "c-cb839244cc309274",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "conversion_decline",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "paid_orders"
+          ]
+        }
+      },
+      "agentReason": "目前仅有支付订单数可供比较，商品成交件数的日期覆盖不足，无法核验销量下降",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-d446fe7e743693c0",
+      "family": "payment-provider-flaps",
+      "label": {
+        "caseId": "c-d446fe7e743693c0",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-d88ceb9f1b6fbe06",
+      "family": "coupon-ends-and-deliveries-slip",
+      "label": {
+        "caseId": "c-d88ceb9f1b6fbe06",
+        "causes": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "price_or_promotion_change",
+        "stockout"
+      ],
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "stockout"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8,
+        "stockout": 0.4,
+        "conversion_decline": 0.3,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 4,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "promotion_active"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持价格或促销变化为初始可能原因，缺货可能是后续加重因素；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-d8fde244f05d0d40",
+      "family": "phased-checkout-rollout",
+      "label": {
+        "caseId": "c-d8fde244f05d0d40",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-dae9230393ac66f6",
+      "family": "late-list-price-increase",
+      "label": {
+        "caseId": "c-dae9230393ac66f6",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.8534,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-dc755a4a48c63538",
+      "family": "checkout-and-channel-taper",
+      "label": {
+        "caseId": "c-dc755a4a48c63538",
+        "causes": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": [
+        "conversion_decline",
+        "traffic_decline"
+      ],
+      "ranking": {
+        "fixed": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "conversion_decline"
+        ],
+        "full": [
+          "conversion_decline",
+          "traffic_decline"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "traffic_decline": -0.5,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-dee77b998abb3fc7",
+      "family": "late-supply-stop",
+      "label": {
+        "caseId": "c-dee77b998abb3fc7",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    },
+    {
+      "caseId": "c-dff383acf00d634e",
+      "family": "ordinary-weekly-variation",
+      "label": {
+        "caseId": "c-dff383acf00d634e",
+        "causes": [],
+        "decisionSupported": false
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [],
+        "upstreamFirst": [],
+        "onsetThenPriority": [],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "stockout"
+        ],
+        "positiveOnly": []
+      },
+      "fullScores": {
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "insufficient",
+          "cause": "stockout",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "agentPositiveCandidates": []
+    },
+    {
+      "caseId": "c-dfffd2ee430458bd",
+      "family": "staged-markup",
+      "label": {
+        "caseId": "c-dfffd2ee430458bd",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.9625,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-e363ea2e17489c97",
+      "family": "channel-taper",
+      "label": {
+        "caseId": "c-e363ea2e17489c97",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-e3d426ade7c47950",
+      "family": "staged-markup",
+      "label": {
+        "caseId": "c-e3d426ade7c47950",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 1,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-eef91a6b7b6e2d82",
+      "family": "campaign-pauses",
+      "label": {
+        "caseId": "c-eef91a6b7b6e2d82",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 0.9369,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-ef63c855bf9acce1",
+      "family": "late-list-price-increase",
+      "label": {
+        "caseId": "c-ef63c855bf9acce1",
+        "causes": [
+          "price_or_promotion_change"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "upstreamFirst": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "full": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "price_or_promotion_change",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "price_or_promotion_change": 0.4702,
+        "conversion_decline": 0.3,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 5,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "price_or_promotion_change",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将价格或促销变化列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "price_or_promotion_change",
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-f070a4f408db777d",
+      "family": "late-page-change",
+      "label": {
+        "caseId": "c-f070a4f408db777d",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-f3671aedc8e4ac64",
+      "family": "channel-taper",
+      "label": {
+        "caseId": "c-f3671aedc8e4ac64",
+        "causes": [
+          "traffic_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "traffic_decline"
+        ],
+        "upstreamFirst": [
+          "traffic_decline"
+        ],
+        "onsetThenPriority": [
+          "traffic_decline"
+        ],
+        "withoutTemporal": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "traffic_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "traffic_decline"
+        ]
+      },
+      "fullScores": {
+        "traffic_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "conversion_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "traffic_decline",
+          "queries": 2,
+          "metrics": [
+            "units_sold",
+            "visitors"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "traffic_decline"
+      ]
+    },
+    {
+      "caseId": "c-f45bf3626edc3ce2",
+      "family": "late-page-change",
+      "label": {
+        "caseId": "c-f45bf3626edc3ce2",
+        "causes": [
+          "conversion_decline"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "full": [
+          "conversion_decline",
+          "price_or_promotion_change"
+        ],
+        "positiveOnly": [
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "conversion_decline": 1,
+        "price_or_promotion_change": -0.7,
+        "stockout": -0.8,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "price",
+            "promotion_active"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "conversion_decline",
+          "queries": 6,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand",
+            "paid_orders",
+            "promotion_active",
+            "price"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "conversion_decline"
+      ]
+    },
+    {
+      "caseId": "c-fcba0b61e102ca07",
+      "family": "intermittent-delivery",
+      "label": {
+        "caseId": "c-fcba0b61e102ca07",
+        "causes": [
+          "stockout"
+        ],
+        "decisionSupported": true
+      },
+      "orderedCauses": null,
+      "ranking": {
+        "fixed": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "upstreamFirst": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "onsetThenPriority": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "withoutTemporal": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "full": [
+          "stockout",
+          "conversion_decline"
+        ],
+        "positiveOnly": [
+          "stockout",
+          "conversion_decline"
+        ]
+      },
+      "fullScores": {
+        "stockout": 1,
+        "conversion_decline": 0.2,
+        "price_or_promotion_change": -0.7,
+        "traffic_decline": -0.8
+      },
+      "decisions": {
+        "fixed": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3
+        },
+        "fixedSalesRetry": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "fixedSalesGate": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        },
+        "targeted": {
+          "status": "supported",
+          "cause": "stockout",
+          "queries": 3,
+          "metrics": [
+            "units_sold",
+            "visitors",
+            "stock_on_hand"
+          ]
+        }
+      },
+      "agentReason": "现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率",
+      "agentPositiveCandidates": [
+        "stockout"
+      ]
+    }
+  ]
+}

@@ -56,6 +56,19 @@ export interface Observation {
 
 export type Cause = 'stockout' | 'traffic_decline' | 'conversion_decline' | 'price_or_promotion_change';
 
+/** Internal experiment controls. A business input cannot set these options. */
+export interface DiagnosticControls {
+  availability: boolean;
+  weekday: boolean;
+  phase: boolean;
+  /** Omitted by the frozen three-factor ablation. */
+  accounting?: boolean;
+}
+
+export const DEFAULT_DIAGNOSTIC_CONTROLS: Readonly<DiagnosticControls> = Object.freeze({
+  availability: true, weekday: true, phase: true, accounting: true,
+});
+
 export interface Evidence {
   evidenceId: string;
   caseId: string;
@@ -65,6 +78,10 @@ export interface Evidence {
   strength: number;
   quality: number;
   temporalMatch: number;
+  /** Present only for dated evidence. Never infer timing from translated prose. */
+  eventDay?: string;
+  salesDropDay?: string;
+  temporalRole?: 'after_onset' | 'later_contributor' | 'uncertain';
   explanation: string;
 }
 
@@ -85,9 +102,25 @@ export interface ToolDecision {
   reason: string;
 }
 
+export interface OrderCheck {
+  outcome: 'basket_change' | 'before_gap';
+  days: number;
+  expectedOrders: number;
+  currentOrders: number;
+  expectedUnitsPerOrder: number;
+  currentUnitsPerOrder: number;
+  expectedUnits: number;
+  currentUnits: number;
+}
+
 export interface Verification {
+  orderCheck?: OrderCheck;
   caseId: string;
   status: 'supported' | 'needs_data' | 'contradicted' | 'insufficient';
   reason: string;
+  salesGap?: 'conflict' | 'stale' | 'missing_units';
+  /** Hypotheses identified under the current evidence, not causal proof. */
+  initialCause?: Cause;
+  laterCause?: Cause;
   nextQuery?: { toolName: string; metric: Metric };
 }

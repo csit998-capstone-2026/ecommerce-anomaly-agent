@@ -1,0 +1,1135 @@
+{
+  "datasetVersion": "uci-online-retail-daily-v1",
+  "synthetic": false,
+  "hasCauseLabels": false,
+  "purpose": "Historical transactions, observed-day volume checks and abstention only. No causal accuracy estimate.",
+  "source": {
+    "citation": "Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository.",
+    "doi": "https://doi.org/10.24432/C5BW33",
+    "page": "https://archive.ics.uci.edu/dataset/352/online+retail",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "archiveSha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b"
+  },
+  "aggregatedAt": "2026-12-25T16:57:35Z",
+  "timeMeaning": "Local aggregate generation and capture, not the original retailer's update time.",
+  "manifestSha256": "0a0bad70132973f58ef2e12cb2c36e552d842b4baa3e9680c8d55a127de2e257",
+  "dailySha256": "913f10a4ad78e207f8d99462ac4cfc5a025abdd243ff0804b87010ddc3355954",
+  "environment": {
+    "node": "v24.15.0",
+    "sourceSha256": "3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80",
+    "sourceFiles": [
+      "eval/external.ts",
+      "eval/independent-review.ts",
+      "eval/m12-challenge.ts",
+      "eval/m2-balanced.ts",
+      "eval/m3-challenge.ts",
+      "eval/m45-challenge.ts",
+      "eval/mock-mechanisms.ts",
+      "eval/modules-1-3.ts",
+      "eval/modules-4-5.ts",
+      "eval/order-check.ts",
+      "eval/run.ts",
+      "eval/scenario-shift.ts",
+      "eval/source-snapshot.ts",
+      "eval/stress.ts",
+      "eval/supply-challenge.ts",
+      "eval/token-audit.ts",
+      "eval/token-crosscheck.ts",
+      "eval/uci-replay.ts",
+      "src/agent/diagnose.ts",
+      "src/agent/task-executor.ts",
+      "src/algorithms/context-budget.ts",
+      "src/algorithms/context-selection-variant.ts",
+      "src/algorithms/daily-observations.ts",
+      "src/algorithms/order-accounting.ts",
+      "src/algorithms/ranking.ts",
+      "src/algorithms/scheduler.ts",
+      "src/algorithms/tool-gate.ts",
+      "src/algorithms/verification.ts",
+      "src/assistant/local-report.ts",
+      "src/cli.ts",
+      "src/data/fixtures.ts",
+      "src/data/json-tools.ts",
+      "src/domain/contracts.ts",
+      "src/domain/validation.ts",
+      "src/experiments/replay.ts",
+      "src/experiments/review.ts",
+      "src/server.ts"
+    ]
+  },
+  "baselineWindow": {
+    "start": "2011-09-05",
+    "end": "2011-10-02"
+  },
+  "anomalyWindow": {
+    "start": "2011-10-03",
+    "end": "2011-10-30"
+  },
+  "selection": "Baseline observed days descending, baseline units descending, StockCode ascending.",
+  "derivation": "Positive units on eligible non-cancelled, positive-price rows summed by StockCode and workbook calendar date. Missing dates stay unknown.",
+  "minDays": 14,
+  "threshold": 0.1,
+  "caseCount": 60,
+  "observedSkuDays": 2823,
+  "missingSkuDays": 537,
+  "exampleSku": "23203",
+  "exampleSelection": "First baseline-ranked SKU reaching the decline threshold, else the first SKU.",
+  "metrics": {
+    "comparable": 60,
+    "thresholdReached": 25,
+    "belowThreshold": 35,
+    "insufficientCoverage": 0,
+    "withheld": 60,
+    "unsupportedAssertions": 0,
+    "mismatches": 0,
+    "queries": 145
+  },
+  "cases": [
+    {
+      "skuId": "85099B",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 162.29166666666666,
+      "anomalyDailyAverage": 220.875,
+      "changeRatio": 0.36097560975609766,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22197",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 143.45833333333334,
+      "anomalyDailyAverage": 235.75,
+      "changeRatio": 0.6433343014812662,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22952",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 135.45833333333334,
+      "anomalyDailyAverage": 163,
+      "changeRatio": 0.20332205475238374,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "84879",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 120.66666666666667,
+      "anomalyDailyAverage": 109,
+      "changeRatio": -0.09668508287292821,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22386",
+      "baselineDays": 24,
+      "anomalyDays": 20,
+      "baselineDailyAverage": 108.70833333333333,
+      "anomalyDailyAverage": 158.15,
+      "changeRatio": 0.45481027213491765,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23203",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 106.75,
+      "anomalyDailyAverage": 93.33333333333333,
+      "changeRatio": -0.12568306010928965,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21181",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 104.33333333333333,
+      "anomalyDailyAverage": 81.20833333333333,
+      "changeRatio": -0.22164536741214058,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "85123A",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 91.875,
+      "anomalyDailyAverage": 63.291666666666664,
+      "changeRatio": -0.3111111111111111,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21790",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 88.75,
+      "anomalyDailyAverage": 64.70833333333333,
+      "changeRatio": -0.27089201877934277,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22086",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 85.70833333333333,
+      "anomalyDailyAverage": 138.16666666666666,
+      "changeRatio": 0.612056392805056,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21166",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 85.45833333333333,
+      "anomalyDailyAverage": 39.81818181818182,
+      "changeRatio": -0.5340632064181552,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22865",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 85.04166666666667,
+      "anomalyDailyAverage": 61.5,
+      "changeRatio": -0.27682508574228326,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22469",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 78.20833333333333,
+      "anomalyDailyAverage": 44.75,
+      "changeRatio": -0.4278103356419819,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "20724",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 74.375,
+      "anomalyDailyAverage": 65.56521739130434,
+      "changeRatio": -0.11845085860431137,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22411",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 69.16666666666667,
+      "anomalyDailyAverage": 32.27272727272727,
+      "changeRatio": -0.5334063526834611,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23201",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 66.375,
+      "anomalyDailyAverage": 65.04347826086956,
+      "changeRatio": -0.020060591173339914,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22961",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 64.54166666666667,
+      "anomalyDailyAverage": 60.083333333333336,
+      "changeRatio": -0.06907682375726276,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22910",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 62.125,
+      "anomalyDailyAverage": 69.20833333333333,
+      "changeRatio": 0.11401743796109987,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23307",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 60.875,
+      "anomalyDailyAverage": 95.30434782608695,
+      "changeRatio": 0.5655745022765823,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21915",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 59.416666666666664,
+      "anomalyDailyAverage": 141.91304347826087,
+      "changeRatio": 1.3884383194097203,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22866",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 55.916666666666664,
+      "anomalyDailyAverage": 45.083333333333336,
+      "changeRatio": -0.19374068554396418,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22666",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 53.708333333333336,
+      "anomalyDailyAverage": 16.5,
+      "changeRatio": -0.6927851047323507,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23355",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 52,
+      "anomalyDailyAverage": 50.75,
+      "changeRatio": -0.024038461538461564,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "20727",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 51.5,
+      "anomalyDailyAverage": 40.125,
+      "changeRatio": -0.220873786407767,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23202",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 51.5,
+      "anomalyDailyAverage": 43.65217391304348,
+      "changeRatio": -0.15238497256226258,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22720",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 50.125,
+      "anomalyDailyAverage": 24.166666666666668,
+      "changeRatio": -0.5178719866999169,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22993",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 49.208333333333336,
+      "anomalyDailyAverage": 37.791666666666664,
+      "changeRatio": -0.23200677392040647,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "20712",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 48.75,
+      "anomalyDailyAverage": 50.21739130434783,
+      "changeRatio": 0.030100334448160515,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21931",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 48.125,
+      "anomalyDailyAverage": 51.208333333333336,
+      "changeRatio": 0.06406926406926416,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22111",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 44.833333333333336,
+      "anomalyDailyAverage": 17.208333333333332,
+      "changeRatio": -0.6161710037174721,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23206",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 44.333333333333336,
+      "anomalyDailyAverage": 48.17391304347826,
+      "changeRatio": 0.086629617522066,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22355",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 42.791666666666664,
+      "anomalyDailyAverage": 65.04347826086956,
+      "changeRatio": 0.5200033868168157,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21175",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 41.75,
+      "anomalyDailyAverage": 41.54545454545455,
+      "changeRatio": -0.004899292324441973,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "47566",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 41.708333333333336,
+      "anomalyDailyAverage": 26.272727272727273,
+      "changeRatio": -0.37008446099355197,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "35970",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 41.416666666666664,
+      "anomalyDailyAverage": 52.166666666666664,
+      "changeRatio": 0.25955734406438635,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "20728",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 41,
+      "anomalyDailyAverage": 37.40909090909091,
+      "changeRatio": -0.08758314855875837,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21232",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 38.541666666666664,
+      "anomalyDailyAverage": 44.56521739130435,
+      "changeRatio": 0.15628672150411305,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23399",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 36.75,
+      "anomalyDailyAverage": 20.956521739130434,
+      "changeRatio": -0.42975451049985214,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22382",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 35.291666666666664,
+      "anomalyDailyAverage": 33.17391304347826,
+      "changeRatio": -0.060007186489399955,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22960",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 33,
+      "anomalyDailyAverage": 26.130434782608695,
+      "changeRatio": -0.2081686429512517,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23245",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 31.333333333333332,
+      "anomalyDailyAverage": 41.869565217391305,
+      "changeRatio": 0.3362627197039778,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22384",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 30.5,
+      "anomalyDailyAverage": 18.608695652173914,
+      "changeRatio": -0.3898788310762651,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22356",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 29.833333333333332,
+      "anomalyDailyAverage": 31.181818181818183,
+      "changeRatio": 0.04520060944641968,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22112",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 29.583333333333332,
+      "anomalyDailyAverage": 32.541666666666664,
+      "changeRatio": 0.09999999999999987,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22697",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 28.708333333333332,
+      "anomalyDailyAverage": 27.90909090909091,
+      "changeRatio": -0.027840084443857993,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22423",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 27.708333333333332,
+      "anomalyDailyAverage": 42.75,
+      "changeRatio": 0.5428571428571429,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22698",
+      "baselineDays": 24,
+      "anomalyDays": 21,
+      "baselineDailyAverage": 26.75,
+      "anomalyDailyAverage": 28.285714285714285,
+      "changeRatio": 0.057409879839786404,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22726",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 25.583333333333332,
+      "anomalyDailyAverage": 44.04347826086956,
+      "changeRatio": 0.7215691828352924,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23263",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 25.041666666666668,
+      "anomalyDailyAverage": 38.77272727272727,
+      "changeRatio": 0.5483285433368628,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22457",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 23.458333333333332,
+      "anomalyDailyAverage": 33.45454545454545,
+      "changeRatio": 0.42612627159696426,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23207",
+      "baselineDays": 24,
+      "anomalyDays": 21,
+      "baselineDailyAverage": 23.291666666666668,
+      "anomalyDailyAverage": 24.142857142857142,
+      "changeRatio": 0.03654485049833878,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23356",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 22.958333333333332,
+      "anomalyDailyAverage": 20.041666666666668,
+      "changeRatio": -0.12704174228675125,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23328",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 21.666666666666668,
+      "anomalyDailyAverage": 20.916666666666668,
+      "changeRatio": -0.0346153846153846,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "20914",
+      "baselineDays": 24,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 20.875,
+      "anomalyDailyAverage": 17.318181818181817,
+      "changeRatio": -0.17038649972781716,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22561",
+      "baselineDays": 24,
+      "anomalyDays": 21,
+      "baselineDailyAverage": 20.375,
+      "anomalyDailyAverage": 25.714285714285715,
+      "changeRatio": 0.2620508326029798,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "22139",
+      "baselineDays": 24,
+      "anomalyDays": 24,
+      "baselineDailyAverage": 14.166666666666666,
+      "anomalyDailyAverage": 22.458333333333332,
+      "changeRatio": 0.5852941176470587,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21034",
+      "baselineDays": 24,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 6.666666666666667,
+      "anomalyDailyAverage": 9.434782608695652,
+      "changeRatio": 0.41521739130434776,
+      "screen": "below_threshold",
+      "status": "insufficient",
+      "reason": "商品销量降幅未达到异常判断阈值（10.0%），无法核验异常原因",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21212",
+      "baselineDays": 23,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 132.7826086956522,
+      "anomalyDailyAverage": 87.1304347826087,
+      "changeRatio": -0.343811394891945,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "21213",
+      "baselineDays": 23,
+      "anomalyDays": 23,
+      "baselineDailyAverage": 101.17391304347827,
+      "anomalyDailyAverage": 58.21739130434783,
+      "changeRatio": -0.4245810055865922,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    },
+    {
+      "skuId": "23243",
+      "baselineDays": 23,
+      "anomalyDays": 22,
+      "baselineDailyAverage": 88,
+      "anomalyDailyAverage": 13.409090909090908,
+      "changeRatio": -0.8476239669421488,
+      "screen": "threshold_reached",
+      "status": "insufficient",
+      "reason": "必要指标缺失或日期覆盖不足，且没有可继续执行的补查查询",
+      "evidenceCount": 0,
+      "queriedMetrics": [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      "issues": []
+    }
+  ]
+}

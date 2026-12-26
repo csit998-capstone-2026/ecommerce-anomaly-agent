@@ -9,8 +9,22 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "dev": "node src/server.ts",
+    "demo": "node src/server.ts --local-tokenizer",
+    "demo:offline": "node scripts/export-walkthrough.ts",
+    "demo:review": "node scripts/confirmation-view.ts",
+    "check:rehearsal": "node scripts/check-rehearsal.ts",
     "eval": "node eval/run.ts",
     "diagnose": "node src/cli.ts",
-    "example": "node scripts/export-example.ts"
+    "example": "node scripts/export-example.ts",
+    "test:e2e": "node --test e2e/*.test.ts",
+    "verify": "npm test && npm run eval && npm run mock:score && npm run test:e2e",
+    "eval:extended": "node scripts/reproduce.ts",
+    "verify:full": "npm test && npm run eval && npm run eval:extended && npm run test:e2e",
+    "mock:generate": "node scripts/generate-mock-bundle.ts",
+    "mock:score": "node scripts/score-mock-bundle.ts"
+  },
+  "devDependencies": {
+    "js-tiktoken": "1.0.21",
+    "playwright-core": "1.64.1"
   }
 }

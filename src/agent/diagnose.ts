@@ -1,20 +1,22 @@
 import type {
-  Cause, DiagnosisCase, Evidence, Metric, Observation, RankedHypothesis, ToolDecision, Verification,
+  Cause, DiagnosisCase, DiagnosticControls, Evidence, Metric, Observation, RankedHypothesis, ToolDecision, Verification,
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { type FixtureCase, queryFixtureMetric } from '../data/fixtures.ts';
 import { executeTaskGraph, type ExecutableTask } from './task-executor.ts';
 import { budgetFromContextWindow, selectContext, type ContextChunk } from '../algorithms/context-budget.ts';
-import { decideToolCall } from '../algorithms/tool-gate.ts';
+import { decideDiagnosisRead, type ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
 import { rankCauses } from '../algorithms/ranking.ts';
-import { verifyConclusion } from '../algorithms/verification.ts';
+import { summarizeSales, verifyConclusion, type SalesSummary } from '../algorithms/verification.ts';
 
 export interface AgentTraceEvent {
   step: number;
-  kind: 'schedule' | 'repair' | 'tool_decision' | 'tool_result' | 'rank' | 'verify' | 'stop';
+  kind: 'schedule' | 'repair' | 'tool_decision' | 'tool_result' | 'rank' | 'verify' | 'context' | 'stop';
   detail: string;
   metric?: Metric;
   decision?: ToolDecision['action'];
+  rerunTaskIds?: string[];
+  preservedTaskIds?: string[];
 }
 
 export interface DiagnosisReport {
@@ -25,10 +27,12 @@ export interface DiagnosisReport {
   evidence: Evidence[];
   ranking: RankedHypothesis[];
   verification: Verification;
+  salesSummary: SalesSummary;
   queriedMetrics: Metric[];
   trace: AgentTraceEvent[];
   context: ReturnType<typeof selectContext>;
   contextBudgetTokens: number;
+  tokenAccounting: 'heuristic' | 'provided-counter';
   recommendation: string;
   repairRounds: number;
 }
@@ -53,15 +57,13 @@ const CAUSE_LABELS: Record<Cause, string> = {
   price_or_promotion_change: '价格或促销变化',
 };
 
-export interface ReadOnlyDiagnosisTools {
+export interface ReadOnlyDiagnosisTools extends ReadPolicyAdapter {
   /** Must independently enforce the case/store/SKU scope before returning records. */
   queryMetric(metric: Metric, signal?: AbortSignal): Promise<Observation[]> | Observation[];
-  sourceSlug?(metric: Metric): string;
-  sourceActive?(metric: Metric): boolean;
-  sourceState?(metric: Metric): 'healthy' | 'stale' | 'unavailable';
 }
 
 export interface AgentOptions {
+  diagnosticControls?: DiagnosticControls;
   maxFollowUpQueries?: number;
   maxRepairRounds?: number;
   /** Per-tool deadline. Adapters should stop work when the optional signal aborts. */
@@ -70,8 +72,12 @@ export interface AgentOptions {
   contextWindowTokens?: number;
   /** Tokens reserved for system instructions, dialogue, tools, and output. */
   reservedContextTokens?: number;
+  /** Local text counter supplied by a trusted caller, never by a dataset. */
+  contextTokenCounter?: (text: string) => number;
   /** Minimum sales decline required before a cause can be verified. */
   minSalesDeclineRatio?: number;
+  /** Disable only to measure the contribution of the temporal recheck policy. */
+  useOnsetFollowUp?: boolean;
   blockedMetrics?: Metric[];
   provenance?: string;
   synthetic?: boolean;
@@ -99,6 +105,12 @@ function explanationCategory(cause: Cause): ContextChunk['category'] {
 }
 
 function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
+  if (verification.orderCheck?.outcome === 'basket_change') {
+    return '先核对件单量、组合装和订单统计口径。有货日订单量未明显减少，暂不把销量损失归因于支付转化下降。';
+  }
+  if (verification.orderCheck?.outcome === 'before_gap') {
+    return '先核对前段有货日的支付转化。另查零成交日的库存快照，该日原因仍未确定。';
+  }
   if (verification.status !== 'supported' || !ranking[0]) {
     return '当前证据不足以确定原因；先补齐缺失指标并核对数据口径，暂不建议据此自动调整经营策略。';
   }
@@ -108,7 +120,8 @@ function recommendation(verification: Verification, ranking: RankedHypothesis[])
     conversion_decline: '优先核对详情页、支付链路和同口径转化率。',
     price_or_promotion_change: '优先核对调价、促销结束时间与竞争商品活动。',
   };
-  return `当前证据较支持“${CAUSE_LABELS[ranking[0].cause]}”这一假设。${advice[ranking[0].cause]}结论仍需业务复核。`;
+  const later = verification.laterCause === 'stockout' ? '再核查后续缺货日的库存与到货记录。' : '';
+  return `当前证据较支持“${CAUSE_LABELS[ranking[0].cause]}”这一假设。${advice[ranking[0].cause]}${later}结论仍需业务复核。`;
 }
 
 /** A bounded observe → decide → query → rank → verify Agent loop with read-only tools. */
@@ -141,7 +154,7 @@ export async function diagnoseWithTools(
   let observationIds = new Set<string>();
   const queriedMetrics: Metric[] = [];
   const blocked = new Set(options.blockedMetrics ?? []);
-  const slug = (metric: Metric) => tools.sourceSlug?.(metric) ?? `business-${metric}`;
+  const allowedMetrics = new Set(ALL_METRICS.filter(item => !blocked.has(item)));
 
   async function query(metric: Metric): Promise<QueryOutcome> {
     const successfulCalls = queriedMetrics.filter(item => item === metric).length;
@@ -151,23 +164,9 @@ export async function diagnoseWithTools(
     const isRecheck = successfulCalls === 1;
     // Check the proposed metric at call time. A shared source slug must not
     // let another metric's active state authorize this metric's query.
-    const sourceSlug = slug(metric);
-    const sourceActive = tools.sourceActive?.(metric) ?? true;
-    const sourceState = tools.sourceState?.(metric) ?? 'healthy';
-    const decision = decideToolCall({
-      caseId: diagnosisCase.caseId,
-      toolName: TOOLS[metric],
-      sourceSlug,
-      metric,
-      operation: 'read',
-      businessRisk: 0.05,
-    }, {
-      permissionMode: 'safe',
-      activeSourceSlugs: sourceActive ? new Set([sourceSlug]) : new Set(),
-      sourceStates: { [sourceSlug]: sourceState },
-      allowedMetrics: new Set(ALL_METRICS.filter(item => !blocked.has(item))),
-      prerequisiteMet: true,
-    });
+    const decision = decideDiagnosisRead({
+      caseId: diagnosisCase.caseId, toolName: TOOLS[metric], metric,
+    }, tools, allowedMetrics);
     push({ kind: 'tool_decision', detail: `${isRecheck ? '复查：' : ''}${decision.reason}`,
       metric, decision: decision.action });
     if (decision.action !== 'execute') return { executed: false, reason: decision.reason };
@@ -186,7 +185,8 @@ export async function diagnoseWithTools(
     let result: Observation[];
     try {
       result = await Promise.race([
-        Promise.resolve().then(() => tools.queryMetric(metric, controller.signal)),
+        // Hand off immediately after authorization, before another task can change policy.
+        tools.queryMetric(metric, controller.signal),
         timeout,
       ]);
     } catch (error) {
@@ -232,6 +232,8 @@ export async function diagnoseWithTools(
     return { executed: true, reason: 'query completed' };
   }
 
+  const rankOptions = {diagnosticControls:options.diagnosticControls};
+  const checkOptions = {...rankOptions,minSalesDeclineRatio:options.minSalesDeclineRatio,useOnsetFollowUp:options.useOnsetFollowUp};
   const initialTasks: ExecutableTask[] = [
     { id: 'sales', dependsOn: [], anomalySeverity: 1, estimatedCost: 1,
       run: () => query('units_sold') },
@@ -239,7 +241,7 @@ export async function diagnoseWithTools(
       run: () => query('visitors') },
     { id: 'rank', dependsOn: ['sales', 'traffic'], anomalySeverity: 0.8, estimatedCost: 1,
       run: () => {
-        const result = rankCauses(diagnosisCase, observations);
+        const result = rankCauses(diagnosisCase, observations, rankOptions);
         push({ kind: 'rank', detail: `对 ${result.ranking.length} 个候选原因排序` });
         return result;
       } },
@@ -248,7 +250,7 @@ export async function diagnoseWithTools(
         const result = results.get('rank') as ReturnType<typeof rankCauses>;
         const verdict = verifyConclusion(
           diagnosisCase, observations, result.evidence, result.ranking, queriedMetrics,
-          { minSalesDeclineRatio: options.minSalesDeclineRatio });
+          checkOptions);
         push({ kind: 'verify', detail: `${verdict.status}: ${verdict.reason}` });
         return verdict;
       } },
@@ -261,7 +263,9 @@ export async function diagnoseWithTools(
       if (event.kind === 'dispatch') {
         push({ kind: 'schedule', detail: `调度任务：${event.taskIds.join('、')}` });
       } else if (event.kind === 'repair') {
-        push({ kind: 'repair', detail: `局部修复，重跑任务：${event.taskIds.join('、')}` });
+        const preserved = event.preservedTaskIds ?? [];
+        push({ kind: 'repair', rerunTaskIds: event.taskIds, preservedTaskIds: preserved,
+          detail: `局部修复，重跑 ${event.taskIds.join('、')}。保留已有结果：${preserved.join('、') || '无'}。` });
       }
     },
   });
@@ -281,6 +285,7 @@ export async function diagnoseWithTools(
           verification = {
             caseId: diagnosisCase.caseId,
             status: 'insufficient',
+            salesGap: verification.salesGap,
             reason: `补查 ${metric} 失败：${message}；未据此形成结论。`,
           };
           push({ kind: 'tool_result', detail: `补查 ${metric} 失败：${message}`, metric });
@@ -295,26 +300,26 @@ export async function diagnoseWithTools(
       verification = {
         caseId: diagnosisCase.caseId,
         status: 'insufficient',
+        salesGap: verification.salesGap,
         reason: `补查 ${metric} 未执行：${outcome.reason}；未据此形成结论。`,
       };
       break;
     }
-    ({ evidence, ranking } = rankCauses(diagnosisCase, observations));
+    ({ evidence, ranking } = rankCauses(diagnosisCase, observations, rankOptions));
     push({ kind: 'rank', detail: `补查 ${metric} 后重新排序 ${ranking.length} 个候选原因`, metric });
     verification = verifyConclusion(diagnosisCase, observations, evidence, ranking, queriedMetrics,
-      { minSalesDeclineRatio: options.minSalesDeclineRatio });
+      checkOptions);
     push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
   }
   if (verification.status === 'needs_data') {
     verification = {
       caseId: diagnosisCase.caseId,
       status: 'insufficient',
-      reason: `达到最多 ${maxFollowUpQueries} 次补查或无可继续查询的指标，现有证据仍不足。`,
+      salesGap: verification.salesGap,
+      reason: `${verification.reason}。达到最多 ${maxFollowUpQueries} 次补查或无可继续查询的指标。`,
     };
     push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
   }
-  push({ kind: 'stop', detail: `诊断结束，共完成 ${queriedMetrics.length} 次指标查询` });
-
   const chunks: ContextChunk[] = evidence.map(item => ({
     id: item.evidenceId,
     category: item.polarity === 'contradicts' ? 'counter_evidence' : explanationCategory(item.cause),
@@ -324,11 +329,17 @@ export async function diagnoseWithTools(
   }));
   const contextBudgetTokens = budgetFromContextWindow(
     options.contextWindowTokens ?? 16_384, options.reservedContextTokens ?? 15_360);
-  const context = selectContext(chunks, contextBudgetTokens);
+  const context = selectContext(chunks, contextBudgetTokens, options.contextTokenCounter);
+  const summaryCount = context.items.filter(item => item.mode === 'summary').length;
+  const accounting = options.contextTokenCounter ? '逐条正文计数' : '预计使用';
+  push({ kind: 'context', detail: `问答保留 ${context.items.length - summaryCount} 份全文、${summaryCount} 份摘要，省略 ${context.omittedIds.length} 项。${accounting} ${context.estimatedTokens}/${contextBudgetTokens} Token。` });
+  push({ kind: 'stop', detail: `诊断结束，共完成 ${queriedMetrics.length} 次指标查询` });
   return {
     provenance: options.provenance ?? 'read-only-tools', synthetic: options.synthetic ?? null,
     diagnosisCase, observations, evidence, ranking, verification,
+    salesSummary: summarizeSales(diagnosisCase, observations),
     queriedMetrics, trace, context, contextBudgetTokens,
+    tokenAccounting: options.contextTokenCounter ? 'provided-counter' : 'heuristic',
     recommendation: recommendation(verification, ranking),
     repairRounds,
   };

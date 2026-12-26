@@ -1,6 +1,8 @@
 import {
+  DEFAULT_DIAGNOSTIC_CONTROLS,
   type Cause,
   type DateWindow,
+  type DiagnosticControls,
   type DiagnosisCase,
   type Evidence,
   type Metric,
@@ -8,6 +10,7 @@ import {
   type RankedHypothesis,
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
+import { dailyDisagreement, predatesObservedDay, usableSalesMetric } from './daily-observations.ts';
 
 /** Scores order hypotheses; they are neither probabilities nor proof of causation. */
 export interface RankingResult {
@@ -17,6 +20,7 @@ export interface RankingResult {
 
 /** Optional ablations for a reproducible comparison; all mechanisms are on by default. */
 export interface RankingOptions {
+  diagnosticControls?: DiagnosticControls;
   useTemporal?: boolean;
   useQuality?: boolean;
   useCounterEvidence?: boolean;
@@ -66,8 +70,13 @@ function freshness(observation: Observation): number {
 }
 
 function series(observations: Observation[], metric: Metric, window: DateWindow): Series {
-  const rows = observations.filter((row) =>
+  const raw = observations.filter((row) =>
     row.metric === metric && inWindow(row.observedDate, window) && row.status === 'ok' && row.value !== null);
+  // Never mix invalid snapshots into a valid window. If the whole window
+  // predates the observation, retain a low-quality clue for the recheck
+  // policy only. Verification requires coverage from fresh rows.
+  const current = raw.filter(row => !predatesObservedDay(row));
+  const rows = current.length ? current : raw;
   const rawByDate = new Map<string, number[]>();
   const idsByDate = new Map<string, string[]>();
   for (const row of rows) {
@@ -83,7 +92,7 @@ function series(observations: Observation[], metric: Metric, window: DateWindow)
   for (const [day, values] of rawByDate) {
     const average = values.reduce((sum, value) => sum + value, 0) / values.length;
     byDate.set(day, average);
-    if (values.length > 1 && Math.max(...values) - Math.min(...values) > Math.max(1, average * 0.2)) {
+    if (dailyDisagreement(values)) {
       consistency = Math.min(consistency, 0.45);
     }
   }
@@ -139,12 +148,58 @@ function temporalMatch(eventDay: string | undefined, salesDropDay: string | unde
   return eventDay <= salesDropDay ? 1 : 0.2;
 }
 
+/** Require a change against both the period and the normal weekday when known. */
+function firstDecline(current: Series, baseline: Series, fraction: number, weekly: boolean) {
+  if (baseline.mean === null) return;
+  if (!weekly) return firstDay(current.byDate, v => v < baseline.mean! * fraction);
+  const weekday = (key:string) => new Date(dayNumber(key)).getUTCDay();
+  const buckets = Array.from({length:7},()=>({sum:0,count:0}));
+  for(const [date,value] of baseline.byDate) {
+    const group=buckets[weekday(date)];
+    group.sum+=value;
+    group.count++;
+  }
+  for(const [date,value] of [...current.byDate].sort(([a],[b])=>a.localeCompare(b))) {
+    const group=buckets[weekday(date)];
+    const ref=group.count?group.sum/group.count:baseline.mean;
+    if(value<Math.min(baseline.mean,ref)*fraction)return date;
+  }
+}
+
+/** Separate an early, in-stock change in conversion from later forced zeros. */
+function preStockoutRate(
+  onset: string | undefined, stock: Series, orders: Series, visitors: Series,
+  baseline: PairedRateSeries, sales: Series,
+): PairedRateSeries | undefined {
+  if (!onset || !baseline.mean) return;
+  const soldOut = firstDay(stock.byDate, x => x === 0);
+  if (!soldOut || dayNumber(soldOut) - dayNumber(onset) < DAY_MS * 2) return;
+  const byDate = new Map<string, number>();
+  const observationIds = [...(stock.idsByDate.get(soldOut) ?? [])];
+  let paid=0, visited=0;
+  for (let ms=dayNumber(onset); ms<dayNumber(soldOut); ms+=DAY_MS) {
+    const day = new Date(ms).toISOString().slice(0,10);
+    const count=orders.byDate.get(day);
+    const dailyTraffic=visitors.byDate.get(day);
+    if (count===undefined || !dailyTraffic || !sales.byDate.has(day) || !stock.byDate.get(day) ||
+        count/dailyTraffic >= baseline.mean*0.9) return;
+    byDate.set(day,count/dailyTraffic);
+    paid+=count;
+    visited+=dailyTraffic;
+    for(const metric of [orders,visitors,stock]) observationIds.push(...(metric.idsByDate.get(day)??[]));
+  }
+  return {mean:paid/visited,byDate,quality:Math.min(orders.quality,visitors.quality,stock.quality),
+    observationIds};
+}
+
 function furtherSalesDrop(eventDay: string, sales: Series): number {
-  const days = [...sales.byDate].sort(([a], [b]) => a.localeCompare(b));
-  const before = days.filter(([day]) => day < eventDay).at(-1)?.[1];
-  const after = days.filter(([day]) => day >= eventDay).map(([, value]) => value);
-  if (before === undefined || before <= 0 || !after.length) return 0;
-  return clamp((before - Math.min(...after)) / before / 0.5);
+  // A trough reached only after availability recovers cannot establish a
+  // concurrent loss. Never bridge a missing day in this two-day comparison.
+  const priorDay = new Date(dayNumber(eventDay) - DAY_MS).toISOString().slice(0, 10);
+  const before = sales.byDate.get(priorDay);
+  const atEvent = sales.byDate.get(eventDay);
+  if (before === undefined || before <= 0 || atEvent === undefined) return 0;
+  return clamp((before - atEvent) / before / 0.5);
 }
 
 function mergeIds(...sources: Series[]): string[] {
@@ -173,16 +228,18 @@ export function rankCauses(
 
   const before = (metric: Metric) => series(observations, metric, diagnosisCase.baselineWindow);
   const during = (metric: Metric) => series(observations, metric, diagnosisCase.anomalyWindow);
-  const baselineUnits = before('units_sold');
-  const anomalyUnits = during('units_sold');
   const baselineOrders = before('paid_orders');
   const anomalyOrders = during('paid_orders');
-  const baselineSales = baselineUnits.mean !== null && anomalyUnits.mean !== null ? baselineUnits : baselineOrders;
-  const anomalySales = baselineUnits.mean !== null && anomalyUnits.mean !== null ? anomalyUnits : anomalyOrders;
+  const salesRows = observations.filter(row => (row.metric === 'units_sold' || row.metric === 'paid_orders') &&
+    !predatesObservedDay(row));
+  const salesMetric = usableSalesMetric(diagnosisCase, observations) ?? 'units_sold';
+  const referenceLabel = salesMetric === 'paid_orders' ? '支付订单数' : '销量';
+  const baselineSales = series(salesRows, salesMetric, diagnosisCase.baselineWindow);
+  const anomalySales = series(salesRows, salesMetric, diagnosisCase.anomalyWindow);
   const baselineVisitors = before('visitors');
   const anomalyVisitors = during('visitors');
   const baselineConversion = pairedConversion(baselineOrders, baselineVisitors, diagnosisCase.baselineWindow);
-  const anomalyConversion = pairedConversion(anomalyOrders, anomalyVisitors, diagnosisCase.anomalyWindow);
+  const wholeConversion = pairedConversion(anomalyOrders, anomalyVisitors, diagnosisCase.anomalyWindow);
   const baselineStock = before('stock_on_hand');
   const anomalyStock = during('stock_on_hand');
   const baselinePrice = before('price');
@@ -191,10 +248,23 @@ export function rankCauses(
   const anomalyPromotion = during('promotion_active');
 
   const salesDrop = decline(baselineSales.mean, anomalySales.mean);
-  const salesDropDay = baselineSales.mean === null
-    ? undefined
-    : firstDay(anomalySales.byDate, (value) => value < (baselineSales.mean as number) * 0.85);
+  const controls = options.diagnosticControls ?? DEFAULT_DIAGNOSTIC_CONTROLS;
+  const weekly = controls.weekday && options.useTemporal !== false;
+  const salesDropDay = firstDecline(anomalySales,baselineSales,0.85,weekly);
+  const priorConversion = controls.phase && options.useTemporal !== false
+    ? preStockoutRate(salesDropDay,anomalyStock,anomalyOrders,anomalyVisitors,baselineConversion,anomalySales)
+    : undefined;
+  const anomalyConversion = priorConversion ?? wholeConversion;
+  // Reproducing the onset requires the reference mean and the observations
+  // through the first day below it, including earlier days without a drop.
+  const onsetIds = salesDropDay ? [...baselineSales.observationIds,
+    ...[...anomalySales.idsByDate].filter(([date]) => date <= salesDropDay).flatMap(([, ids]) => ids),
+  ] : [];
   const evidence: Evidence[] = [];
+  // An event first *observed* after the fall may have started during a gap.
+  // Only assign late timing if the signal was observed at the fall as well.
+  const dated = (day: string | undefined, source: Series | PairedRateSeries) =>
+    day && salesDropDay && day > salesDropDay && !source.byDate.has(salesDropDay) ? undefined : day;
   const add = (
     cause: Cause,
     polarity: Evidence['polarity'],
@@ -204,6 +274,7 @@ export function rankCauses(
     ids: string[],
     explanation: string,
     explicitTemporalMatch?: number,
+    temporalRole?: Evidence['temporalRole'],
   ): void => {
     if (polarity === 'contradicts' && options.useCounterEvidence === false) return;
     evidence.push({
@@ -216,6 +287,7 @@ export function rankCauses(
       quality: options.useQuality === false ? 1 : clamp(quality),
       temporalMatch: options.useTemporal === false ? 1 :
         polarity === 'supports' ? explicitTemporalMatch ?? temporalMatch(when, salesDropDay) : 1,
+      ...(when && options.useTemporal !== false ? { eventDay: when, salesDropDay, temporalRole } : {}),
       explanation,
     });
   };
@@ -225,18 +297,18 @@ export function rankCauses(
     const zeroDays = [...anomalyStock.rawByDate].filter(([, values]) => values.some((value) => value === 0));
     const positiveDays = [...anomalyStock.rawByDate].filter(([, values]) => values.every((value) => value > 0));
     if (zeroDays.length) {
-      const firstZero = zeroDays.map(([day]) => day).sort()[0];
+      const firstZero = dated(zeroDays.map(([day]) => day).sort()[0], anomalyStock);
       add('stockout', 'supports', Math.min(1, zeroDays.length / Math.max(1, anomalyStock.byDate.size) * 2),
         anomalyStock.quality, firstZero, anomalyStock.observationIds, '异常期存在库存为零的记录');
-      if (options.useTemporal !== false && salesDropDay && firstZero > salesDropDay) {
+      if (options.useTemporal !== false && salesDropDay && firstZero && firstZero > salesDropDay) {
         add('stockout', 'contradicts', 0.8, anomalyStock.quality, firstZero,
-          anomalyStock.observationIds, '缺货记录晚于销量开始下降');
+          [...anomalyStock.observationIds, ...onsetIds], `缺货记录晚于${referenceLabel}开始下降`, undefined, 'after_onset');
         const additionalDrop = furtherSalesDrop(firstZero, anomalySales);
         if (additionalDrop > 0.2) {
           add('stockout', 'supports', additionalDrop,
             Math.min(anomalyStock.quality, anomalySales.quality), firstZero,
-            mergeIds(anomalyStock, anomalySales),
-            '缺货发生在初次销量下降之后，但与随后进一步下跌相符，可能是后续加重因素', 1);
+            mergeIds(anomalyStock, baselineSales, anomalySales),
+            `缺货发生在初次${referenceLabel}下降之后，但与随后进一步下跌相符，可能是后续加重因素`, 1, 'later_contributor');
         }
       }
       if ([...anomalyStock.rawByDate.values()].some((values) => values.includes(0) && values.some((value) => value > 0))) {
@@ -249,7 +321,7 @@ export function rankCauses(
     }
     if (baselineStock.mean !== null && baselineStock.mean === 0) {
       add('stockout', 'contradicts', 0.45, Math.min(baselineStock.quality, anomalyStock.quality),
-        undefined, mergeIds(baselineStock, anomalyStock), '基线期也处于缺货状态，单独解释新增销量下降的力度较弱');
+        undefined, mergeIds(baselineStock, anomalyStock), `基线期也处于缺货状态，单独解释新增${referenceLabel}下降的力度较弱`);
     }
   }
 
@@ -259,13 +331,12 @@ export function rankCauses(
     const trafficQuality = Math.min(baselineVisitors.quality, anomalyVisitors.quality);
     const trafficIds = mergeIds(baselineVisitors, anomalyVisitors);
     if (trafficDrop >= 0.1) {
-      const firstTrafficDrop = firstDay(anomalyVisitors.byDate,
-        (value) => value < (baselineVisitors.mean as number) * 0.9);
+      const firstTrafficDrop = dated(firstDecline(anomalyVisitors,baselineVisitors,0.9,weekly), anomalyVisitors);
       add('traffic_decline', 'supports', Math.min(1, trafficDrop / 0.4), trafficQuality,
         firstTrafficDrop, trafficIds, '异常期访客数较基线期下降');
       if (options.useTemporal !== false && salesDropDay && firstTrafficDrop && firstTrafficDrop > salesDropDay) {
         add('traffic_decline', 'contradicts', 0.7, trafficQuality, firstTrafficDrop,
-          trafficIds, '流量下降晚于销量开始下降');
+          [...trafficIds, ...onsetIds], `流量下降晚于${referenceLabel}开始下降`);
       }
     } else {
       add('traffic_decline', 'contradicts', 0.8, trafficQuality, undefined,
@@ -279,15 +350,16 @@ export function rankCauses(
     const conversionDrop = decline(baselineConversion.mean, anomalyConversion.mean);
     if (conversionDrop !== null) {
       const quality = Math.min(baselineConversion.quality, anomalyConversion.quality);
-      const ids = [...new Set([...baselineConversion.observationIds, ...anomalyConversion.observationIds])];
+      const ids = [...new Set([...baselineConversion.observationIds, ...anomalyConversion.observationIds,
+        ...(priorConversion ? onsetIds : [])])];
       if (conversionDrop >= 0.1) {
-        const firstRateDrop = firstDay(anomalyConversion.byDate,
-          (value) => value < (baselineConversion.mean as number) * 0.9);
+        const firstRateDrop = dated(firstDay(anomalyConversion.byDate,
+          (value) => value < (baselineConversion.mean as number) * 0.9), anomalyConversion);
         add('conversion_decline', 'supports', Math.min(1, conversionDrop / 0.4), quality,
-          firstRateDrop, ids, '支付订单数与访客数之比下降');
+          firstRateDrop, ids, priorConversion ? '缺货前连续有货日的支付转化率已经下降' : '支付订单数与访客数之比下降');
         if (options.useTemporal !== false && salesDropDay && firstRateDrop && firstRateDrop > salesDropDay) {
           add('conversion_decline', 'contradicts', 0.7, quality, firstRateDrop,
-            ids, '转化率下降晚于销量开始下降');
+            [...ids, ...onsetIds], `转化率下降晚于${referenceLabel}开始下降`);
         }
       } else {
         add('conversion_decline', 'contradicts', 0.8, quality, undefined,
@@ -307,12 +379,12 @@ export function rankCauses(
     const ids = mergeIds(baselinePrice, anomalyPrice);
     if (rise >= 0.03) {
       priceChanged = true;
-      const day = firstDay(anomalyPrice.byDate, (value) => value >= (baselinePrice.mean as number) * 1.03);
+      const day = dated(firstDay(anomalyPrice.byDate, (value) => value >= (baselinePrice.mean as number) * 1.03), anomalyPrice);
       add('price_or_promotion_change', 'supports', Math.min(1, rise / 0.2), quality,
         day, ids, '异常期商品价格上涨');
       if (options.useTemporal !== false && salesDropDay && day && day > salesDropDay) {
-        add('price_or_promotion_change', 'contradicts', 0.7, quality, day, ids,
-          '涨价晚于销量开始下降');
+        add('price_or_promotion_change', 'contradicts', 0.7, quality, day, [...ids, ...onsetIds],
+          `涨价晚于${referenceLabel}开始下降`);
       }
     }
   }
@@ -322,12 +394,12 @@ export function rankCauses(
     const ids = mergeIds(baselinePromotion, anomalyPromotion);
     if (baselinePromotion.mean >= 0.5 && anomalyPromotion.mean < 0.5) {
       promoChanged = true;
-      const day = firstDay(anomalyPromotion.byDate, (value) => value === 0);
+      const day = dated(firstDay(anomalyPromotion.byDate, (value) => value === 0), anomalyPromotion);
       add('price_or_promotion_change', 'supports', 0.8, quality, day, ids,
         '基线期促销活跃，异常期促销结束');
       if (options.useTemporal !== false && salesDropDay && day && day > salesDropDay) {
-        add('price_or_promotion_change', 'contradicts', 0.7, quality, day, ids,
-          '促销结束晚于销量开始下降');
+        add('price_or_promotion_change', 'contradicts', 0.7, quality, day, [...ids, ...onsetIds],
+          `促销结束晚于${referenceLabel}开始下降`);
       }
     }
   }
@@ -345,7 +417,7 @@ export function rankCauses(
   if (evidence.some((item) => item.cause === 'conversion_decline' && item.polarity === 'supports')) {
     const zeroDays = [...anomalyStock.rawByDate].filter(([, values]) => values.some((value) => value === 0));
     const ordersOnZeroDays = zeroDays.filter(([day]) => (anomalyOrders.byDate.get(day) ?? Infinity) <= 1);
-    if (zeroDays.length && ordersOnZeroDays.length / zeroDays.length >= 0.5) {
+    if (!priorConversion && zeroDays.length && ordersOnZeroDays.length / zeroDays.length >= 0.5) {
       add('conversion_decline', 'contradicts', 0.8,
         Math.min(anomalyStock.quality, anomalyOrders.quality), undefined,
         mergeIds(anomalyStock, anomalyOrders),
@@ -368,7 +440,9 @@ export function rankCauses(
     conversion_decline: [
       ...(baselineVisitors.mean === null || anomalyVisitors.mean === null ? ['visitors' as const] : []),
       ...(baselineOrders.mean === null || anomalyOrders.mean === null ? ['paid_orders' as const] : []),
-      ...(baselineConversion.mean === null || anomalyConversion.mean === null
+      ...((baselineConversion.mean === null || anomalyConversion.mean === null) &&
+        baselineVisitors.mean !== null && anomalyVisitors.mean !== null &&
+        baselineOrders.mean !== null && anomalyOrders.mean !== null
         ? ['paid_orders' as const, 'visitors' as const] : []),
     ],
     price_or_promotion_change: !priceOrPromoAvailable ? ['price', 'promotion_active'] : [],

@@ -517,3 +517,28 @@ test('failed runs expose a safe message, and stopping prevents queued runs from 
     assert.equal(started, 1);
   } finally { release(); handler.stop(); }
 });
+
+test('one export feeding multiple metrics keeps separate counts and the newest instant in the report', async () => {
+  const input = exampleDataset();
+  const earlier = '2026-10-15T09:30:00+08:00';
+  const later = '2026-10-15T05:00:00Z';
+  const shared = input.observations.map((row, index) => ({
+    ...row, source: 'daily-export', sourceUpdatedAt: index % 2 ? earlier : later,
+    fetchedAt: '2026-10-16T00:00:00Z',
+  }));
+  const response = await invoke('POST', '/api/diagnose-dataset',
+    JSON.stringify({ ...input, observations: shared }), { 'content-type': 'application/json' });
+  assert.equal(response.status, 200);
+  const { report, dashboard } = response.json();
+  const observations = report.observations as typeof shared;
+  const metrics = new Set(observations.map(row => row.metric));
+  assert.ok(metrics.size >= 2);
+  assert.equal(dashboard.sources.length, metrics.size);
+  for (const metric of metrics) {
+    const records = observations.filter(row => row.metric === metric);
+    const source = dashboard.sources.find((item: { metric: string }) => item.metric === metric);
+    assert.equal(source.source, 'daily-export');
+    assert.equal(source.records, records.length);
+    assert.equal(source.latestUpdate, records.some(row => row.sourceUpdatedAt === later) ? later : earlier);
+  }
+});

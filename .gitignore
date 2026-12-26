@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+tmp/pdfs/
 .env
 .env.*
 !.env.example
@@ -10,3 +11,4 @@ data/local/
 __pycache__/
 *.pyc
 .agents/skills/
+eval/results/browser-rehearsal-pilot*.json

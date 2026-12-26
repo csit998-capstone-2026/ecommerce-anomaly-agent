@@ -7,7 +7,8 @@ import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, diagnoseWithTools, type DiagnosisReport } from './agent/diagnose.ts';
 import { createJsonReadOnlyTools, validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
 import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
-import { answerFromReport } from './assistant/local-report.ts';
+import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
+import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB_ROOT = path.join(ROOT, 'web');
@@ -88,34 +89,46 @@ export function buildDashboard(report: DiagnosisReport) {
     const metricStates: Record<string, string> = {};
     const conflictedMetrics: Metric[] = [];
     for (const [metric, records] of metrics) {
-      const values = new Set(records.filter(item => item.status === 'ok').map(item => item.value));
-      if (values.size > 1) {
+      const current = records.filter(item => !predatesObservedDay(item));
+      const values = new Set(current.filter(item => item.status === 'ok').map(item => item.value));
+      if (dailyDisagreement(values)) {
         row[metric] = null;
         metricStates[metric] = 'conflict';
         conflictedMetrics.push(metric);
         conflictedPairs.add(`${date}\0${metric}`);
       } else if (values.size === 1) {
         row[metric] = values.values().next().value;
-        metricStates[metric] = records.some(item => item.status !== 'ok') ? 'partial' : 'ok';
+        metricStates[metric] = current.length < records.length ? 'partial_stale' :
+          records.some(item => item.status !== 'ok') ? 'partial' : 'ok';
       } else {
         row[metric] = null;
-        metricStates[metric] = records.some(item => item.status === 'error') ? 'error' : 'missing';
+        metricStates[metric] = current.length < records.length ? 'stale' :
+          records.some(item => item.status === 'error') ? 'error' : 'missing';
       }
     }
     row.metricStates = metricStates;
     if (conflictedMetrics.length) row.conflictedMetrics = conflictedMetrics;
     return row;
   }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const sources = [...new Set(report.observations.map(item => item.source))].map(source => {
-    const records = report.observations.filter(item => item.source === source);
-    return {
-      source, metric: records[0]?.metric as Metric | undefined,
-      records: records.length,
-      missing: records.filter(item => item.status !== 'ok').length,
-      conflicts: records.filter(item => conflictedPairs.has(`${item.observedDate}\0${item.metric}`)).length,
-      latestUpdate: records.map(item => item.sourceUpdatedAt).filter(Boolean).sort().at(-1) ?? null,
+  const sourceMetrics = new Map<string, {
+    source: string; metric: Metric; records: number; missing: number; error: number; stale: number; conflicts: number; latestUpdate: string | null;
+  }>();
+  for (const item of report.observations) {
+    const key = JSON.stringify([item.source, item.metric]);
+    const summary = sourceMetrics.get(key) ?? {
+      source: item.source, metric: item.metric, records: 0, missing: 0, error: 0, stale: 0, conflicts: 0, latestUpdate: null,
     };
-  });
+    summary.records += 1;
+    if (item.status === 'missing') summary.missing += 1;
+    if (item.status === 'error') summary.error += 1;
+    if (predatesObservedDay(item)) summary.stale += 1;
+    else if (conflictedPairs.has(`${item.observedDate}\0${item.metric}`)) summary.conflicts += 1;
+    if (item.sourceUpdatedAt && (!summary.latestUpdate ||
+        Date.parse(item.sourceUpdatedAt) > Date.parse(summary.latestUpdate))) {
+      summary.latestUpdate = item.sourceUpdatedAt;
+    }
+    sourceMetrics.set(key, summary);
+  }
   return {
     provenance: report.provenance,
     synthetic: report.synthetic,
@@ -126,6 +139,7 @@ export function buildDashboard(report: DiagnosisReport) {
       baselineWindow: report.diagnosisCase.baselineWindow,
       anomalyWindow: report.diagnosisCase.anomalyWindow,
       verification: report.verification,
+      salesSummary: report.salesSummary,
       recommendation: report.recommendation,
       queryCount: report.queriedMetrics.length,
       queriedMetrics: report.queriedMetrics,
@@ -141,14 +155,15 @@ export function buildDashboard(report: DiagnosisReport) {
         ...item,
         explanation: support?.explanation ??
           (contradiction ? `反对证据：${contradiction.explanation}` :
-            item.missingMetrics.length ? `仍缺少：${item.missingMetrics.join('、')}` : '暂无可用证据'),
+            item.missingMetrics.length ? describeDataGaps(report, item) : '暂无可用证据'),
       };
     }),
     evidence: report.evidence,
-    sources,
+    sources: [...sourceMetrics.values()],
     trace: report.trace,
     context: report.context,
     contextBudgetTokens: report.contextBudgetTokens,
+    tokenAccounting: report.tokenAccounting,
   };
 }
 
@@ -176,6 +191,7 @@ export interface RunStoreOptions {
   maxRecords?: number;
   maxConcurrent?: number;
   diagnose?: DiagnoseRunner;
+  contextTokenCounter?: (text: string) => number;
 }
 
 function declarationOf(dataset: BusinessDataset): SourceDeclaration {
@@ -195,11 +211,12 @@ function windowDays(window: DateWindow): number {
 
 function windowValidationSummary(rows: Observation[], window: DateWindow) {
   const inWindow = rows.filter(row => row.observedDate >= window.start && row.observedDate <= window.end);
-  const valid = inWindow.filter(row => row.status === 'ok');
+  const valid = inWindow.filter(row => row.status === 'ok' && !predatesObservedDay(row));
   const totalDays = windowDays(window);
   const validDays = new Set(valid.map(row => row.observedDate)).size;
   return {
     valid: valid.length,
+    stale: inWindow.filter(predatesObservedDay).length,
     missing: inWindow.filter(row => row.status === 'missing').length,
     error: inWindow.filter(row => row.status === 'error').length,
     validDays,
@@ -218,6 +235,7 @@ function buildDatasetValidationSummary(dataset: BusinessDataset) {
     return {
       metric,
       valid: baseline.valid + anomaly.valid,
+      stale: baseline.stale + anomaly.stale,
       missing: baseline.missing + anomaly.missing,
       error: baseline.error + anomaly.error,
       baseline,
@@ -228,7 +246,7 @@ function buildDatasetValidationSummary(dataset: BusinessDataset) {
     metric: Metric; date: string; sources: Set<string>; values: Set<number>;
   }>();
   for (const row of observations) {
-    if (row.status !== 'ok' || row.value === null) continue;
+    if (row.status !== 'ok' || row.value === null || predatesObservedDay(row)) continue;
     const key = JSON.stringify([row.metric, row.observedDate]);
     const group = byDayMetric.get(key) ?? {
       metric: row.metric, date: row.observedDate, sources: new Set<string>(), values: new Set<number>(),
@@ -238,7 +256,7 @@ function buildDatasetValidationSummary(dataset: BusinessDataset) {
     byDayMetric.set(key, group);
   }
   const conflicting = [...byDayMetric.values()]
-    .filter(group => group.sources.size > 1 && group.values.size > 1)
+    .filter(group => group.sources.size > 1 && dailyDisagreement(group.values))
     .sort((a, b) => a.date.localeCompare(b.date) || a.metric.localeCompare(b.metric));
   const byMetric = Object.fromEntries(BUSINESS_METRICS.map(metric =>
     [metric, conflicting.filter(group => group.metric === metric).length])) as Record<Metric, number>;
@@ -304,6 +322,7 @@ function createRunStore(options: RunStoreOptions = {}) {
           dataset.diagnosisCase, createJsonReadOnlyTools(dataset), {
             synthetic: dataset.synthetic,
             provenance: dataset.provenance ?? 'unverified-user-json',
+            contextTokenCounter: options.contextTokenCounter,
           })).then(report => {
           record.dashboard = { ...buildDashboard(report), sourceDeclaration: record.sourceDeclaration };
           record.report = { ...report, sourceDeclaration: record.sourceDeclaration };
@@ -514,7 +533,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
 }
 
 export async function handleAppRequest(request: IncomingMessage, response: ServerResponse,
-  runStore: RunStore = standaloneRunStore): Promise<void> {
+  runStore: RunStore = standaloneRunStore, contextTokenCounter?: (text:string)=>number): Promise<void> {
   try {
     const localHost = requireLocalHost(request);
     const target = request.url ?? '/';
@@ -547,6 +566,32 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       }
       return sendJson(response, 200, answerFromReport(run.report, message));
     }
+    if (url.pathname === '/api/datasets/basket-example') {
+      if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
+      if (url.searchParams.size) throw new HttpRequestError(400, 'No query parameters allowed');
+      const data = validateBusinessDataset(JSON.parse(await readFile(path.join(ROOT,'data','rehearsal','basket.json'),'utf8')));
+      if (data.synthetic !== true) throw Error('Invalid synthetic replay');
+      return sendJson(response,200,{diagnosisCase:data.diagnosisCase,observations:data.observations,
+        provenance:data.provenance,synthetic:true});
+    }
+    if (url.pathname === '/api/datasets/uci-example') {
+      if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
+      if (url.searchParams.size) throw new HttpRequestError(400, 'No query parameters allowed');
+      const data = validateBusinessDataset(JSON.parse(await readFile(path.join(ROOT,'data','uci-replay','example.json'),'utf8')));
+      if (data.synthetic !== false || !data.provenance?.includes('10.24432/C5BW33') ||
+          data.observations.some(row => row.metric !== 'units_sold')) throw Error('Invalid public data replay');
+      return sendJson(response, 200, data);
+    }
+    const sample = /^\/api\/datasets\/samples\/(0[1-6])$/.exec(url.pathname);
+    if (sample) {
+      if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
+      if (url.searchParams.size) throw new HttpRequestError(400, 'Sample endpoint takes no query parameters');
+      const filename = path.join(ROOT, 'data', 'mock-v1', 'files', 'examples', 'sample-' + sample[1] + '.json');
+      const input = validateBusinessDataset(JSON.parse(await readFile(filename, 'utf8')));
+      if (input.synthetic !== true) throw new Error('Bundled samples must be marked synthetic');
+      return sendJson(response, 200, { diagnosisCase: input.diagnosisCase, observations: input.observations,
+        provenance: input.provenance, synthetic: true });
+    }
     if (url.pathname === '/api/datasets/example') {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
       if (url.searchParams.size) throw new HttpRequestError(400, 'Example endpoint does not accept query parameters');
@@ -569,6 +614,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const dataset = await readBusinessDataset(request);
       const report = await diagnoseWithTools(
         dataset.diagnosisCase, createJsonReadOnlyTools(dataset), {
+          contextTokenCounter,
           synthetic: dataset.synthetic,
           provenance: dataset.provenance ?? 'unverified-user-json',
         });
@@ -620,6 +666,68 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
         split: item.split,
       })),
     });
+    const replayPath = /^\/api\/experiments\/replay\/([1-5])$/.exec(url.pathname);
+    if (replayPath) {
+      const { replay } = await import('./experiments/replay.ts');
+      const result = await replay(Number(replayPath[1]), url.searchParams);
+      if (!result) throw new HttpRequestError(400, 'Unsupported replay parameters');
+      return sendJson(response, 200, result);
+    }
+    if (url.pathname === '/api/evaluations/extended') {
+      const { extendedReview } = await import('./experiments/review.ts');
+      try {
+        return sendJson(response, 200, await extendedReview());
+      } catch (error) {
+        return sendJson(response, isMissingFile(error) ? 404 : 409, { error:'Run npm run eval:extended' });
+      }
+    }
+    if (url.pathname === '/api/evaluations/mock-v1') {
+      const { hash } = await import('node:crypto');
+      const { sourceSnapshot } = await import('../eval/source-snapshot.ts');
+      try {
+        const [body, manifestBytes, source, script] = await Promise.all([
+          readFile(path.join(ROOT, 'eval', 'results', 'mock-v1.json'), 'utf8'),
+          readFile(path.join(ROOT, 'data', 'mock-v1', 'files', 'manifest.json')),
+          sourceSnapshot(),
+          readFile(path.join(ROOT, 'scripts', 'score-mock-bundle.ts')),
+        ]);
+        const manifest = JSON.parse(manifestBytes.toString());
+        const result = JSON.parse(body);
+        const { datasetVersion, split, synthetic, seed, manifestSha256, environment, commerce } = result;
+        const { scheduler, budget, policy } = result.mechanisms;
+        const groups = { scheduler, budget, policy, commerce };
+        if (datasetVersion !== 'mock-v1' || manifest.version !== datasetVersion || seed !== manifest.seed ||
+            synthetic !== true || manifest.synthetic !== true || split !== 'evaluation' ||
+            hash('sha256', manifestBytes) !== manifestSha256 ||
+            Object.entries(groups).some(([name, group]) =>
+              manifest.counts.evaluation[name] !== result.counts[name] ||
+              group.caseCount !== result.counts[name] || group.cases.length !== group.caseCount)) {
+          return sendJson(response, 409, { error: 'Evaluation does not match the frozen manifest' });
+        }
+        // Only aggregate measures go to this read-only view, never individual labels or inputs.
+        const aggregate = ({ cases, note, ...summary }: Record<string, unknown>) => summary;
+        const { withoutTemporal, withoutQuality, withoutCounterEvidence } = result.rankingAblations;
+        let missedSupported = 0;
+        for (const row of commerce.cases) {
+          if (row.label.decisionSupported && row.verification.full.abstained) missedSupported++;
+        }
+        return sendJson(response, 200, {
+          datasetVersion, split, synthetic, seed, manifestSha256, counts: manifest.counts,
+          sourceSha256: environment.sourceSha256,
+          sourceCurrent: source.sourceSha256 === environment.sourceSha256 &&
+            hash('sha256', script) === environment.scoringScriptSha256,
+          scheduler: aggregate(scheduler), budget: aggregate(budget), policy: aggregate(policy),
+          module4: commerce.module4, module5: commerce.module5, missedSupported,
+          ablations: {
+            withoutTemporal: aggregate(withoutTemporal), withoutQuality: aggregate(withoutQuality),
+            withoutCounterEvidence: aggregate(withoutCounterEvidence),
+          },
+        });
+      } catch (error) {
+        if (!isMissingFile(error)) throw error;
+        return sendJson(response, 404, { error: 'Run npm run mock:score first' });
+      }
+    }
     if (url.pathname === '/api/evaluations/latest') {
       let body: string;
       try { body = await readFile(path.join(ROOT, 'eval', 'results', 'latest.json'), 'utf8'); }
@@ -654,7 +762,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const caseId = supplied[0] ?? makeCorpus()[0]!.diagnosisCase.caseId;
       const fixture = getFixture(caseId);
       if (!fixture) return sendJson(response, 404, { error: 'Unknown synthetic case' });
-      const report = await diagnoseFixture(fixture);
+      const report = await diagnoseFixture(fixture, {contextTokenCounter});
       return sendJson(response, 200, url.pathname === '/api/dashboard' ? buildDashboard(report) : report);
     }
     return serveFile(url.pathname, response);
@@ -669,12 +777,12 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
 export function createAppRequestHandler(options: RunStoreOptions = {}) {
   const runStore = createRunStore(options);
   const handler = (request: IncomingMessage, response: ServerResponse) =>
-    handleAppRequest(request, response, runStore);
+    handleAppRequest(request, response, runStore, options.contextTokenCounter);
   return Object.assign(handler, { stop: () => runStore.stop() });
 }
 
-export function createAppServer() {
-  const handler = createAppRequestHandler();
+export function createAppServer(options: RunStoreOptions = {}) {
+  const handler = createAppRequestHandler(options);
   const server = createServer((request, response) => { void handler(request, response); });
   server.on('close', handler.stop);
   server.requestTimeout = 15_000;
@@ -683,9 +791,19 @@ export function createAppServer() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const port = Number.parseInt(process.env.PORT ?? '4173', 10);
+  const port = Number(process.env.PORT ?? '4173');
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
-  createAppServer().listen(port, '127.0.0.1', () => {
-    process.stdout.write(`E-commerce diagnosis service: http://127.0.0.1:${port}\n`);
+  const options: RunStoreOptions = {};
+  if (process.argv.includes('--local-tokenizer')) {
+    const { localTokenizer } = await import('./experiments/replay.ts');
+    try { options.contextTokenCounter = await localTokenizer(); }
+    catch { throw Error('无法加载本地分词器，请在项目根目录执行 npm ci。'); }
+  }
+  const server = createAppServer(options);
+  server.listen(port, '127.0.0.1', () => {
+    const address = server.address();
+    if (address && typeof address === 'object') {
+      process.stdout.write(`E-commerce diagnosis service: http://127.0.0.1:${address.port}/#workbench\n`);
+    }
   });
 }

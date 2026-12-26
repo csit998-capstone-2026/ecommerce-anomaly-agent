@@ -18,6 +18,7 @@ const moduleOwners = {
 const traceNames = {
   schedule: '任务调度', tool_decision: '工具调用决策', tool_result: '数据工具返回',
   rank: '候选原因排序', verify: '结论核验', stop: '停止诊断', repair: '局部修复',
+  context: '诊断证据预算',
 };
 const traceReasonNames = {
   'Source, scope, prerequisite, and risk checks passed': '数据源、查询范围、前置条件和风险检查均已通过',
@@ -28,6 +29,7 @@ const traceReasonNames = {
   'Metric is outside this diagnosis scope': '指标不在本次诊断范围内',
   'Tool does not provide the required metric': '工具不提供所需指标',
   'Tool prerequisite has not been satisfied': '工具调用前置条件未满足',
+  'Tool policy is unavailable or invalid': '工具策略缺失或无效',
   'Business risk or permission mode requires approval': '业务风险或权限设置要求审批',
 };
 const businessMetricNames = {
@@ -55,6 +57,7 @@ const currentView = {
   dataset: null, datasetBody: null, datasetName: null, datasetKind: null, datasetVersion: 0,
   validation: null, activeRunId: null, activeRunFromHistory: false,
   completedRunId: null, assistantBusy: false, pollTimer: null, apiAvailable: false,
+  demoRunId: null, csvRevision: 0, runSelection: 0,
 };
 
 function isDashboardPayload(value) {
@@ -78,12 +81,17 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
     let data;
     try { data = await response.json(); }
     catch { throw new Error(`服务响应不是有效 JSON（HTTP ${response.status}）。`); }
-    if (!response.ok) throw new Error(data?.error || `请求失败（HTTP ${response.status}）。`);
+    if (!response.ok) {
+      const error = new Error(data?.error || `请求失败（HTTP ${response.status}）。`);
+      error.status = response.status;
+      throw error;
+    }
     return data;
   } finally { clearTimeout(timer); }
 }
 
 async function loadData() {
+  void loadMockComparison();
   const [healthResult, rawEvaluation, runsResult, assistantStatus] = await Promise.allSettled([
     fetchJson('/api/health'), fetchJson('/api/evaluations/latest'),
     fetchJson('/api/runs'), fetchJson('/api/assistant/status'),
@@ -113,10 +121,9 @@ async function loadData() {
   if (runsResult.status === 'fulfilled' && Array.isArray(runsResult.value?.runs)) {
     renderRunHistory(runsResult.value);
     const latestCompleted = runsResult.value.runs.find((run) => run.status === 'completed');
-    if (latestCompleted && !currentView.activeRunId && !currentView.dataset) {
-      currentView.activeRunId = latestCompleted.runId;
-      currentView.activeRunFromHistory = true;
-      void pollRun(latestCompleted.runId);
+    const loadingExample = $('#demo-run').disabled || $('#load-example').disabled;
+    if (latestCompleted && !currentView.runSelection && !currentView.csvRevision && !loadingExample) {
+      openHistoryRun(latestCompleted.runId);
     }
   } else renderRunHistory(null);
 }
@@ -178,7 +185,8 @@ function appendAssistantMessage(role, message, referenceIds = []) {
     heading.textContent = '报告证据引用';
     references.appendChild(heading);
     for (const id of referenceIds.filter((value) => typeof value === 'string').slice(0, 12)) {
-      const item = document.createElement('span');
+      const item = document.createElement('a');
+      item.href = '#' + evidenceTarget(currentView.completedRunId, id);
       item.textContent = id;
       references.appendChild(item);
     }
@@ -200,7 +208,7 @@ function setChatContext(runId, dashboard = null) {
     const scope = dashboard.run;
     $('#assistant-context').textContent = `已关联完成任务 ${runId} · 门店 ${scope.storeId || '—'} · SKU ${scope.skuId || '—'}；数据来源仍以上传者声明为准。`;
     appendAssistantMessage('assistant', '已关联当前诊断报告。你可以询问销量下降的候选原因、支持或反对证据、数据缺口及经营建议。这里是本地结构化报告问答，尚未接入大模型。');
-    renderAssistantSuggestions(['为什么销量下降？', '主要证据有哪些？', '还需要补查哪些数据？', '经营建议是什么？']);
+    renderAssistantSuggestions(['销量下降了多少？', '为什么销量下降？', '主要证据有哪些？', '还需要补查哪些数据？']);
   } else {
     $('#assistant-context').textContent = '尚未关联诊断报告。可以先了解数据导入流程。';
     appendAssistantMessage('assistant', '当前没有已完成的诊断报告。请前往“数据与诊断”导入经营数据并运行任务；完成后这里会引用该报告回答。当前仅提供本地结构化报告问答，尚未接入大模型。');
@@ -282,7 +290,7 @@ function renderResultProvenance(data) {
     ` provenance=${escapeHtml(declaration.provenance ?? '未声明')}。该声明由上传者提供，系统未验证数据来源；诊断建议需人工复核。`;
 }
 
-function renderDashboard(data, fallback) {
+function renderDashboard(data, fallback, observations) {
   const run = data?.run || {};
   $('#scope-store').textContent = textOrDash(run.storeId || data?.storeId);
   $('#scope-sku').textContent = textOrDash(run.skuId || data?.skuId);
@@ -291,28 +299,38 @@ function renderDashboard(data, fallback) {
   $('#diagnosis-source').className = 'data-badge demo';
   $('#diagnosis-source').textContent = provenanceLabel(data, fallback, false);
   renderKpis(data);
+  renderDecisionPath(data);
   renderTrend(data?.series || [], run);
   renderCauses(data?.causes || [], run?.verification || data?.verification);
-  renderEvidence(data?.evidence || []);
+  renderEvidence(data?.evidence || [], observations);
   renderTrace(data?.trace || [], run?.recommendation || data?.recommendation);
   renderSources(data?.sources || []);
   renderBoundaries(data, Boolean(data?.sourceDeclaration));
 }
 
 function renderKpis(data) {
-  const series = Array.isArray(data?.series) ? data.series : [];
   const run = data?.run || {};
-  const baseline = series.filter((row) => inWindow(row.date, run.baselineWindow) && hasFiniteValue(row.units_sold)).map((row) => Number(row.units_sold));
-  const anomaly = series.filter((row) => inWindow(row.date, run.anomalyWindow) && hasFiniteValue(row.units_sold)).map((row) => Number(row.units_sold));
-  const before = baseline.reduce((a, b) => a + b, 0) / baseline.length;
-  const after = anomaly.reduce((a, b) => a + b, 0) / anomaly.length;
-  const salesDelta = Number.isFinite(before) && before > 0 && Number.isFinite(after) ? `${after < before ? '' : '+'}${number((after / before - 1) * 100, 1)}%` : '—';
+  const sales = run.salesSummary;
+  const gap = run.verification?.salesGap || sales?.gap;
+  const trusted = !gap && Number.isFinite(sales?.changeRatio);
+  const salesDelta = trusted ? `${sales.changeRatio > 0 ? '+' : ''}${number(sales.changeRatio * 100, 1)}%` : '—';
+  const salesNote = trusted
+    ? `对照期 ${number(sales.baselineDailyAverage, 2)} → 异常期 ${number(sales.anomalyDailyAverage, 2)} 件/日`
+    : ({
+      stale: '销量记录过期，有效天数不足',
+      missing_units: '成交件数覆盖不足，需补查',
+      conflict: '同日销量冲突，需核对来源',
+      zero_baseline: '对照期日均销量为零',
+    }[gap] || '暂无可核对的销量变化');
   const topCause = Array.isArray(data?.causes) ? [...data.causes].filter((item) => hasFiniteValue(item.score) && Number(item.score) > 0).sort((a, b) => Number(b.score) - Number(a.score))[0] : null;
   const sources = Array.isArray(data?.sources) ? data.sources : [];
   const available = sources.filter((item) => sourceStatus(item) === 'ok').length;
   const cards = [
-    { title: '日均销量变化', value: salesDelta, note: `异常期相对对照期 · 有效日 ${anomaly.length}/${baseline.length}`, tone: '' },
-    { title: '首位候选原因', value: topCause ? causeName(topCause.cause) : '证据不足', note: '待证据核验的排序结果', tone: 'teal' },
+    { title: '日均销量变化', value: salesDelta, note: salesNote, tone: '' },
+    run.verification?.status === 'supported' && topCause
+      ? { title: '首位候选原因', value: causeName(topCause.cause), note: '建议优先排查，仍需业务复核', tone: 'teal' }
+      : { title: '原因核验', value: '暂不归因',
+          note: topCause ? '候选“' + causeName(topCause.cause) + '”未通过核验' : '本轮未确认具体原因', tone: 'amber' },
     { title: '记录的证据', value: `${Array.isArray(data?.evidence) ? data.evidence.length : 0} 条`, note: '含支持与反对证据', tone: 'violet' },
     { title: '可用数据来源', value: sources.length ? `${available} / ${sources.length}` : '—', note: '错误与缺失单独记录', tone: 'amber' },
   ];
@@ -340,7 +358,9 @@ function renderTrend(series, run) {
   const left = 35, right = 721, top = 16, bottom = 212;
   const maxSales = Math.max(1, ...rows.filter((r) => hasFiniteValue(r.units_sold)).map((r) => Number(r.units_sold)));
   const maxVisitors = Math.max(1, ...rows.filter((r) => hasFiniteValue(r.visitors)).map((r) => Number(r.visitors)));
-  const x = (i) => left + (right - left) * i / (rows.length - 1);
+  const first = Date.parse(rows[0].date);
+  const span = Date.parse(rows.at(-1).date) - first;
+  const x = (i) => left + (right - left) * (Date.parse(rows[i].date) - first) / span;
   const y = (value, max) => bottom - Number(value) / max * (bottom - top);
   for (let level = 0; level <= 4; level++) {
     const yy = bottom - level * (bottom - top) / 4;
@@ -357,6 +377,10 @@ function renderTrend(series, run) {
     const parts = [];
     let current = [];
     rows.forEach((row, i) => {
+      if (current.length && i > 0 && Date.parse(row.date) - Date.parse(rows[i-1].date) > 86400000) {
+        parts.push(current);
+        current = [];
+      }
       if (hasFiniteValue(row[metric])) current.push([x(i), y(row[metric], max)]);
       else if (current.length) { parts.push(current); current = []; }
     });
@@ -401,6 +425,7 @@ function renderTrendTable(rows) {
     const state = states.length ? states.map(([metric, status]) =>
       `${businessMetricNames[metric] || metric}：${{
         conflict: '冲突', partial: '部分缺失', missing: '缺失', error: '错误',
+        stale: '过期', partial_stale: '已剔除过期记录',
       }[status] || status}`).join('；') : '已记录';
     return `<tr><th scope="row">${escapeHtml(row.date)}</th><td>${escapeHtml(number(row.units_sold))}</td><td>${escapeHtml(number(row.visitors))}</td><td>${escapeHtml(number(row.stock_on_hand))}</td><td>${escapeHtml(number(row.price, 2))}</td><td>${row.promotion_active === null || row.promotion_active === undefined ? '—' : row.promotion_active ? '进行中' : '未进行'}</td><td>${escapeHtml(state)}</td></tr>`;
   }).join('') : '<tr><td colspan="7">暂无按日数据。</td></tr>';
@@ -427,8 +452,103 @@ function renderCauses(causes, verification) {
   box.innerHTML = `<span aria-hidden="true">${status === 'supported' ? '✓' : '!'}</span><span><strong>结论核验：${escapeHtml(verificationNames[status] || '待执行')}</strong><br>${escapeHtml(reason || '请结合证据列表复核候选原因。')}</span>`;
 }
 
-function renderEvidence(evidence) {
-  $('#evidence-list').innerHTML = evidence.length ? evidence.map((item) => `<div class="evidence-item"><span class="evidence-polarity ${item.polarity === 'contradicts' ? 'contradicts' : ''}">${item.polarity === 'contradicts' ? '反对证据' : '支持证据'}</span><div><strong>${escapeHtml(causeName(item.cause))} · ${escapeHtml(item.evidenceId || '未编号')}</strong><p>${escapeHtml(item.explanation || item.summary || '暂无解释')}</p></div></div>`).join('') : '<div class="muted-empty">暂无记录的诊断证据。</div>';
+function evidenceTarget(runId, evidenceId) {
+  return 'evidence/' + encodeURIComponent(runId) + '/' + encodeURIComponent(evidenceId);
+}
+
+function renderEvidence(evidence, observations = []) {
+  const list = $('#evidence-list');
+  list.replaceChildren();
+  if (!evidence.length) {
+    list.textContent = '暂无记录的诊断证据。';
+    return;
+  }
+  const byId = new Map(observations.map(row => [row.observationId, row]));
+  for (const item of evidence) {
+    const details = document.createElement('details');
+    details.id = evidenceTarget(currentView.completedRunId, item.evidenceId);
+    details.className = 'evidence-detail';
+    const against = item.polarity === 'contradicts';
+    const ids = item.observationIds || [];
+    details.innerHTML = `<summary><span class="evidence-polarity ${against ? 'contradicts' : ''}">${against ? '反对证据' : '支持证据'}</span> <strong>${escapeHtml(causeName(item.cause))} · ${escapeHtml(item.evidenceId)}</strong><p>${escapeHtml(item.explanation || item.summary || '')}</p><small>查看 ${ids.length} 条原始观测</small></summary>`;
+    // A long report only needs raw rows for the evidence the operator opens.
+    details.addEventListener('toggle', () => {
+      if (!details.open || details.children.length > 1) return;
+      const table = document.createElement('div');
+      table.className = 'table-scroll';
+      table.innerHTML = `<table class="validation-table"><caption class="sr-only">证据关联的原始观测</caption><thead><tr><th>日期</th><th>指标</th><th>值</th><th>单位</th><th>来源</th><th>观测编号</th></tr></thead><tbody>${ids.map(id => {
+        const row = byId.get(id);
+        if (!row || row.caseId !== item.caseId) return '<tr><td colspan="6">未找到本案例的观测</td></tr>';
+        const value = row.status === 'ok' ? row.value : row.status === 'error' ? '读取失败' : '缺失';
+        return '<tr>' + [row.observedDate, businessMetricNames[row.metric], value, row.unit, row.source, id]
+          .map(cell => '<td>' + escapeHtml(cell) + '</td>').join('') + '</tr>';
+      }).join('')}</tbody></table>`;
+      details.appendChild(table);
+    });
+    list.appendChild(details);
+  }
+}
+
+function renderDecisionPath({ run, trace, causes, context, contextBudgetTokens, tokenAccounting, synthetic }) {
+  const verdict = run.verification;
+  const banner = $('#demo-verdict');
+  banner.className = verdict?.status === 'supported' ? 'supported' : 'needs-review';
+  const status = verificationNames[verdict?.status] || '待核验';
+  const publicExample = !currentView.activeRunFromHistory && currentView.datasetKind === 'public-sample';
+  const source = synthetic === true ? '合成数据 · ' : publicExample ? 'UCI 历史交易 · ' : '';
+  banner.textContent = source + status + '　' + (verdict?.reason || '');
+  const orderCheck = verdict?.orderCheck;
+  $('#order-check').hidden = !orderCheck;
+  $('#order-check').textContent = orderCheck ?
+    `同星期对齐 · ${orderCheck.days} 个可比日。支付订单合计 ${number(orderCheck.expectedOrders,2)} → ${number(orderCheck.currentOrders)} 单，每单件数 ${number(orderCheck.expectedUnitsPerOrder,2)} → ${number(orderCheck.currentUnitsPerOrder,2)} 件，合计销量 ${number(orderCheck.expectedUnits,2)} → ${number(orderCheck.currentUnits)} 件。` : '';
+  const days = w => Math.round((Date.parse(w.end) - Date.parse(w.start))/86400000)+1;
+  const s = run.salesSummary;
+  const coverage = $('#coverage-note');
+  const sparse = s && (s.baselineDays < days(run.baselineWindow) || s.anomalyDays < days(run.anomalyWindow));
+  coverage.hidden = !sparse && !publicExample;
+  coverage.textContent = !s ? '' : (publicExample ? 'Chen (2015) · UCI Online Retail · CC BY 4.0。仅有交易汇总。' : '') +
+    `有效销量日为对照期 ${s.baselineDays}/${days(run.baselineWindow)} 天、异常期 ${s.anomalyDays}/${days(run.anomalyWindow)} 天。缺日不补零。`;
+  const events = kind => trace.filter(e => e.kind === kind);
+  const actions = events('tool_decision');
+  const count = action => actions.filter(e => e.decision === action).length;
+  const metrics = (run.queriedMetrics || []).map(key => businessMetricNames[key] || key);
+  const checks = events('verify');
+  const firstCheck = checks[0]?.detail?.replace(/^\w+:\s*/, '');
+  const reruns = events('repair');
+  const order = causes.map(item => causeName(item.cause)).join('、');
+  const items = context?.items || [];
+  const summary = items.filter(item => item.mode === 'summary').length;
+  const modules = [
+    ['任务调度', `${events('schedule').length} 批调度`,
+      events('schedule').map(e => e.detail.replace(/^调度任务：/, '')
+        .replace(/sales/g, '销量').replace(/traffic/g, '访客').replace(/rank/g, '原因排序').replace(/verify/g, '核验')).join(' → ')
+        + '。' + (reruns.length ? reruns.map(r => r.detail).join(' ') : '本轮无局部重跑。')],
+    ['上下文预算', `${number(context?.estimatedTokens)} / ${number(contextBudgetTokens)} Token`,
+      `问答保留 ${items.length - summary} 项全文、${summary} 项摘要，省略 ${context?.omittedIds?.length ?? 0} 项。` +
+      (tokenAccounting === 'provided-counter' ? '本地分词器逐条统计正文，不含消息格式开销。' : 'Token 用量由本地算法估算。')],
+    ['调用决策', `放行 ${count('execute')} 次`,
+      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。成功读取的指标按返回顺序为${metrics.join('、') || '无'}。放行不保证源数据完整。`],
+    ['原因排序', `${causes.length} 个候选`,
+      `共排序 ${events('rank').length} 次。候选顺序为${order || '暂无'}。下方列出得分和证据，排序分数不代表因果概率。`],
+    ['核验补查', `${checks.length} 次核验`,
+      (checks.length > 1 ? `初次核验发现${firstCheck}。` : '') +
+      (metrics.length > 2 ? `随后补查${metrics.slice(2).join('、')}。` : '') +
+      (run.recommendation || verdict?.reason || '')],
+  ];
+  const group = $('#module-path');
+  group.replaceChildren();
+  for (const [index, [title, subtitle, detail]] of modules.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-controls', 'path-detail');
+    button.innerHTML = `<strong>M${index + 1} · ${title}</strong><span>${escapeHtml(subtitle)}</span>`;
+    button.addEventListener('click', () => {
+      for (const other of group.children) other.setAttribute('aria-pressed', String(other === button));
+      $('#path-detail').textContent = title + '　' + subtitle + '。' + detail;
+    });
+    group.appendChild(button);
+  }
+  group.lastElementChild.click();
 }
 
 function renderTrace(trace, recommendation) {
@@ -443,8 +563,10 @@ function renderTrace(trace, recommendation) {
 
 function sourceStatus(source) {
   if (Number(source.conflicts) > 0) return 'conflict';
+  if (Number(source.stale) > 0) return Number(source.stale) === Number(source.records) ? 'stale' : 'partial_stale';
   if (source.status) return source.status;
   if (Number.isFinite(Number(source.records)) && Number.isFinite(Number(source.missing))) {
+    if (Number(source.error) > 0) return Number(source.error) + Number(source.missing) >= Number(source.records) ? 'error' : 'partial_error';
     if (Number(source.records) === 0 || Number(source.missing) >= Number(source.records)) return 'missing';
     return Number(source.missing) > 0 ? 'partial' : 'ok';
   }
@@ -456,8 +578,12 @@ function renderSources(sources) {
     const status = sourceStatus(source);
     const definition = source.definition || source.metricDefinition || businessMetricNames[source.metric] || '';
     const updatedAt = source.updatedAt || source.sourceUpdatedAt || source.latestUpdate;
-    const counts = Number.isFinite(Number(source.records)) ? ` · ${escapeHtml(source.records)} 条记录${Number(source.missing) ? `，${escapeHtml(source.missing)} 条缺失` : ''}${Number(source.conflicts) ? `，${escapeHtml(source.conflicts)} 条冲突` : ''}` : '';
-    return `<div class="source-item"><div><strong>${escapeHtml(source.name || source.source || '未命名来源')}</strong><small>${escapeHtml(definition)}${counts}${updatedAt ? ` · 更新 ${escapeHtml(updatedAt)}` : ''}</small></div><span class="source-state ${status === 'ok' ? '' : 'missing'}">${status === 'ok' ? '可用' : status === 'partial' ? '部分缺失' : status === 'missing' ? '缺失' : status === 'error' ? '错误' : status === 'conflict' ? '冲突待核验' : '待核验'}</span></div>`;
+    const problems = [['error','错误'],['missing','缺失'],['conflicts','冲突'],['stale','过期']]
+      .filter(([key]) => Number(source[key]) > 0)
+      .map(([key,label]) => '，' + escapeHtml(source[key]) + ' 条' + label).join('');
+    const counts = Number.isFinite(Number(source.records)) ? ` · ${escapeHtml(source.records)} 条记录${problems}` : '';
+    const label = { ok: '可用', partial: '部分缺失', missing: '缺失', partial_error: '部分错误', error: '错误', conflict: '冲突待核验', stale: '过期', partial_stale: '部分过期' }[status] || '待核验';
+    return `<div class="source-item"><div><strong>${escapeHtml(source.name || source.source || '未命名来源')}</strong><small>${escapeHtml(definition)}${counts}${updatedAt ? ` · 更新 ${escapeHtml(updatedAt)}` : ''}</small></div><span class="source-state ${status === 'ok' ? '' : 'missing'}">${escapeHtml(label)}</span></div>`;
   }).join('') : '<div class="muted-empty">暂无数据来源信息。</div>';
 }
 
@@ -470,6 +596,240 @@ function renderBoundaries(data, imported = false) {
     ['04', `当前结果来源：${imported ? data?.sourceDeclaration?.provenance ?? '未声明' : data?.provenance || '未提供'}${imported ? '（上传者自述，未核验）' : ''}；合成数据：${syntheticDeclaration === true ? '是' : syntheticDeclaration === false ? imported ? '否（上传者自述）' : '否（接口声明）' : '未声明'}。`],
   ];
   $('#run-boundary').innerHTML = boundaries.map(([index, content]) => `<div class="boundary-item"><b>${index}</b><span>${escapeHtml(content)}</span></div>`).join('');
+}
+
+function comparisonRows({ scheduler, budget, policy, module4, module5, ablations, missedSupported }) {
+  const single = module4.singleTop1;
+  const mixed = module4.mixedTop2;
+  const direct = module5.directAssertionComparison;
+  const difference = (after, before, unit) => (after > before ? '+' : '') + (after - before) + ' ' + unit;
+  const fraction = (hits, total) => hits + '/' + total;
+  const paired = (metric) => metric.baseline === metric.full
+    ? '均为 ' + fraction(metric.full, metric.denominator)
+    : fraction(metric.baseline, metric.denominator) + ' → ' + fraction(metric.full, metric.denominator);
+  return [
+    {
+      title: '任务调度与局部修复', metric: '节点执行总次数 ↓', baseline: '先到先执行，全图重跑',
+      before: scheduler.baseline.totalExecutions, after: scheduler.full.totalExecutions,
+      delta: difference(scheduler.full.totalExecutions, scheduler.baseline.totalExecutions, '次'),
+      method: `在 ${scheduler.caseCount} 张任务图中，${scheduler.faultCases} 张注入故障。按异常程度与依赖关系排程，只重跑失败节点及其下游。`,
+      check: `保留原顺序、仅加局部修复也执行 ${scheduler.fifoLocal.totalExecutions} 次。完整方法在 ${scheduler.full.dependencyValidCases} 例中满足依赖约束。执行次数不能直接换算成真实耗时。`,
+    },
+    {
+      title: '动态上下文预算', metric: '保留关键事实 ↑', baseline: '同预算，按到达顺序取摘要',
+      before: fraction(budget.fifoSummary.retainedFacts, budget.requiredFacts),
+      after: fraction(budget.full.retainedFacts, budget.requiredFacts),
+      delta: difference(budget.full.retainedFacts, budget.fifoSummary.retainedFacts, '项'),
+      method: `对 ${budget.caseCount} 组工具输出用相同估算器和摘要。完整方法优先留存重要证据，预算有余时再补全文。`,
+      check: `按估算预算最多容纳 ${budget.oracleMaxFacts} 项事实。${budget.fullyFeasibleCases} 个预算充足的案例中，完整保留全部事实的有 ${budget.full.completeFeasibleCases} 个。Token 是估计值，尚未验证模型计费。`,
+    },
+    {
+      title: '工具调用决策', metric: '决策正确数 ↑', baseline: '仅检查权限与审批',
+      before: fraction(policy.baseline.correct, policy.caseCount), after: fraction(policy.full.correct, policy.caseCount),
+      delta: difference(policy.full.correct, policy.baseline.correct, '例'),
+      method: '在权限检查之外，依次核对数据源状态、指标范围、工具能力、前置条件和风险，选择执行、阻止或请求审批。',
+      check: `误执行从 ${policy.baseline.unauthorizedExecutions} 次变为 ${policy.full.unauthorizedExecutions} 次。三类标签由脚本预设且数量均衡，仅验证决策，没有执行真实写操作。`,
+    },
+    {
+      title: '多源证据原因排序', metric: '单原因首位命中 ↑', baseline: '按固定规则排序',
+      before: fraction(single.baseline, single.denominator), after: fraction(single.full, single.denominator),
+      delta: difference(single.full, single.baseline, '例'),
+      method: `在相同数据上综合时序、质量与反证评分。${mixed.caseCount} 个混合原因案例中，前两名覆盖的标签数${paired(mixed)}。`,
+      check: `去掉时序项后，混因覆盖变为 ${fraction(ablations.withoutTemporal.mixedHits, mixed.denominator)}。去掉质量项为 ${fraction(ablations.withoutQuality.mixedHits, mixed.denominator)}，去掉反证为 ${fraction(ablations.withoutCounterEvidence.mixedHits, mixed.denominator)}。混因场景仍需检验时序权重。`,
+    },
+    {
+      title: '结论核验与定向补查', metric: '指标查询总次数 ↓', baseline: '同一核验器，固定顺序补查',
+      before: module5.queries.baseline, after: module5.queries.full,
+      delta: difference(module5.queries.full, module5.queries.baseline, '次'),
+      method: `按证据缺口选择下一项查询。两种补查策略正确决策数${paired(module5.correct)}，查询成本可单独比较。`,
+      check: `完整方法有 ${module5.abstained.full} 例保留判断，其中 ${missedSupported} 例按标签可归因。另与全量读取后直接断言相比，错误强结论从 ${direct.unsafe.baseline} 次变为 ${direct.unsafe.full} 次。`,
+    },
+  ];
+}
+
+const replayScenes = [
+  ['访客查询首次失败', '同一份报表，比较整轮重启和局部修复各读了几次数据。'],
+  ['给问答证据设上限', '优先级不变，只改变计数方法。用本地分词器复核实际正文长度。', [['32','32 Token'],['96','96 Token'],['1024','1,024 Token']]],
+  ['库存工具是否获准调用', '比较正常来源与受限来源，记录工具实际被调用的次数。', [['stale','来源过期'],['approval','高风险，需审批']]],
+  ['缺货能解释初跌吗', '同一组完整经营记录，只切换时序判断。比较缺货和流量下降的得分。'],
+  ['追查缺货之前的变化', '重放曾经漏判的合成回归案例。用同一查询上限检查能否找到更早出现的线索。'],
+];
+let replayVersion = 0;
+function selectReplay(index) {
+  replayVersion++;
+  const [title, prompt, options] = replayScenes[index];
+  $('#replay-title').textContent = `M${index+1} 现场对照 · ${title}`;
+  $('#replay-prompt').textContent = prompt;
+  const parameter = $('#replay-parameter');
+  parameter.replaceChildren(...(options || []).map(([value,label]) => new Option(label,value)));
+  parameter.hidden = !options;
+  const run = $('#replay-start');
+  const output = $('#replay-output');
+  const clear = () => {
+    replayVersion++;
+    run.disabled = false;
+    run.textContent = '运行对照';
+    output.replaceChildren();
+  };
+  parameter.onchange = clear;
+  clear();
+  run.onclick = async () => {
+    const version = ++replayVersion;
+    run.disabled = true;
+    run.textContent = '正在计算…';
+    output.textContent = '用同一份合成输入重新运行两组方法…';
+    try {
+      const query = options ? (index === 1 ? '?budget=' : '?condition=') + encodeURIComponent(parameter.value) : '';
+      const result = await fetchJson('/api/experiments/replay/' + (index+1) + query, {}, 12000);
+      if (version !== replayVersion) return;
+      if (result.synthetic !== true || result.module !== index+1) throw Error('Invalid result');
+      output.innerHTML = formatReplay(result);
+      if (!$('#view-experiments').hidden) $('#replay').scrollIntoView({block:'nearest', behavior:'instant'});
+    } catch {
+      if (version === replayVersion) output.textContent = '未能完成对照，请检查本地服务与开发依赖后重试。';
+    } finally {
+      if (version === replayVersion) { run.disabled = false; run.textContent = '运行对照'; }
+    }
+  };
+}
+
+function formatReplay(result) {
+  const { module, before, after } = result;
+  const path = keys => keys.map(key => businessMetricNames[key] || key).join(' → ');
+  const labels = [
+    ['整轮重启','局部修复'],['密度估算','按分词数选择'],
+    ['正常查询',result.condition === 'approval' ? '高风险请求' : '来源已过期'],
+    ['关闭时序判断','加入时序判断'],['按分差停止','追查初跌线索'],
+  ];
+  const notes = [
+    result.sameVerdict && after.preservedSales ? '两边的首位候选和核验状态相同。局部修复复用了首轮销量结果。' : '请核对两侧结果。',
+    'cl100k_base 分别统计每条正文，未计提示词和消息格式开销。未调用外部模型。',
+    '只记录审批决策。没有批准操作，也没有对库存执行写入。',
+    '缺货与流量同分时按固定顺序排列。纳入时间后，晚出现的缺货不能单独解释初跌。',
+    '此例已用于调试。多查一项的价值在于检验一个更早的解释，不能据此推断总体准确率。',
+  ];
+  function side(row,i) {
+    let main, detail;
+    if (module === 1) {
+      main = `工具读取 ${row.reads} 次`;
+      detail = path(row.log);
+    } else if (module === 2) {
+      main = `复核 ${row.tokens} / ${result.budget} Token` + (row.tokens > result.budget ? ' · 超限' : '');
+      detail = `选择时计 ${row.counted}。全文 ${row.full} 项，摘要 ${row.summary} 项，省略 ${row.omitted} 项。`;
+    } else if (module === 3) {
+      const action = { execute:'放行',block:'阻止',request_approval:'申请审批' }[row.action];
+      main = `${action} · 读取库存 ${row.reads} 次`;
+      detail = '核验结果为' + verificationNames[row.verdict] + '。';
+    } else if (module === 4) {
+      main = '首位为' + causeName(row.top);
+      detail = `缺货 ${number(row.stockout,3)}，流量下降 ${number(row.traffic,3)}。`;
+    } else {
+      main = verificationNames[row.verdict] + ' · ' + row.queries.length + ' 次查询';
+      detail = path(row.queries) + '。' + row.reason;
+    }
+    return `<div><span>${escapeHtml(labels[module-1][i])}</span><strong>${escapeHtml(main)}</strong><p>${escapeHtml(detail)}</p></div>`;
+  }
+  return `<div class="replay-pair">${side(before,0)}${side(after,1)}</div><p>合成单例 · ${escapeHtml(notes[module-1])}</p>`;
+}
+
+$('#extended-review').addEventListener('toggle', async (event) => {
+  const target = $('#extended-content');
+  if (!event.currentTarget.open || target.dataset.busy) return;
+  target.dataset.busy = '1';
+  target.textContent = '正在核对本地复核记录…';
+  try {
+    const data = await fetchJson('/api/evaluations/extended', {}, 10000);
+    const {m1,m2,m3,m4,m5,shift,supply,publicReplay:uci} = data;
+    if (data.synthetic !== true || uci.synthetic !== false || uci.hasCauseLabels !== false) throw Error();
+    const comparisons = [
+      ['故障修复', number(m1.restart)+' → '+number(m1.local)+' 次节点执行',
+        `${number(m1.cases)} 个可恢复条件。整图重跑改为局部修复。固定顺序局部修复也用 ${number(m1.fixed)} 次，未验证优先级本身能提速。`],
+      ['片段预算', `${m2.exceeded} → ${m2.corrected} 次超限`,
+        `${m2.cases} 个输入用 cl100k_base 分词复核，比较估算与按实计数。同按实计数，顺序截取保留 ${m2.fifo} 个关键事实，优先选择保留 ${m2.retained} 个，共 ${m2.available} 个。未计提示词。`],
+      ['调用前复核', `${m3.cached} → ${m3.live} 次不应执行的读取`,
+        `${m3.paired} 次状态改变，比较沿用原许可与每次复核。另有 ${number(m3.cases)} 个策略条件，较强对照和当前方法分别判对 ${number(m3.strong)} 与 ${number(m3.correct)} 个。`],
+      ['原因排序', `首因命中 ${m4.untimed} → ${m4.full} / ${m4.ordered}`,
+        `去掉时序后与完整方法对比。简单先后规则命中 ${m4.simple} 个首因。看前两项对全部 ${m4.all} 条原因的覆盖，完整方法命中 ${m4.found} 条，简单规则命中 ${m4.simpleFound} 条。`],
+      ['定向补查', `${m5.fixed} → ${m5.targeted} 次读取`,
+        `与共用销量检查的固定顺序比较。${m5.cases} 例中 ${m5.fewer} 例少查、${m5.more} 例多查、${m5.same} 例持平。每例读取差的 95% 重采样区间为 [${m5.interval.join(', ')}]。`],
+    ];
+    const paragraph = (parent,tag,text) => {
+      const item = document.createElement(tag);
+      item.textContent = text;
+      parent.append(item);
+    };
+    target.replaceChildren();
+    if (!data.sourceCurrent) paragraph(target,'strong','部分结果对应旧版源码。请运行 npm run eval:extended 后刷新。');
+    paragraph(target,'h3','合成实验 · 各项分母独立，不能相加');
+    for (const [index, [title,value,description]] of comparisons.entries()) {
+      const item = document.createElement('div');
+      item.dataset.review = String(index+1);
+      paragraph(item,'b','M'+(index+1)+'　'+title);
+      paragraph(item,'strong',value);
+      paragraph(item,'p',description);
+      target.append(item);
+    }
+    paragraph(target,'h3','压力测试 · 已用于调试');
+    const {ledger} = data;
+    paragraph(target,'p',`件单量反例与库存缺报 · ${ledger.n} 个条件，核验前后正确决策 ${ledger.initial} → ${ledger.current}，错误强结论 ${ledger.previous} → ${ledger.unsafe}。仍有 ${ledger.remaining} 个可判断的案例被暂缓。代价为读取 ${ledger.beforeReads} → ${ledger.reads} 次。`);
+    paragraph(target,'p',`同一批 ${shift.count} 个条件，首因或保留判断符合预期 ${shift.initialCorrect} → ${shift.currentCorrect}，错误强结论 ${shift.initialUnsafe} → ${shift.currentUnsafe}。其中 ${shift.ordered} 个存在先后顺序，首因命中 ${shift.first} 个，两项均按顺序识别 ${shift.both} 个。`);
+    paragraph(target,'p',`另在 ${supply.count} 个库存、周期和转化条件下，加入同日库存核对、星期参照与断货前转化检查后，错误强结论从 ${supply.before} 次变为 ${supply.after} 次。`);
+    paragraph(target,'h3','UCI Online Retail · 真实历史交易，无根因标签');
+    paragraph(target,'p',`${uci.count} 个商品中 ${uci.threshold} 个达到降幅阈值。只提供销量，${uci.withheld} 个未确认原因，缺少依据却确认原因的有 ${uci.unjustified} 个。这组数据用于检查系统是否在证据不足时保留判断。`);
+    const source = document.createElement('a');
+    source.href='https://doi.org/10.24432/C5BW33';
+    source.target='_blank';
+    source.rel='noopener noreferrer';
+    source.textContent='来源　Chen, D. (2015) · 按日汇总 · CC BY 4.0';
+    target.append(source);
+  } catch {
+    target.textContent='复核记录不完整或版本不匹配。请在项目目录运行 npm run eval:extended，再重新展开。';
+  } finally { delete target.dataset.busy; }
+});
+
+async function loadMockComparison() {
+  const board = $('#mock-comparison');
+  try {
+    const data = await fetchJson('/api/evaluations/mock-v1');
+    if (data.synthetic !== true || data.datasetVersion !== 'mock-v1' || data.split !== 'evaluation') {
+      throw new Error('Unexpected evaluation source');
+    }
+    const rows = comparisonRows(data);
+    const total = (split) => Object.values(split).reduce((sum, count) => sum + count, 0);
+    const { evaluation, development } = data.counts;
+    board.innerHTML = `
+      <p class="mock-intro">合成评测 <b>${number(total(evaluation))} 例</b> · 另有开发 ${number(total(development))} 例 · M4 与 M5 共用 ${number(evaluation.commerce)} 个经营案例，计数一次</p>
+      ${data.sourceCurrent ? '' : '<p class="mock-warning">评分对应旧版源码，请运行 npm run mock:score 后刷新。</p>'}
+      <div class="mock-matrix">
+        <div class="mock-columns mock-labels" aria-hidden="true">
+          <span>选择模块查看细节</span><span>评测指标与对照方法</span>
+          <span>对照</span><span>完整方法</span><span>变化量</span>
+        </div>
+        ${rows.map((row, i) => `
+          <button type="button" class="mock-columns mock-row" data-mock-module="${i+1}"
+                  aria-pressed="${i === 0}" aria-controls="mock-detail">
+            <span class="mock-name"><b>M${i+1}</b><span>${escapeHtml(row.title)}<small>${escapeHtml(moduleOwners['module'+(i+1)])}</small></span></span>
+            <span class="mock-metric">${escapeHtml(row.metric)}<small>${escapeHtml(row.baseline)}</small></span>
+            <span class="mock-value"><span>对照</span>${escapeHtml(row.before)}</span>
+            <span class="mock-value mock-full"><span>完整方法</span>${escapeHtml(row.after)}</span>
+            <span class="mock-change"><span>变化量</span>${escapeHtml(row.delta)}</span>
+          </button>`).join('')}
+      </div>
+      <div id="mock-detail" aria-live="polite"></div>
+      <p class="mock-meta">同一输入配对比较 · 标签由脚本生成，尚无独立店铺验证 <span>种子 ${escapeHtml(data.seed)} · 评分源码 ${escapeHtml(data.sourceSha256.slice(0, 10))}</span></p>`;
+    const buttons = board.querySelectorAll('[data-mock-module]');
+    const showDetail = (i) => {
+      selectReplay(i);
+      buttons.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)));
+      $('#mock-detail').innerHTML = `
+        <div><b>M${i+1} · 怎么改</b><p>${escapeHtml(rows[i].method)}</p></div>
+        <div><b>对照发现与局限</b><p>${escapeHtml(rows[i].check)}</p></div>`;
+    };
+    buttons.forEach((button, i) => button.addEventListener('click', () => showDetail(i)));
+    showDetail(0);
+  } catch {
+    board.innerHTML = '<p class="mock-warning">无法核对 mock-v1 结果。请检查本地服务并运行 npm run mock:score 后刷新。下方保留独立的回归实验。</p>';
+  }
 }
 
 function renderEvaluations(data, fallback) {
@@ -640,7 +1000,8 @@ function setImportStatus(message, tone = '') {
 function activateView() {
   const target = location.hash.slice(1);
   const experiments = target === 'experiments' || target === 'cases';
-  const workbench = ['workbench', 'workflow', 'diagnosis', 'sources'].includes(target);
+  const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/[^/]+$/.exec(target);
+  const workbench = evidenceLink || ['workbench', 'workflow', 'result-overview', 'diagnosis', 'sources'].includes(target);
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
   $('#view-assistant').hidden = view !== 'assistant';
   $('#view-workbench').hidden = view !== 'workbench';
@@ -653,7 +1014,19 @@ function activateView() {
     if (selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  if (target && !['assistant', 'workbench', 'experiments'].includes(target)) {
+  if (evidenceLink) {
+    const runId = evidenceLink[1];
+    if (runId !== currentView.activeRunId) {
+      openHistoryRun(runId);
+      return;
+    }
+    const details = document.getElementById(target);
+    if (details && details.closest('#evidence-list') && !$('#diagnosis').hidden) {
+      details.open = true;
+      details.querySelector('summary').focus();
+      details.scrollIntoView({ block: 'center' });
+    }
+  } else if (target && !['assistant', 'workbench', 'experiments'].includes(target)) {
     requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView());
   } else if (target) {
     requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -666,7 +1039,10 @@ function datasetDeclaration(dataset) {
   return `来源：${dataset?.provenance || '未声明'}；合成数据：${synthetic}。系统不验证来源真实性。`;
 }
 
-function resetResultForNewDataset() {
+function resetResult() {
+  currentView.runSelection++;
+  currentView.demoRunId = null;
+  $('#demo-feedback').textContent = '选择一份经营报表，现场运行预检与只读诊断。';
   currentView.dashboard = null;
   currentView.importedFile = null;
   currentView.activeRunId = null;
@@ -677,14 +1053,27 @@ function resetResultForNewDataset() {
   $('#diagnosis').hidden = true;
   $('#sources').hidden = true;
   $('#result-empty').hidden = false;
-  $('#result-empty').querySelector('p').textContent = '数据已载入。完成预检并启动诊断后，这里将显示本次证据与经营建议。';
+  $('#result-empty').querySelector('p').textContent = '完成诊断或选择近期任务后，这里将显示证据与经营建议。';
   $('#jump-result').hidden = true;
   $('#report-link').hidden = true;
+  $('#report-link').removeAttribute('href');
   $('#run-refresh').hidden = true;
   $('#run-error').hidden = true;
   $('#run-status').textContent = '待完成数据预检。';
   $('#run-progress').innerHTML = '<li>等待提交</li><li>排队与执行</li><li>复核结论</li>';
-  $('#provenance-banner').textContent = '当前仅载入数据，尚无诊断结论。来源和合成标记属于上传者声明，系统不会自动核实。';
+  $('#provenance-banner').textContent = '当前尚无诊断结论。来源和合成标记属于上传者声明，系统不会自动核实。';
+}
+
+function openHistoryRun(runId) {
+  resetResult();
+  currentView.activeRunId = runId;
+  currentView.activeRunFromHistory = true;
+  $('#run-status').textContent = '正在读取任务 ' + runId + '……';
+  $('#run-progress').replaceChildren();
+  $('#run-refresh').hidden = false;
+  $('#run-button').disabled = !currentView.validation;
+  $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
+  void pollRun(runId);
 }
 
 function setDataset(dataset, name, isExample = false, kind = 'json') {
@@ -709,8 +1098,8 @@ function setDataset(dataset, name, isExample = false, kind = 'json') {
   $('#run-button').textContent = '开始诊断';
   $('#validate-button').disabled = false;
   setImportStatus(`${name} 已载入，正在预检。${isExample ? '此数据是合成示例，不能视为真实经营数据。' : '来源声明尚未经核验。'}`);
-  resetResultForNewDataset();
-  void validateDataset(currentView.datasetVersion);
+  resetResult();
+  return validateDataset(currentView.datasetVersion);
 }
 
 async function postDataset(path, body) {
@@ -723,8 +1112,10 @@ function renderValidation(data) {
   const scope = data.scope || {};
   const metrics = Array.isArray(data.metrics) ? data.metrics : [];
   const conflicts = Number(data.conflicts?.count) || 0;
-  const note = conflicts ? `发现 ${conflicts} 处多来源数值冲突；诊断时冲突值会留空并提示核验。` : '未发现多来源数值冲突。';
-  $('#validation-summary').className = `validation-summary ${conflicts ? 'warning' : 'success'}`;
+  const stale = metrics.reduce((total, item) => total + (Number(item.stale) || 0), 0);
+  const note = (conflicts ? `发现 ${conflicts} 处多来源数值冲突，诊断时冲突值会留空并提示核验。` : '未发现多来源数值冲突。') +
+    (stale ? `有效天数已剔除 ${stale} 条过期记录。` : '');
+  $('#validation-summary').className = `validation-summary ${conflicts || stale ? 'warning' : 'success'}`;
   $('#validation-summary').innerHTML = `<strong>结构预检通过 · ${escapeHtml(number(data.observationCount))} 条记录</strong><span>门店 ${escapeHtml(scope.storeId)} · SKU ${escapeHtml(scope.skuId)} · 对照期 ${escapeHtml(windowLabel(scope.baselineWindow))} · 异常期 ${escapeHtml(windowLabel(scope.anomalyWindow))}</span><span>${escapeHtml(note)}</span>`;
   $('#validation-metrics').innerHTML = metrics.length ? `<div class="table-scroll"><table class="validation-table"><caption class="sr-only">各指标在对照期和异常期的数据覆盖率</caption><thead><tr><th scope="col">指标</th><th scope="col">对照期有效天数</th><th scope="col">异常期有效天数</th><th scope="col">缺失 / 错误</th><th scope="col">冲突</th></tr></thead><tbody>${metrics.map((item) => {
     const baseline = item.baseline || {}, anomaly = item.anomaly || {};
@@ -734,6 +1125,7 @@ function renderValidation(data) {
 
 async function validateDataset(version = currentView.datasetVersion) {
   if (!currentView.datasetBody) return;
+  currentView.validation = null;
   $('#validate-button').disabled = true;
   $('#run-button').disabled = true;
   $('#validation-summary').textContent = '正在预检数据结构、覆盖率与冲突……';
@@ -744,6 +1136,7 @@ async function validateDataset(version = currentView.datasetVersion) {
     currentView.validation = result;
     renderValidation(result);
     $('#run-button').disabled = false;
+    if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
     setImportStatus('数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
   } catch (error) {
@@ -770,7 +1163,13 @@ function renderRunState(run) {
   $('#run-progress').innerHTML = `<li class="done">数据已提交</li><li class="${status === 'queued' || status === 'running' ? 'current' : status === 'failed' ? 'failed' : 'done'}">${status === 'queued' ? '等待执行' : status === 'running' ? '读取数据并分析' : status === 'failed' ? '任务中断' : '分析完成'}</li><li class="${status === 'completed' ? 'done' : ''}">${status === 'completed' ? '结果可复核' : '等待结论'}</li>`;
   $('#run-refresh').hidden = false;
   $('#run-error').hidden = status !== 'failed';
-  if (status === 'failed') $('#run-error').textContent = run.error || '诊断失败，请检查数据后重新提交。';
+  if (status === 'failed') {
+    $('#run-error').textContent = run.error || '诊断失败，请检查数据后重新提交。';
+    if (currentView.demoRunId === run.runId) {
+      $('#demo-feedback').textContent = $('#run-error').textContent;
+      currentView.demoRunId = null;
+    }
+  }
   if (status !== 'completed') {
     currentView.dashboard = null;
     setChatContext(null);
@@ -788,7 +1187,7 @@ function renderRunState(run) {
   if (status === 'completed' && isDashboardPayload(run.dashboard)) {
     currentView.dashboard = run.dashboard;
     setChatContext(run.runId, run.dashboard);
-    renderDashboard(run.dashboard, false);
+    renderDashboard(run.dashboard, false, run.report?.observations);
     renderResultProvenance(run.dashboard);
     $('#result-empty').hidden = true;
     $('#result-overview').hidden = false;
@@ -797,6 +1196,15 @@ function renderRunState(run) {
     $('#jump-result').hidden = false;
     $('#report-link').hidden = false;
     $('#report-link').href = `/api/runs/${encodeURIComponent(run.runId)}/report`;
+    if (location.hash.startsWith('#evidence/' + run.runId + '/')) activateView();
+    else if (currentView.demoRunId === run.runId) {
+      currentView.demoRunId = null;
+      $('#demo-feedback').textContent = '示例诊断完成，可切换数据后重新运行。';
+      if (!$('#view-workbench').hidden) {
+        $('#result-overview').focus({ preventScroll: true });
+        $('#result-overview').scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+    }
   } else if (status === 'completed') {
     currentView.dashboard = null;
     setChatContext(null);
@@ -828,17 +1236,29 @@ async function pollRun(runId) {
     }
   } catch (error) {
     if (currentView.activeRunId !== runId) return;
+    if (error?.status === 404) {
+      resetResult();
+      $('#run-status').textContent = '任务 ' + runId + ' 已失效。';
+      $('#run-progress').replaceChildren();
+      $('#run-error').hidden = false;
+      $('#run-error').textContent = '任务已过期或不存在。请从近期任务中重新选择，或使用已预检的数据再次诊断。';
+      $('#run-button').disabled = !currentView.validation;
+      $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
+      void refreshHistory();
+      return;
+    }
     $('#run-error').hidden = false;
     $('#run-error').textContent = `暂时无法刷新任务状态：${error?.name === 'AbortError' ? '请求超时' : error?.message || '连接失败'}。可点击“刷新任务状态”重试；任务可能仍在服务端执行。`;
+    if (currentView.demoRunId === runId) $('#demo-feedback').textContent = $('#run-error').textContent;
   }
 }
 
-async function submitRun() {
+async function submitRun(isDemo = false) {
   if (!currentView.validation || !currentView.datasetBody) return;
   const body = currentView.datasetBody;
-  const datasetVersion = currentView.datasetVersion;
   const datasetName = currentView.datasetName;
-  resetResultForNewDataset();
+  resetResult();
+  const selection = currentView.runSelection;
   $('#run-button').disabled = true;
   $('#run-button').textContent = '正在提交…';
   $('#run-error').hidden = true;
@@ -846,12 +1266,16 @@ async function submitRun() {
   try {
     const accepted = await postDataset('/api/runs', body);
     if (!accepted?.runId || accepted.status !== 'queued') throw new Error('任务服务返回格式不完整。');
-    if (datasetVersion !== currentView.datasetVersion) {
-      setImportStatus(`${datasetName} 的任务已提交，但当前已切换到另一份数据；可在近期任务中查看。`, 'success');
+    if (selection !== currentView.runSelection) {
+      // Another input or history entry now owns the result panel.
       void refreshHistory();
       return;
     }
     currentView.activeRunId = accepted.runId;
+    if (isDemo) {
+      currentView.demoRunId = accepted.runId;
+      $('#demo-feedback').textContent = '示例已通过预检，正在执行诊断…';
+    }
     currentView.activeRunFromHistory = false;
     currentView.importedFile = datasetName;
     $('#run-button').textContent = '诊断进行中';
@@ -859,13 +1283,13 @@ async function submitRun() {
     void refreshHistory();
     void pollRun(accepted.runId);
   } catch (error) {
-    if (datasetVersion !== currentView.datasetVersion) return;
+    if (selection !== currentView.runSelection) return;
     $('#run-error').hidden = false;
     $('#run-error').textContent = `提交失败：${error?.name === 'AbortError' ? '请求超时，请查看历史任务，避免重复提交。' : error?.message || '服务不可用。'}`;
     $('#run-status').textContent = '未确认任务是否已提交。可刷新历史列表核对。';
     $('#run-button').disabled = false;
   } finally {
-    if (!currentView.activeRunId) $('#run-button').textContent = '开始诊断';
+    if (selection === currentView.runSelection && !currentView.activeRunId) $('#run-button').textContent = '开始诊断';
   }
 }
 
@@ -898,6 +1322,27 @@ function setCsvStatus(message, tone = '') {
   status.textContent = message;
 }
 
+function onCsvEdit() {
+  currentView.csvRevision++;
+  if (currentView.datasetKind !== 'csv') return;
+  // A preflight result only applies to the exact submitted file and metadata.
+  currentView.datasetVersion++;
+  currentView.dataset = currentView.datasetBody = currentView.datasetName = currentView.datasetKind = null;
+  currentView.validation = null;
+  resetResult();
+  const message = 'CSV 表单已修改，请重新点击“载入 CSV 并预检”。';
+  setCsvStatus(message);
+  setImportStatus('上次 CSV 预检已失效。');
+  $('#dataset-summary').textContent = '等待载入修改后的 CSV。';
+  $('#dataset-declaration').textContent = '';
+  $('#validation-summary').className = 'validation-summary empty-state';
+  $('#validation-summary').textContent = message;
+  $('#validation-metrics').replaceChildren();
+  $('#validate-button').disabled = true;
+  $('#run-button').disabled = true;
+  $('#run-button').textContent = '开始诊断';
+}
+
 function localInputToIso(value, label) {
   if (!value) throw new Error(`请填写${label}，不能用当前时间代替。`);
   const date = new Date(value);
@@ -915,11 +1360,17 @@ async function handleCsvSubmit(event) {
   const file = $('#csv-file').files?.[0];
   if (!file) { setCsvStatus('请选择按日 CSV 文件。', 'error'); return; }
   const button = $('#csv-submit');
+  const { csvRevision, runSelection } = currentView;
   button.disabled = true;
   button.textContent = '正在转换…';
   setCsvStatus('正在检查 CSV 格式与报表元数据……');
   try {
     if (file.size > 1024 * 1024) throw new Error('CSV 文件超过 1 MiB，请缩小后重试。');
+    const csvText = await file.text();
+    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) {
+      setCsvStatus('输入或任务已切换，如需使用此 CSV，请重新点击“载入 CSV 并预检”。');
+      return;
+    }
     const sourceName = $('#csv-source').value.trim();
     const storeId = $('#csv-store-id').value.trim();
     const skuId = $('#csv-sku-id').value.trim();
@@ -933,7 +1384,7 @@ async function handleCsvSubmit(event) {
     const synthetic = declaration === '' ? undefined : declaration === 'true';
     const caseId = `csv-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
     const dataset = buildDatasetFromDailyCsv({
-      csvText: await file.text(), storeId, skuId,
+      csvText, storeId, skuId,
       baselineWindow: { start: $('#csv-baseline-start').value, end: $('#csv-baseline-end').value },
       anomalyWindow: { start: $('#csv-anomaly-start').value, end: $('#csv-anomaly-end').value },
       sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance: sourceName, caseId,
@@ -966,12 +1417,14 @@ async function handleDatasetFileChange(event) {
   const input = event.target;
   const file = input.files?.[0];
   if (!file) return;
+  const selection = currentView.runSelection;
   input.disabled = true;
   try {
     if (file.size > 1024 * 1024) throw new Error('文件超过 1 MiB，请缩小后重试。');
     let dataset;
     try { dataset = JSON.parse(await file.text()); }
     catch { throw new Error('JSON 格式无效，请检查文件内容。'); }
+    if (selection !== currentView.runSelection) return;
     setDataset(dataset, file.name);
   } catch (error) {
     setImportStatus(`无法载入文件：${error?.message || '读取失败。'}${currentView.datasetName ? ` 当前仍使用 ${currentView.datasetName}。` : ' 当前未载入数据。'}`, 'error');
@@ -981,12 +1434,50 @@ async function handleDatasetFileChange(event) {
   }
 }
 
+async function runDemo() {
+  const button = $('#demo-run');
+  const selector = $('#demo-sample');
+  const feedback = $('#demo-feedback');
+  const selection = currentView.runSelection;
+  const id = selector.value;
+  button.disabled = selector.disabled = true;
+  feedback.textContent = '正在读取经营报表…';
+  try {
+    const isPublic = id === 'uci';
+    const exampleUrl = isPublic ? '/api/datasets/uci-example' : id === 'basket' ?
+      '/api/datasets/basket-example' : '/api/datasets/samples/' + encodeURIComponent(id);
+    const dataset = await fetchJson(exampleUrl);
+    if (currentView.runSelection !== selection) return;
+    if (dataset.synthetic !== !isPublic) throw new Error('示例来源与选择不符，已停止。');
+    const validation = isPublic ? setDataset(dataset, 'UCI 公开历史交易日汇总', false, 'public-sample')
+      : setDataset(dataset, id === 'basket' ? '合成反例 · 流量增长却少卖了' : '合成示例 ' + id, true);
+    const demoSelection = currentView.runSelection;
+    feedback.textContent = '正在预检示例数据…';
+    await validation;
+    if (currentView.runSelection !== demoSelection) return;
+    if (!currentView.validation) {
+      feedback.textContent = $('#validation-summary').textContent;
+      return;
+    }
+    await submitRun(true);
+    if (dataset === currentView.dataset && !currentView.activeRunId) {
+      feedback.textContent = $('#run-error').textContent || '任务未提交，请重试。';
+    }
+  } catch (error) {
+    feedback.textContent = '示例载入失败，请重试。' + (error?.message || '');
+  } finally {
+    button.disabled = selector.disabled = false;
+  }
+}
+
 async function loadExampleDataset() {
   const button = $('#load-example');
+  const selection = currentView.runSelection;
   button.disabled = true;
   button.textContent = '正在载入…';
   try {
     const dataset = await fetchJson('/api/datasets/example');
+    if (selection !== currentView.runSelection) return;
     if (dataset?.synthetic !== true) throw new Error('示例接口未标明 synthetic=true，已拒绝载入。');
     setDataset(dataset, '内置合成示例', true);
   } catch (error) {
@@ -1022,6 +1513,13 @@ async function downloadExampleDataset() {
   }
 }
 
+$('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  const main = $('#main');
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start' });
+});
 window.addEventListener('hashchange', activateView);
 activateView();
 $('#assistant-form').addEventListener('submit', (event) => {
@@ -1039,9 +1537,19 @@ $('#assistant-suggestions').addEventListener('click', (event) => {
   if (button && !button.disabled) void sendAssistantMessage(button.dataset.question);
 });
 $('#dataset-file').addEventListener('change', handleDatasetFileChange);
+$('#csv-import-form').addEventListener('input', onCsvEdit);
+$('#csv-import-form').addEventListener('change', onCsvEdit);
 $('#csv-import-form').addEventListener('submit', handleCsvSubmit);
 $('#csv-template').addEventListener('click', downloadCsvTemplate);
 $('#load-example').addEventListener('click', loadExampleDataset);
+$('#demo-run').addEventListener('click', runDemo);
+$('#demo-sample').addEventListener('change', () => {
+  const publicReplay = $('#demo-sample').value === 'uci';
+  $('#demo-label').textContent = publicReplay ? '公开交易汇总' : '合成数据';
+  $('#demo-feedback').textContent = publicReplay
+    ? 'UCI Online Retail · 仅有销量，不含访客、库存和原因标签。'
+    : '选择一份经营报表，现场运行预检与只读诊断。';
+});
 $('#download-example').addEventListener('click', downloadExampleDataset);
 $('#validate-button').addEventListener('click', () => { void validateDataset(); });
 $('#run-button').addEventListener('click', () => { void submitRun(); });
@@ -1052,12 +1560,8 @@ $('#run-refresh').addEventListener('click', () => {
 $('#run-history').addEventListener('click', (event) => {
   const button = event.target.closest('[data-run-id]');
   if (!button) return;
-  currentView.activeRunId = button.dataset.runId;
-  currentView.activeRunFromHistory = true;
-  currentView.importedFile = null;
-  setChatContext(null);
   location.hash = '#workbench';
-  void pollRun(currentView.activeRunId);
+  openHistoryRun(button.dataset.runId);
 });
 loadData().catch((error) => {
   currentView.apiAvailable = false;
