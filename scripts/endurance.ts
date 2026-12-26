@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import {hash} from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -9,6 +10,18 @@ import { sourceSnapshot } from '../eval/source-snapshot.ts';
 type Options = { rounds: number; intervalMs: number; record?: string };
 type Round = { at: string; round: number; elapsedMs: number; retained: number; rssMiB: number; heapMiB: number };
 const round2 = (n: number) => Math.round(100 * n) / 100;
+
+type Versioned={runId:string;inputVersion:string};
+export function stableReplay(runId:string,version:string,report:Versioned,reply:Versioned){
+  assert.ok(typeof runId==='string'&&runId.length&&/^[0-9a-f]{64}$/.test(version));
+  const {runId:reportId,...business}=report;
+  const {runId:replyId,...answer}=reply;
+  assert.equal(reportId,runId);
+  assert.equal(replyId,runId);
+  assert.equal(business.inputVersion,version);
+  assert.equal(answer.inputVersion,version);
+  return hash('sha256',JSON.stringify([business,answer]));
+}
 
 /** One isolated in-memory service, no store credentials and no external traffic. */
 export async function runEndurance({ rounds, intervalMs, record }: Options) {
@@ -40,13 +53,18 @@ export async function runEndurance({ rounds, intervalMs, record }: Options) {
   async function runOne(sample: string) {
     const data = await request('/api/datasets/samples/' + sample);
     assert.equal(data.synthetic, true);
-    assert.equal((await request('/api/datasets/validate', data)).valid, true);
+    const preflight=await request('/api/datasets/validate', data);
+    assert.equal(preflight.valid,true);
     const receipt = await request('/api/runs', data, 202);
+    assert.equal(receipt.inputVersion,preflight.inputVersion);
+    assert.ok(!live.has(receipt.runId));
     live.add(receipt.runId);
     for (let i = 0; i < 80; i++) {
       const item = await request(receipt.statusUrl);
       if (['running','queued'].includes(item.status)) { await delay(25); continue; }
       assert.equal(item.status, 'completed');
+      assert.equal(item.runId,receipt.runId);
+      assert.equal(item.inputVersion,preflight.inputVersion);
       const report = await request(receipt.statusUrl + '/report');
       assert.deepEqual(report, item.report);
       assert.deepEqual(report.diagnosisCase, data.diagnosisCase);
@@ -56,8 +74,7 @@ export async function runEndurance({ rounds, intervalMs, record }: Options) {
       const refs = new Set(report.context.items.map((e: { id: string }) => e.id));
       const reply = await request('/api/assistant/messages', { runId: receipt.runId, message: '主要证据有哪些？' });
       assert.ok(reply.referenceIds.every((id: string) => refs.has(id)));
-      const stable = JSON.stringify([report.diagnosisCase, report.salesSummary, report.ranking,
-        report.verification, report.queriedMetrics, reply]);
+      const stable=stableReplay(receipt.runId,preflight.inputVersion,report,reply);
       if (snapshots.has(sample)) assert.equal(stable, snapshots.get(sample), 'Result drift for sample ' + sample);
       snapshots.set(sample, stable);
       benchmark.successes++;
