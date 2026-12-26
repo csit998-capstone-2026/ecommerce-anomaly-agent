@@ -1,3 +1,4 @@
+import type { ScreenReview } from '../runtime/screen-review.ts';
 import type { Revision } from '../runtime/supplements.ts';
 import type { BusinessOutcome } from '../runtime/business-state.ts';
 import { describeFigure, type OperatorFigures } from '../runtime/measurements.ts';
@@ -186,7 +187,7 @@ function gapFromVerdict(report: DiagnosisReport): string | undefined {
   return undefined;
 }
 
-function describeSales(report: DiagnosisReport): string {
+function describeSales(report: DiagnosisReport & {sensitivity?:ScreenReview}): string {
   const summary = report.salesSummary;
   if (!summary || summary.gap || summary.changeRatio === null ||
       summary.baselineDailyAverage === null || summary.anomalyDailyAverage === null) {
@@ -195,7 +196,7 @@ function describeSales(report: DiagnosisReport): string {
   const quantity = (value: number) => value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
   const { changeRatio, baselineDailyAverage, anomalyDailyAverage } = summary;
   const direction = changeRatio < 0 ? '下降' : '上升';
-  const change = changeRatio === 0 ? '两期持平' : `日均销量${direction} ${(Math.abs(changeRatio) * 100).toFixed(1)}%`;
+  const change = changeRatio === 0 ? '两期持平' : `日均销量${direction} ${report.sensitivity?.displayPercent??(Math.abs(changeRatio)*100).toFixed(1)+'%'}`;
   const threshold = report.verification.reason.startsWith('商品销量降幅未达到异常判断阈值')
     ? '本次未达到异常判定阈值。' : '';
   return `对照期日均 ${quantity(baselineDailyAverage)} 件，异常期日均 ${quantity(anomalyDailyAverage)} 件，${change}。${threshold}`;
@@ -217,7 +218,12 @@ function readNumber(report:DiagnosisReport, figures:OperatorFigures, message:str
 }
 
 /** Answer a bounded set of report questions without model, network, env, or raw-data access. */
-export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures;revision?:Revision;outcome?:BusinessOutcome}, message: string): LocalReportAnswer {
+export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures;revision?:Revision;outcome?:BusinessOutcome;sensitivity?:ScreenReview}, message: string): LocalReportAnswer {
+  if(/判断.*稳|敏感|大单影响|排除一个|哪几天.*改变|单日影响|复核门槛|差几件|稳健|sensitivity|stability/i.test(message.normalize('NFKC'))){
+    const s=report.sensitivity;
+    return {mode:'local-report',referenceIds:[],suggestions:[...SUGGESTIONS.sales],
+      answer:s?s.headline+'。'+s.detail+s.action+s.margin+s.caveat:'两期有效销量不足或口径不可比，无法复核单日影响。请先核对成交件数。'};
+  }
   if(/补查后|补充后|上版|上(?:一)?次(?:诊断|报告|结论)|两版|复核(?:前后|后|结果)|revision|previous report/i.test(message.normalize('NFKC'))){
     const labels:Record<BusinessOutcome,string>={investigate:'有优先排查方向',normal:'未达到异常阈值',
       joint:'多项指标同期下降',incomparable:'销量暂不可比',uncertain:'暂不归因'};

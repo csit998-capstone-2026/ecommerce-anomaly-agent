@@ -8,6 +8,7 @@ import type { BusinessDataset } from '../src/data/json-tools.ts';
 import { createSnapshotReadTools } from '../src/data/snapshot-tools.ts';
 import type { Cause,Metric,Verification,RankedHypothesis } from '../src/domain/contracts.ts';
 import { operatorCode } from '../eval/operator-provenance.ts';
+import { certification,checkEquivalence,originals,initialCode,verifyInitial,verifyEquivalence } from '../eval/operator-equivalence.ts';
 import { pairedBootstrapDifferences } from '../eval/modules-4-5.ts';
 import { challenge,verifyCorpus,type Costs,type Split,type Decision } from './operator-corpus.ts';
 import { confirmationData,fingerprints } from './confirmation.ts';
@@ -182,14 +183,16 @@ function display(summary:ReturnType<typeof scoreTable>){
   }
 }
 
-async function checkFile(filename:string,expectedSplit:string,requireCurrent:boolean){
-  const archive=JSON.parse(await readFile(new URL(filename,root),'utf8'));
+async function checkFile(filename:string,expectedSplit:string){
+  const reference=originals.find(s=>s.file===filename&&s.split===expectedSplit);
+  assert.ok(reference);
+  const archive=verifyInitial(reference,await readFile(new URL(filename,root)));
   assert.equal(archive.split,expectedSplit);
   assert.equal(archive.rowsHash,digest(archive.rows));
   assert.deepEqual(archive.summary,scoreTable(archive.rows));
   assert.equal(archive.rows.length,expectedSplit==='confirmation'?960:288);
   const current=await operatorCode();
-  if(requireCurrent)assert.deepEqual(current,archive.source);
+
   if(expectedSplit==='confirmation'){
     let i=0;
     for(const {label,prices} of challenge('confirmation')){
@@ -213,14 +216,29 @@ const first='operator-study-first.json',replay='operator-regression.json';
 if(import.meta.main){
   const mode=process.argv[2];
   await verifyCorpus();
-  if(mode==='--check'||mode==='--reproduce'){
-    for(const [filename,split] of [[first,'confirmation'],[replay,'regression']] as const){
-      const saved=await checkFile(filename,split,true);
-      if(mode==='--reproduce'){
+  if(mode==='--check'||mode==='--reproduce'||mode==='--certify'){
+    const source=await operatorCode(),startedAt=new Date().toISOString();
+    if(mode!=='--certify')await checkEquivalence(source);
+    const runs=[];
+    for(const spec of originals){
+      const {file,split}=spec;
+      const saved=await checkFile(file,split);
+      if(mode!=='--check'){
         const rows=split==='confirmation'?await study('confirmation'):await regression();
-        assert.equal(saved.rowsHash,digest(rows));
+        const actual=digest(rows);
+        assert.equal(actual,saved.rowsHash,'Measured outputs changed. Keep this as a separate study.');
+        assert.equal(rows.length,spec.count);
+        runs.push({...spec,actual});
       }
     }
+    assert.deepEqual(await operatorCode(),source);
+    if(mode==='--certify'){
+      const proof={schema:'operator-equivalence-1' as const,source,previous:initialCode,
+        startedAt,finishedAt:new Date().toISOString(),node:process.version,runs};
+      verifyEquivalence(proof,source);
+      await writeFile(certification,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
+    }
+    console.log('Paired results checked for',source.digest);
   }else{
     assert.ok(['--development','--record','--regression'].includes(mode!));
     const split=mode==='--record'?'confirmation':mode==='--regression'?'regression':'development';

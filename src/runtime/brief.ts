@@ -1,10 +1,11 @@
 import { describeFigure, type OperatorFigures } from './measurements.ts';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
+import type { ScreenReview } from './screen-review.ts';
 import type { Revision } from './supplements.ts';
 import type { BusinessOutcome } from './business-state.ts';
 import type { DateWindow, Evidence } from '../domain/contracts.ts';
 
-type Result=DiagnosisReport&{runId:string;inputVersion:string;outcome:BusinessOutcome;revision?:Revision;figures?:OperatorFigures};
+type Result=DiagnosisReport&{runId:string;inputVersion:string;sourceDeclaration?:{catalogMatch?:string};outcome:BusinessOutcome;revision?:Revision;figures?:OperatorFigures;sensitivity?:ScreenReview};
 
 export const briefPolicy="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'";
 const encode=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -53,8 +54,10 @@ h1,h2{break-after:avoid}
 
 function provenance(report:Result){
   if(report.synthetic===true)return '合成数据 · 演示与验证使用';
+  if(report.sourceDeclaration?.catalogMatch==='uci-online-retail-201109')
+    return '与内置公开汇总一致 · Chen (2015), UCI Online Retail, DOI 10.24432/C5BW33 · CC BY 4.0';
   if(report.provenance?.includes('10.24432/C5BW33'))
-    return '声明来源为 Chen (2015), UCI Online Retail, DOI 10.24432/C5BW33 · CC BY 4.0 · 按日汇总';
+    return '含 UCI 来源声明 · 内容未经核验 · Chen (2015), Online Retail, DOI 10.24432/C5BW33 · CC BY 4.0';
   return report.synthetic===false?'上传者声明为非合成数据 · 来源未经核验':'用户提供 · 未声明数据性质';
 }
 
@@ -77,7 +80,11 @@ function keyFacts(report:Result):Evidence[]{
 
 export function renderBrief(report:Result):string{
   const {diagnosisCase:c,salesSummary:s,verification:v}=report;
-  const delta=s.changeRatio===null?'暂不可比':(s.changeRatio>0?'+':'')+(s.changeRatio*100).toFixed(1)+'%';
+  const review=report.sensitivity;
+  const delta=s.changeRatio===null?'暂不可比':review?.displayPercent.startsWith('不足')?
+    (s.changeRatio>0?'上升':'下降')+review.displayPercent:
+    (s.changeRatio>0?'+':s.changeRatio<0?'-':'')+(review?.displayPercent??(Math.abs(s.changeRatio)*100).toFixed(1)+'%');
+  const note=review&&review.level!=='stable'?'<p class="muted">'+encode(review.headline+'。'+review.detail+review.action)+'</p>':'';
   const one=(label:string,period:DateWindow,days:number,value:number|null)=>
     '<div><span>'+label+'</span><b>'+quantity(value)+(value===null?'':' 件 / 日')+'</b>'+
     '<span class="muted">'+encode(dateRange(period))+'<br>有效记录 '+days+' / '+dateCount(period)+' 天</span></div>';
@@ -109,7 +116,7 @@ export function renderBrief(report:Result):string{
     '<div class="line"><h2>日均成交件数</h2><b class="value">'+delta+'</b></div>'+
     '<section class="pair">'+one('对照期',c.baselineWindow,s.baselineDays,s.baselineDailyAverage)+
       one('观察期',c.anomalyWindow,s.anomalyDays,s.anomalyDailyAverage)+'</section>'+
-    readings+(rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
+    note+readings+(rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
     '<section><h2>建议先做</h2><p>'+encode(report.recommendation)+'</p></section>'+
     '<p class="muted">'+boundary+'</p><footer><span>任务 '+encode(report.runId)+'</span><span>输入版本 '+
     encode(report.inputVersion.slice(0,12))+'</span></footer></main></body></html>';

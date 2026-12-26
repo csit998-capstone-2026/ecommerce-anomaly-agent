@@ -1,7 +1,7 @@
 import { createReviewPanel } from './supplements.js';
 import { showIntake, intakeMessage } from './intake.js';
-import { outcomeLabels, renderCalendarFacts } from './business-view.js';
-import { requestKey, closeRequest, matchesRun, renderTiming, operationsPanel } from './runtime-ui.js';
+import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
+import { requestKey, closeRequest, matchesRun, publicSnapshot, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -169,6 +169,7 @@ function provenanceLabel(data, fallback, isEvaluation) {
     if (data?.synthetic && data?.generatedAt) return '合成测试集 · 程序评测结果';
     return '实验来源未核验';
   }
+  if(publicSnapshot(data))return 'UCI 公开汇总 · 版本一致';
   const declared = data?.sourceDeclaration?.synthetic;
   if (declared === true) return '合成数据（上传者声明）';
   if (declared === false) return '非合成（上传者声明，未核验）';
@@ -287,14 +288,14 @@ function setChatContext(runId, dashboard = null, revision = null) {
   if (runId && dashboard?.run) {
     const scope = dashboard.run;
     const summary=scope.salesSummary;
-    const origin=dashboard.sourceDeclaration?.synthetic===true?'合成数据':
+    const origin=publicSnapshot(dashboard)?'UCI 公开汇总':dashboard.sourceDeclaration?.synthetic===true?'合成数据':
       dashboard.sourceDeclaration?.synthetic===false?'非合成声明待核验':'来源待核验';
     $('#assistant-scope').textContent=scope.skuId+' · '+origin+' · '+windowLabel(scope.anomalyWindow)+
       (revision?' · 补查复核 '+revision.sequence:'');
     $('#assistant-context').textContent = '门店 '+scope.storeId+' · 任务 '+runId;
     const ratio=summary?.changeRatio;
     const measured=Number.isFinite(ratio)&&!summary.gap?
-      '日均销量'+(ratio===0?'持平':(ratio>0?'上升 ':'下降 ')+number(Math.abs(ratio)*100,1)+'%')+'。':'';
+      '日均销量'+(ratio===0?'持平':(ratio>0?'上升 ':'下降 ')+(scope.sensitivity?.displayPercent??number(Math.abs(ratio)*100,1)+'%'))+'。':'';
     appendAssistantMessage('assistant',measured+(outcomeLabels[scope.outcome]||'诊断完成')+'。'+scope.recommendation);
     for(const [key,text] of Object.entries({visitors:'访客变化多少？',stock:'库存有几天为零？',conversion:'支付转化变化多少？',price:'价格变化多少？'})){
       const figure=scope.figures?.[key];
@@ -302,6 +303,12 @@ function setChatContext(runId, dashboard = null, revision = null) {
       const button=document.createElement('button');
       button.type='button';
       button.dataset.question=button.textContent=text;
+      readings.append(button);
+    }
+    if(scope.sensitivity){
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.question=button.textContent='异常判断有多稳定？';
       readings.append(button);
     }
     renderAssistantSuggestions(['销量下降了多少？', '为什么销量下降？', '主要证据有哪些？',
@@ -405,6 +412,10 @@ function renderExperimentProvenance(data, fallback) {
 function renderResultProvenance(data) {
   const banner = $('#provenance-banner');
   banner.className = 'provenance-banner demo';
+  if(publicSnapshot(data)){
+    banner.textContent='与内置公开汇总一致 · Chen (2015) · UCI Online Retail · DOI 10.24432/C5BW33 · CC BY 4.0。仅比对输入版本，未验证原始交易。';
+    return;
+  }
   const declaration = data?.sourceDeclaration || {};
   banner.innerHTML = `<strong>本次结果来源：</strong>${escapeHtml(currentView.importedFile || '历史诊断任务')}；${escapeHtml(provenanceLabel(data, false, false))}。` +
     ` provenance=${escapeHtml(declaration.provenance ?? '未声明')}。该声明由上传者提供，系统未验证数据来源；诊断建议需人工复核。`;
@@ -420,6 +431,7 @@ function renderDashboard(data, fallback, observations) {
   $('#diagnosis-source').textContent = provenanceLabel(data, fallback, false);
   $('#result-overview').dataset.outcome=run.outcome||'uncertain';
   renderKpis(data);
+  renderSensitivity($('#sensitivity'),run.sensitivity);
   renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id));
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
@@ -435,7 +447,10 @@ function renderKpis(data) {
   const sales = run.salesSummary;
   const gap = run.verification?.salesGap || sales?.gap;
   const trusted = !gap && Number.isFinite(sales?.changeRatio);
-  const salesDelta = trusted ? `${sales.changeRatio > 0 ? '+' : ''}${number(sales.changeRatio * 100, 1)}%` : '—';
+  const displayed=run.sensitivity?.displayPercent;
+  const sign=trusted?(sales.changeRatio>0?'+':sales.changeRatio<0?'-':''):'';
+  const salesDelta=!trusted?'—':displayed?.startsWith('不足')?
+    (sales.changeRatio>0?'上升':'下降')+displayed:sign+(displayed??number(Math.abs(sales.changeRatio)*100,1)+'%');
   const salesNote = trusted
     ? `对照期 ${number(sales.baselineDailyAverage, 2)} → 异常期 ${number(sales.anomalyDailyAverage, 2)} 件/日`
     : ({
@@ -631,14 +646,14 @@ function renderEvidence(evidence, observations = []) {
   }
 }
 
-function renderDecisionPath({ run, trace, causes, context, contextBudgetTokens, tokenAccounting, synthetic }) {
+function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, contextBudgetTokens, tokenAccounting, synthetic }) {
   const verdict = run.verification;
   const banner = $('#demo-verdict');
   banner.className = verdict?.status === 'supported' ? 'supported' : 'needs-review';
   const status = ['normal','joint'].includes(run.outcome)?outcomeLabels[run.outcome]:
     verificationNames[verdict?.status] || '待核验';
   if(run.outcome==='normal')banner.className='normal';
-  const publicExample = !currentView.activeRunFromHistory && currentView.datasetKind === 'public-sample';
+  const publicExample = publicSnapshot({sourceDeclaration});
   const source = synthetic === true ? '合成数据 · ' : publicExample ? 'UCI 历史交易 · ' : '';
   banner.textContent = source + (run.outcome==='normal'?(verdict?.reason||status):status + '　' + (verdict?.reason || ''));
   const orderCheck = verdict?.orderCheck;
@@ -740,7 +755,7 @@ function renderBoundaries(data, imported = false) {
     ['01', '仅查询经营数据，不自动改价、补货或执行其他写操作。'],
     ['02', '第一阶段仅覆盖单店、单 SKU 的销量下降诊断。'],
     ['03', '排序分数不等于真实因果概率；冲突或缺失证据需要补查或暂缓结论。'],
-    ['04', `当前结果来源：${imported ? data?.sourceDeclaration?.provenance ?? '未声明' : data?.provenance || '未提供'}${imported ? '（上传者自述，未核验）' : ''}；合成数据：${syntheticDeclaration === true ? '是' : syntheticDeclaration === false ? imported ? '否（上传者自述）' : '否（接口声明）' : '未声明'}。`],
+    ['04', publicSnapshot(data)?'输入与内置 UCI 公开汇总一致。仅有正向交易记录，不能据此判断缺货或客流变化。':`当前结果来源：${imported ? data?.sourceDeclaration?.provenance ?? '未声明' : data?.provenance || '未提供'}${imported ? '（上传者自述，未核验）' : ''}；合成数据：${syntheticDeclaration === true ? '是' : syntheticDeclaration === false ? imported ? '否（上传者自述）' : '否（接口声明）' : '未声明'}。`],
   ];
   $('#run-boundary').innerHTML = boundaries.map(([index, content]) => `<div class="boundary-item"><b>${index}</b><span>${escapeHtml(content)}</span></div>`).join('');
 }
@@ -1291,12 +1306,19 @@ async function validateDataset(version = currentView.datasetVersion) {
     const result = await postDataset('/api/datasets/validate', currentView.datasetBody);
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
     if (!result?.valid || !/^[a-f0-9]{64}$/.test(result.inputVersion) || !Array.isArray(result.metrics)) throw new Error('预检响应格式不完整。');
+    if(currentView.datasetKind==='public-sample'&&!publicSnapshot(result)){
+      $('#validation-summary').textContent='公开样例版本不匹配，已停止提交。请重新载入。';
+      $('#validation-metrics').replaceChildren();
+      setImportStatus('公开样例版本不匹配，无法作为内置样例运行。','error');
+      return;
+    }
     currentView.validation = result;
     renderValidation(result);
     showStep(3);
     $('#run-button').disabled = currentView.submitting || ['queued','running'].includes(currentView.activeStatus);
     if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
-    setImportStatus('数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
+    setImportStatus(publicSnapshot(result)?'与内置 UCI 公开汇总一致。仅分析有成交的日期，缺日不补零。':
+      '数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
   } catch (error) {
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
@@ -1548,7 +1570,7 @@ function renderRunHistory(data) {
     &&[row.runId,row.skuId,row.storeId].some(s=>String(s).toLowerCase().includes(query)));
   $('#run-history').innerHTML = runs.map((run) => {
     const declared = run.sourceDeclaration?.synthetic;
-    const origin = declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
+    const origin = publicSnapshot(run)?'UCI 公开汇总':declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
     return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${run.revisionNumber?'<span>补查复核 '+escapeHtml(run.revisionNumber)+'</span>':''}${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
   }).join('');
   $('#history-empty').hidden = runs.length > 0;
@@ -1781,7 +1803,20 @@ async function handleDatasetFileChange(event) {
   }
 }
 
-async function runDemo() {
+function publicSelectionConflict(){
+  const changes=[...document.querySelectorAll('#review-panel input')].some(el=>el.value);
+  return !!(hasDraft()||changes||['json','csv'].includes(currentView.datasetKind)||currentView.submitting||
+    ['queued','running'].includes(currentView.activeStatus)||$('#demo-run').disabled);
+}
+async function selectPublicItem(id){
+  if(publicSelectionConflict())return '已保留当前导入或任务。可以先下载 JSON，完成当前操作后再载入。';
+  const selector=$('#demo-sample');
+  selector.value='uci';
+  selector.dispatchEvent(new Event('change'));
+  location.hash='workbench';
+  await runDemo(id);
+}
+async function runDemo(publicSku=null) {
   const button = $('#demo-run');
   const selector = $('#demo-sample');
   const feedback = $('#demo-feedback');
@@ -1792,11 +1827,13 @@ async function runDemo() {
   feedback.textContent = '正在读取经营报表…';
   try {
     const isPublic = id === 'uci';
-    const exampleUrl = isPublic ? '/api/datasets/uci-example' : id === 'basket' ?
+    const exampleUrl = isPublic ? (publicSku?'/api/datasets/uci/'+encodeURIComponent(publicSku):'/api/datasets/uci-example') : id === 'basket' ?
       '/api/datasets/basket-example' : ['steady','joint','gap','timing'].includes(id)
         ? '/api/datasets/examples/'+id : '/api/datasets/samples/' + encodeURIComponent(id);
     const dataset = await fetchJson(exampleUrl);
     if (currentView.runSelection !== selection||draftRevision!==currentView.csvRevision) return;
+    if(publicSku&&(dataset.diagnosisCase?.skuId!==publicSku||hasDraft()||
+        [...document.querySelectorAll('#review-panel input')].some(el=>el.value)))throw Error('Changed selection');
     if (dataset.synthetic !== !isPublic) throw new Error('示例来源与选择不符，已停止。');
     const validation = isPublic ? setDataset(dataset, 'UCI 公开历史交易日汇总', false, 'public-sample')
       : setDataset(dataset, id === 'basket' ? '合成反例 · 流量增长却少卖了' : '合成示例 · ' + selector.selectedOptions[0].textContent, true);
@@ -1900,7 +1937,15 @@ $('#csv-file').addEventListener('change', inspectSelectedCsv);
 $('#csv-last14').addEventListener('click', applyCsvRange);
 $('#csv-template').addEventListener('click', downloadCsvTemplate);
 $('#load-example').addEventListener('click', loadExampleDataset);
-$('#demo-run').addEventListener('click', runDemo);
+$('#demo-run').addEventListener('click', () => { void runDemo() });
+$('#public-replay').addEventListener('toggle',async()=>{
+  if(!$('#public-replay').open)return;
+  const host=$('#public-lab');
+  try{
+    const module=await import('./public-replay.js');
+    await module.mountPublicReplay(host,fetchJson,selectPublicItem);
+  }catch{host.textContent='公开复盘暂不可用，请稍后重试。'}
+});
 $('#demo-sample').addEventListener('change', () => {
   const publicReplay = $('#demo-sample').value === 'uci';
   $('#demo-label').textContent = publicReplay ? '公开交易汇总' : '合成数据';

@@ -23,17 +23,25 @@ export function requestKey(version) {
 export function closeRequest(version,key) {
   if (pending.get(version)===key) { pending.delete(version); remember(); }
 }
+export function publicSnapshot(data) {
+  return data?.sourceDeclaration?.catalogMatch==='uci-online-retail-201109';
+}
+function sameDeclaration(a,b) {
+  return ['authenticated','synthetic','provenance','catalogMatch'].every(k=>a?.[k]===b?.[k]);
+}
 export function matchesRun(id,run,version) {
   if (!run || run.runId!==id || (version && run.inputVersion!==version)) return false;
   if (run.status!=='completed') return ['queued','running','cancelled','failed'].includes(run.status);
   const report=run.report,scope=report?.diagnosisCase,view=run.dashboard?.run;
   if (!report||!scope||!view||report.runId!==id||!run.inputVersion||
       report.inputVersion!==run.inputVersion) return false;
+  if(!sameDeclaration(report.sourceDeclaration,run.sourceDeclaration)||
+      !sameDeclaration(run.dashboard.sourceDeclaration,run.sourceDeclaration))return false;
   if(run.outcome!==report.outcome||view.outcome!==report.outcome)return false;
   for (const key of ['storeId','caseId','skuId']) {
     if (!scope[key]||scope[key]!==run[key]||scope[key]!==view[key]) return false;
   }
-  return ['baselineWindow','anomalyWindow','salesSummary','verification','figures'].every(key=>
+  return ['baselineWindow','anomalyWindow','salesSummary','verification','figures','sensitivity'].every(key=>
     JSON.stringify(view[key])===JSON.stringify((key.endsWith('Window')?scope:report)[key]));
 }
 

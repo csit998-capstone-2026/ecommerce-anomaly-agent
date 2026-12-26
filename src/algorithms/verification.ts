@@ -11,6 +11,8 @@ import {
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { inspectOrders } from './order-accounting.ts';
+import { evaluateSales,DEFAULT_MIN_SALES_DECLINE_RATIO,type SalesSummary } from './sales-screen.ts';
+export type { SalesSummary } from './sales-screen.ts';
 import { screenFunnel } from './funnel-timeline.ts';
 import { dailyDisagreement, hasSufficientPair, hasWindowCoverage, predatesObservedDay, usableSalesMetric } from './daily-observations.ts';
 
@@ -63,7 +65,7 @@ export interface VerificationOptions {
   useOnsetFollowUp?: boolean;
 }
 
-const DEFAULT_MIN_SALES_DECLINE_RATIO = 0.1;
+
 const fixedOrder:Metric[]=['stock_on_hand','paid_orders','promotion_active','price','visitors','units_sold'];
 
 function quote(options:VerificationOptions) {
@@ -150,37 +152,9 @@ function dailyStats(
   return { days: byDay.size, average: dailyMeans.reduce((sum, value) => sum + value, 0) / dailyMeans.length };
 }
 
-export interface SalesSummary {
-  baselineDays: number;
-  anomalyDays: number;
-  baselineDailyAverage: number | null;
-  anomalyDailyAverage: number | null;
-  /** Signed change from the baseline. Null means the volume comparison is unavailable. */
-  changeRatio: number | null;
-  gap: NonNullable<Verification['salesGap']> | 'zero_baseline' | null;
-}
-
 /** Shared by the verifier and final report. Order counts cannot replace item volume. */
 export function summarizeSales(diagnosisCase: DiagnosisCase, observations: Observation[]): SalesSummary {
-  const rows = observations.filter(row => row.metric === 'units_sold');
-  const fresh = rows.filter(row => !predatesObservedDay(row));
-  const { baselineWindow, anomalyWindow } = diagnosisCase;
-  const before = dailyStats(fresh, 'units_sold', baselineWindow.start, baselineWindow.end);
-  const after = dailyStats(fresh, 'units_sold', anomalyWindow.start, anomalyWindow.end);
-  const days = { baselineDays: before.days, anomalyDays: after.days };
-  const unavailable = (gap: NonNullable<SalesSummary['gap']>): SalesSummary => ({
-    ...days, baselineDailyAverage: null, anomalyDailyAverage: null, changeRatio: null, gap,
-  });
-  if (!hasSufficientPair(diagnosisCase, rows, 'units_sold')) return unavailable('missing_units');
-  if (!hasSufficientPair(diagnosisCase, fresh, 'units_sold') || before.average === null || after.average === null) {
-    return unavailable('stale');
-  }
-  if (conflictingMetrics(fresh).length) return unavailable('conflict');
-  if (before.average === 0) return unavailable('zero_baseline');
-  return {
-    ...days, baselineDailyAverage: before.average, anomalyDailyAverage: after.average,
-    changeRatio: (after.average - before.average) / before.average, gap: null,
-  };
+  return evaluateSales(diagnosisCase,observations).summary;
 }
 
 function dropRatio(diagnosisCase: DiagnosisCase, observations: Observation[], metric: Metric): number | null {
@@ -463,7 +437,7 @@ export function verifyConclusion(
     return { caseId: diagnosisCase.caseId, status: 'needs_data', reason, salesGap: 'missing_units',
       nextQuery: { toolName: TOOL_FOR_METRIC.units_sold, metric: 'units_sold' } };
   }
-  const sales = summarizeSales(diagnosisCase, observations);
+  const {summary:sales,triggered} = evaluateSales(diagnosisCase,observations,minSalesDeclineRatio);
   if (salesMetric) {
     // Keep every input in the report. Only measurements available on or after
     // their observed day may establish or rule out the sales decline.
@@ -479,7 +453,7 @@ export function verifyConclusion(
     }
   }
   const salesMissing = sales.changeRatio === null;
-  if (sales.changeRatio !== null && (sales.changeRatio >= 0 || -sales.changeRatio < minSalesDeclineRatio)) {
+  if (triggered===false) {
     return { caseId: diagnosisCase.caseId, status: 'insufficient',
       screening:{outcome:'normal',threshold:minSalesDeclineRatio},
       reason: `商品销量降幅未达到异常判断阈值（${(minSalesDeclineRatio * 100).toFixed(1)}%），无法核验异常原因` };

@@ -20,6 +20,38 @@ export function preflightNote(data,names) {
   return '数据存在缺口或冲突，请先核对下方标记的指标与日期。';
 }
 
+export function renderSensitivity(panel,review){
+  panel.hidden=true;
+  panel.open=false;
+  delete panel.dataset.level;
+  panel.replaceChildren();
+  if(!review)return;
+  panel.dataset.level=review.level;
+  const show=(tag,text,parent=panel)=>{
+    const element=document.createElement(tag);
+    element.textContent=text;
+    parent.append(element);
+    return element;
+  };
+  const note=review.level==='sensitive'?' · '+review.flipCount+' 次改变判断':'';
+  show('summary',review.headline+note);
+  show('p',review.detail);
+  if(review.examples.length){
+    show('p','以下日期对判断影响较大，建议从这些日期开始核对');
+    const list=show('ul','');
+    for(const item of review.examples){
+      const change=item.changeRatio;
+      const effect=change===0?'两期日均持平':(change>0?'上升 ':'下降 ')+(Math.abs(change)*100).toFixed(2)+'%';
+      const row=show('li','',list);
+      show('strong',item.date+' · '+(item.window==='baseline'?'对照期':'观察期'),row);
+      show('span','单独排除这一天后，'+effect,row);
+    }
+  }
+  if(review.margin)show('p',review.margin);
+  show('p',review.caveat);
+  panel.hidden=false;
+}
+
 export function renderCalendarFacts(host,report,makeLink) {
   host.replaceChildren();
   host.hidden=true;

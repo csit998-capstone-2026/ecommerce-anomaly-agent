@@ -1,0 +1,669 @@
+{
+  "version": "screen-influence-1",
+  "scope": "Delete one observed day at a time. Checks the volume threshold only. Reused cases.",
+  "source": {
+    "scripts/sensitivity-study.ts": "f5286906213fe5777903d5ba4c301a2c40838955a03ed0645e640ef3e7846fbe",
+    "src/algorithms/sales-screen.ts": "89e0504c772cdf865618578216fbba13add4284dfb92d10cfdf0c00d864078b9",
+    "src/algorithms/daily-observations.ts": "42248c137a2303b42b6ee35fa466607694e87caa4081bad2d2191d57ab49a87c",
+    "eval/uci-replay.ts": "98c57a616dc99e300154e3c47d3c1eb75485feed9c9b2f5105cde4d2d12753ae",
+    "scripts/confirmation.ts": "7f097f83493ac9a1db26ab80999bccca54f9cf8b5e8c09102ed5c0f26cce8c76",
+    "scripts/operator-corpus.ts": "36db1df6da26bbc7ab59a9ef806a0df640b90fc964f32d1526ce58de05cb374a",
+    "data/uci-replay/daily.csv": "913f10a4ad78e207f8d99462ac4cfc5a025abdd243ff0804b87010ddc3355954",
+    "data/uci-replay/manifest.json": "0a0bad70132973f58ef2e12cb2c36e552d842b4baa3e9680c8d55a127de2e257",
+    "specs/002-operator-reliability/sensitivity.md": "52a8518b9a0717adb538a756fde404bc27f72a80080bda27ac6e35ededd47cb4"
+  },
+  "thresholds": {
+    "periodPairs": 1225,
+    "baseTotals": 120,
+    "threshold": "1/10",
+    "comparisons": 438677,
+    "onBoundary": 9821,
+    "previousMismatches": 3550,
+    "currentMismatches": 0
+  },
+  "public": {
+    "source": "https://doi.org/10.24432/C5BW33",
+    "license": "CC BY 4.0",
+    "summary": {
+      "cases": 60,
+      "eligible": 60,
+      "triggered": 25,
+      "sensitive": 26,
+      "sensitiveTriggered": 11,
+      "limited": 0,
+      "stable": 34,
+      "checked": 2823,
+      "unavailable": 0,
+      "flips": 106,
+      "rowsSha256": "5abf9300353bd5f3420f8af255553635f657954526e53e93d96e29d96c745565"
+    },
+    "rows": [
+      {
+        "id": "85099B",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -1796,
+        "first": null
+      },
+      {
+        "id": "22197",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -2560,
+        "first": null
+      },
+      {
+        "id": "22952",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -946,
+        "first": null
+      },
+      {
+        "id": "84879",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 24,
+        "changeNeeded": -10,
+        "first": "2011-10-17"
+      },
+      {
+        "id": "22386",
+        "level": "stable",
+        "triggered": false,
+        "checked": 44,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -1207,
+        "first": null
+      },
+      {
+        "id": "23203",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 11,
+        "changeNeeded": 66,
+        "first": "2011-09-21"
+      },
+      {
+        "id": "21181",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 305,
+        "first": "2011-09-05"
+      },
+      {
+        "id": "85123A",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 466,
+        "first": null
+      },
+      {
+        "id": "21790",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 365,
+        "first": null
+      },
+      {
+        "id": "22086",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -1465,
+        "first": null
+      },
+      {
+        "id": "21166",
+        "level": "stable",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 817,
+        "first": null
+      },
+      {
+        "id": "22865",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 361,
+        "first": "2011-09-05"
+      },
+      {
+        "id": "22469",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 616,
+        "first": "2011-09-20"
+      },
+      {
+        "id": "20724",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 12,
+        "changeNeeded": 32,
+        "first": "2011-09-11"
+      },
+      {
+        "id": "22411",
+        "level": "stable",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 660,
+        "first": null
+      },
+      {
+        "id": "23201",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 3,
+        "changeNeeded": -123,
+        "first": "2011-10-06"
+      },
+      {
+        "id": "22961",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 8,
+        "changeNeeded": -48,
+        "first": "2011-10-11"
+      },
+      {
+        "id": "22910",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -320,
+        "first": null
+      },
+      {
+        "id": "23307",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -932,
+        "first": null
+      },
+      {
+        "id": "21915",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -2035,
+        "first": null
+      },
+      {
+        "id": "22866",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 126,
+        "first": "2011-09-20"
+      },
+      {
+        "id": "22666",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 765,
+        "first": null
+      },
+      {
+        "id": "23355",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -95,
+        "first": "2011-10-05"
+      },
+      {
+        "id": "20727",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 150,
+        "first": null
+      },
+      {
+        "id": "23202",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 4,
+        "changeNeeded": 63,
+        "first": "2011-09-29"
+      },
+      {
+        "id": "22720",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 503,
+        "first": "2011-09-20"
+      },
+      {
+        "id": "22993",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 156,
+        "first": null
+      },
+      {
+        "id": "20712",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 2,
+        "changeNeeded": -146,
+        "first": "2011-10-06"
+      },
+      {
+        "id": "21931",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -190,
+        "first": "2011-10-24"
+      },
+      {
+        "id": "22111",
+        "level": "stable",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 556,
+        "first": null
+      },
+      {
+        "id": "23206",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -191,
+        "first": "2011-10-05"
+      },
+      {
+        "id": "22355",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -611,
+        "first": null
+      },
+      {
+        "id": "21175",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 2,
+        "changeNeeded": -88,
+        "first": "2011-10-03"
+      },
+      {
+        "id": "47566",
+        "level": "stable",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 248,
+        "first": null
+      },
+      {
+        "id": "35970",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -358,
+        "first": null
+      },
+      {
+        "id": "20728",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 14,
+        "changeNeeded": -12,
+        "first": "2011-10-20"
+      },
+      {
+        "id": "21232",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -228,
+        "first": "2011-10-13"
+      },
+      {
+        "id": "23399",
+        "level": "stable",
+        "triggered": true,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 279,
+        "first": null
+      },
+      {
+        "id": "22382",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 3,
+        "changeNeeded": -33,
+        "first": "2011-10-28"
+      },
+      {
+        "id": "22960",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": 83,
+        "first": "2011-09-22"
+      },
+      {
+        "id": "23245",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -315,
+        "first": null
+      },
+      {
+        "id": "22384",
+        "level": "stable",
+        "triggered": true,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 204,
+        "first": null
+      },
+      {
+        "id": "22356",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -96,
+        "first": "2011-10-24"
+      },
+      {
+        "id": "22112",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -142,
+        "first": null
+      },
+      {
+        "id": "22697",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 2,
+        "changeNeeded": -46,
+        "first": "2011-10-05"
+      },
+      {
+        "id": "22423",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -428,
+        "first": null
+      },
+      {
+        "id": "22698",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 45,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -89,
+        "first": "2011-10-05"
+      },
+      {
+        "id": "22726",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -484,
+        "first": null
+      },
+      {
+        "id": "23263",
+        "level": "stable",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -358,
+        "first": null
+      },
+      {
+        "id": "22457",
+        "level": "stable",
+        "triggered": false,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -272,
+        "first": null
+      },
+      {
+        "id": "23207",
+        "level": "stable",
+        "triggered": false,
+        "checked": 45,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -67,
+        "first": null
+      },
+      {
+        "id": "23356",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 6,
+        "changeNeeded": 15,
+        "first": "2011-09-15"
+      },
+      {
+        "id": "23328",
+        "level": "sensitive",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 1,
+        "changeNeeded": -34,
+        "first": "2011-10-26"
+      },
+      {
+        "id": "20914",
+        "level": "sensitive",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 2,
+        "changeNeeded": 33,
+        "first": "2011-09-22"
+      },
+      {
+        "id": "22561",
+        "level": "stable",
+        "triggered": false,
+        "checked": 45,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -155,
+        "first": null
+      },
+      {
+        "id": "22139",
+        "level": "stable",
+        "triggered": false,
+        "checked": 48,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -233,
+        "first": null
+      },
+      {
+        "id": "21034",
+        "level": "stable",
+        "triggered": false,
+        "checked": 47,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": -79,
+        "first": null
+      },
+      {
+        "id": "21212",
+        "level": "stable",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 745,
+        "first": null
+      },
+      {
+        "id": "21213",
+        "level": "stable",
+        "triggered": true,
+        "checked": 46,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 756,
+        "first": null
+      },
+      {
+        "id": "23243",
+        "level": "stable",
+        "triggered": true,
+        "checked": 45,
+        "unavailable": 0,
+        "flipCount": 0,
+        "changeNeeded": 1448,
+        "first": null
+      }
+    ]
+  },
+  "regression": {
+    "cases": 288,
+    "eligible": 288,
+    "triggered": 288,
+    "sensitive": 0,
+    "sensitiveTriggered": 0,
+    "limited": 0,
+    "stable": 288,
+    "checked": 10920,
+    "unavailable": 0,
+    "flips": 0,
+    "rowsSha256": "e72ddbe4afd380eec942b0499d4d514a27122a8549c1325d4b173bfc03e3f5a8"
+  },
+  "operator": {
+    "cases": 960,
+    "eligible": 864,
+    "triggered": 724,
+    "sensitive": 10,
+    "sensitiveTriggered": 4,
+    "limited": 0,
+    "stable": 854,
+    "checked": 34218,
+    "unavailable": 0,
+    "flips": 88,
+    "rowsSha256": "82d943a8cd160dac9b683c7864a1dd62718d81e4228b3124ad1ae2c154a0c496"
+  }
+}

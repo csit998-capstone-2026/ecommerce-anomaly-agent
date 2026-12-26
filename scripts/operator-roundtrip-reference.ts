@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { hash } from 'node:crypto';
 import { readFile,writeFile } from 'node:fs/promises';
 import { operatorCode } from '../eval/operator-provenance.ts';
+import { checkEquivalence } from '../eval/operator-equivalence.ts';
 import { diagnoseWithTools,type DiagnosisReport } from '../src/agent/diagnose.ts';
 import { createSnapshotReadTools } from '../src/data/snapshot-tools.ts';
 import { versionOf } from '../src/runtime/requests.ts';
@@ -42,7 +43,7 @@ async function fixtures(){
   const initial=JSON.parse(archive.toString());
   assert.deepEqual(fingerprints(set),initial.fingerprints);
   const recorded:Benchmark=JSON.parse(regression.toString());
-  assert.deepEqual(recorded.source,source);
+  await checkEquivalence(source);
   return {set,recorded};
 }
 

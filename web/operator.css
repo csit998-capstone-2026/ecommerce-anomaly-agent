@@ -60,6 +60,14 @@ body { color:var(--ink); background:#f7f9fc; }
 #view-workbench .run-history { max-height:345px; overflow:auto; }
 #view-workbench .run-history-item small {overflow-wrap:anywhere;}
 #view-workbench:has(#result-overview:not([hidden])) .result-empty { display:none; }
+#sensitivity { margin:9px 0 14px; padding:0 14px; border-radius:9px; border:1px solid var(--line); background:white; font-size:14px; }
+#sensitivity summary { font-weight:600; color:var(--blue); cursor:pointer; padding:12px 0; min-height:44px; }
+#sensitivity[data-level="sensitive"] { background:#fff8ea; border-color:#e7c78c; }
+#sensitivity[data-level="sensitive"] summary { color:#85420c; }
+#sensitivity p { margin:2px 0 10px; color:var(--secondary); line-height:1.7; }
+#sensitivity ul { margin:10px 0; padding:0; }
+#sensitivity li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px 12px; padding:8px 0; border-top:1px solid #e7d6b6; }
+#sensitivity li span { font-variant-numeric:tabular-nums; }
 #view-workbench .validation-metrics { overflow-wrap:anywhere; }
 #validation-metrics .intake-note { margin:0; padding:2px 0; flex:1 1 100%; color:var(--secondary); background:transparent; border:none; line-height:1.65; }
 #repair-rows { flex:1 1 100%; max-width:100%; padding:2px 12px 6px; color:var(--ink); }

@@ -1,5 +1,7 @@
+import { publicMatch } from './public-versions.ts';
 import { createReadTelemetry } from './read-telemetry.ts';
-import { operatorFigures, type OperatorFigures } from './measurements.ts';
+import type { OperatorFigures } from './measurements.ts';
+import type { ScreenReview } from './screen-review.ts';
 import { createAdmission } from './admission.ts';
 import { sameSnapshot,seal } from './publication.ts';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +11,7 @@ import { createSnapshotReadTools } from '../data/snapshot-tools.ts';
 import type { buildDashboard } from '../server.ts';
 import { buildSupplementPlan, applySupplement, changedSlots, type SupplementPlan, type Revision } from './supplements.ts';
 import { HttpRequestError, submissionKey, versionOf, digestOf } from './requests.ts';
-import { businessOutcome,type BusinessOutcome } from './business-state.ts';
+import type { BusinessOutcome } from './business-state.ts';
 
 export interface RunStoreOptions {
   maxRecords?: number;
@@ -23,8 +25,9 @@ export interface RunStoreOptions {
   contextTokenCounter?: (text: string) => number;
 }
 
-export function declarationOf(dataset: BusinessDataset) {
-  return { synthetic:dataset.synthetic ?? null, provenance:dataset.provenance ?? null, authenticated:false as const };
+function declarationOf(dataset: BusinessDataset, inputVersion:string) {
+  return { synthetic:dataset.synthetic ?? null, provenance:dataset.provenance ?? null,
+    authenticated:false as const, ...publicMatch(inputVersion) };
 }
 
 type RunStatus = 'queued'|'running'|'completed'|'failed'|'cancelled';
@@ -50,7 +53,7 @@ interface RunRecord {
   successorRunId?:string;
   sourceDeclaration:ReturnType<typeof declarationOf>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures };
+  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -150,6 +153,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     if(status==='cancelled'||code==='deadline') r.controller?.abort();
   }
 
+  function prepareViews(result:DiagnosisReport,inputVersion:string,sourceDeclaration:RunRecord['sourceDeclaration']){
+    // Compute all display measures once on the sealed input, for both publication paths.
+    const snapshot=structuredClone(result);
+    const board={...dashboard(snapshot),sourceDeclaration};
+    const {outcome,figures,sensitivity}=board.run;
+    const report={...snapshot,inputVersion,sourceDeclaration,outcome,figures,sensitivity};
+    return {report,board};
+  }
   async function execute(r:RunRecord,release:()=>void) {
     const dataset=r.dataset!;
     clearTimeout(r.timer);
@@ -176,11 +187,9 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       });
       if(r.finished!==undefined)return;
       if(!sameSnapshot(dataset,result))return finish(r,'failed','inconsistent');
-      const report={...structuredClone(result),outcome:businessOutcome(result),figures:operatorFigures(result),
-        sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion,
-        ...(r.revision?{revision:r.revision}:{})};
+      const {report:base,board}=prepareViews(result,r.inputVersion,r.sourceDeclaration);
+      const report={...base,runId:r.runId,...(r.revision?{revision:r.revision}:{})};
       const plan=buildSupplementPlan(report,r.inputVersion);
-      const board={...dashboard(report),sourceDeclaration:r.sourceDeclaration};
       if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
       r.supplementPlan=seal(plan);
       r.report=seal(report);
@@ -269,7 +278,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
       startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,
-      progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset)),
+      progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
     };
     if(key){
       row.binding={runId:row.runId,intent,expiresAt:Infinity};
@@ -346,10 +355,9 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       });
       signal.throwIfAborted();
       if(!sameSnapshot(input,result))throw new HttpRequestError(500,'Inconsistent diagnosis result',undefined,'INCONSISTENT_REPORT');
-      const sourceDeclaration=declarationOf(input);
-      const report={...structuredClone(result),inputVersion,sourceDeclaration,
-        outcome:businessOutcome(result),figures:operatorFigures(result)};
-      return {inputVersion,sourceDeclaration,report,dashboard:{...dashboard(report),sourceDeclaration}};
+      const sourceDeclaration=declarationOf(input,inputVersion);
+      const {report,board}=prepareViews(result,inputVersion,sourceDeclaration);
+      return {inputVersion,sourceDeclaration,report,dashboard:board};
     },disconnected);
   }
 

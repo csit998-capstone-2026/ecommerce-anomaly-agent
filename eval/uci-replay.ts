@@ -66,7 +66,7 @@ export async function loadAggregates(dir = directory) {
   return { manifest, manifestSha256: hash(metadata), daily };
 }
 
-function dataset(skuId: string, daily: Daily, manifest: Manifest): BusinessDataset {
+export function dataset(skuId: string, daily: Daily, manifest: Manifest): BusinessDataset {
   const scope = { schemaVersion: 1 as const, caseId: 'uci-201109-' + skuId, storeId: 'uci-online-retail', skuId };
   const { baselineWindow, anomalyWindow, aggregatedAt, source } = manifest;
   return validateBusinessDataset({

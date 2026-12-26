@@ -1,4 +1,4 @@
-import { requestKey, closeRequest } from './runtime-ui.js';
+import { requestKey, closeRequest, publicSnapshot } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 
 const units={units_sold:'件',paid_orders:'单',visitors:'人',stock_on_hand:'件',price:'元',promotion_active:'0 否 / 1 是'};
@@ -70,9 +70,11 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
   function formFor(run,plan,live){
     const details=node(host,'details',null,{id:'supplement-form'});
     const first=plan.slots[0];
-    node(details,'summary','补充'+(first.priority==='onset'?'起跌日':'')+metrics[first.metric]+
+    const isPublic=publicSnapshot(run);
+    node(details,'summary',isPublic?'只有销售记录，如何补充其他证据？':'补充'+(first.priority==='onset'?'起跌日':'')+metrics[first.metric]+
       (plan.total>1?'等 '+plan.total+' 处记录':'记录')+'，复核结论');
     const form=node(details,'form',null,{autocomplete:'off'});
+    if(isPublic)node(form,'p','若能取得相同时期的库存或访客数据，可导入完整报表。无其他来源时请留空，不能用零代替未知数据。');
     node(form,'p','只填写已核对的数据。空白表示暂不补充，0 表示确实为零。新报告保留与上版的对照，原文件不变。');
     if(plan.total>plan.slots.length)node(form,'p','本次先列出 '+plan.slots.length+' 处。提交后可在新报告继续补查，或一次导入完整文件。');
     const demo=plan.demo?button(form,'fill-demo','填入合成示例，体验复核',()=>fill(plan.demo)):null;

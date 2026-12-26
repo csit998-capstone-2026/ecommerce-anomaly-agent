@@ -6,6 +6,7 @@ import path from 'node:path';
 import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
+import { screenReview } from './runtime/screen-review.ts';
 import { businessOutcome } from './runtime/business-state.ts';
 import { acceptBusinessInput,buildDatasetValidationSummary,IntakeError } from './runtime/intake.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
@@ -15,6 +16,7 @@ import { dailyProjection, operatorFigures } from './runtime/measurements.ts';
 import { predatesObservedDay } from './algorithms/daily-observations.ts';
 
 import { createRunStore, type RunStoreOptions } from './runtime/run-store.ts';
+import { publicMatch } from './runtime/public-versions.ts';
 import { HttpRequestError, versionOf } from './runtime/requests.ts';
 export type { RunStoreOptions } from './runtime/run-store.ts';
 
@@ -98,6 +100,7 @@ export function buildDashboard(report: DiagnosisReport) {
     run: {
       outcome: businessOutcome(report),
       figures: operatorFigures(report, series),
+      sensitivity:screenReview(report),
       caseId: report.diagnosisCase.caseId,
       storeId: report.diagnosisCase.storeId,
       skuId: report.diagnosisCase.skuId,
@@ -236,6 +239,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/public-replay.js':{file:'public-replay.js',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
@@ -314,12 +318,26 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       return sendJson(response,200,{diagnosisCase:data.diagnosisCase,observations:data.observations,
         provenance:data.provenance,synthetic:true});
     }
+    const uci=/^\/api\/datasets\/uci\/(\d{5}[A-Z]{0,2})$/.exec(url.pathname);
+    if(uci||url.pathname==='/api/evaluations/sensitivity'){
+      if(request.method!=='GET')throw new HttpRequestError(405,'Method not allowed','GET');
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      try{
+        const {publicInput,publicReplay}=await import('./experiments/public-replay.ts');
+        const data=uci?await publicInput(uci[1]!):await publicReplay();
+        if(!data)return sendJson(response,404,{error:'Unknown public item'});
+        if(uci&&(!('observations' in data)||!publicMatch(versionOf(data)).catalogMatch))throw Error('Public snapshot changed');
+        return sendJson(response,200,data);
+      }catch{
+        return sendJson(response,409,{error:'Public records could not be verified',code:'PUBLIC_MISMATCH'});
+      }
+    }
     if (url.pathname === '/api/datasets/uci-example') {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
       if (url.searchParams.size) throw new HttpRequestError(400, 'No query parameters allowed');
       const data = validateBusinessDataset(JSON.parse(await readFile(path.join(ROOT,'data','uci-replay','example.json'),'utf8')));
-      if (data.synthetic !== false || !data.provenance?.includes('10.24432/C5BW33') ||
-          data.observations.some(row => row.metric !== 'units_sold')) throw Error('Invalid public data replay');
+      if (data.diagnosisCase.skuId!=='23203'||!publicMatch(versionOf(data)).catalogMatch)
+        return sendJson(response,409,{error:'Public records could not be verified',code:'PUBLIC_MISMATCH'});
       return sendJson(response, 200, data);
     }
     const sample = /^\/api\/datasets\/samples\/(0[1-6])$/.exec(url.pathname);
@@ -345,7 +363,10 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Validation endpoint does not accept query parameters');
       const dataset = await runStore.receive(()=>readBusinessDataset(request));
-      return sendJson(response, 200, {...buildDatasetValidationSummary(dataset), inputVersion:versionOf(dataset)});
+      const inputVersion=versionOf(dataset);
+      // No raw provenance or row data is returned by a preflight.
+      return sendJson(response, 200, {...buildDatasetValidationSummary(dataset),inputVersion,
+        sourceDeclaration:{authenticated:false,...publicMatch(inputVersion)}});
     }
     if (url.pathname === '/api/diagnose-dataset') {
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
