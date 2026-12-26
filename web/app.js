@@ -1,7 +1,7 @@
 import { createReviewPanel } from './supplements.js';
 import { showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
-import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
+import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
@@ -61,7 +61,7 @@ const number = (value, digits = 0) => hasFiniteValue(value) ? Number(value).toLo
 const currentView = {
   dashboard: null, evaluations: null, evaluationFallback: false, importedFile: null,
   dataset: null, datasetBody: null, datasetName: null, datasetKind: null, datasetVersion: 0,
-  validation: null, activeRunId: null, activeRunFromHistory: false,
+  validation: null, activeRunId: null, activeRunFromHistory: false, sharedDecision:null, joined:null,
   completedRunId: null, assistantBusy: false, pollTimer: null, apiAvailable: false,
   activeVersion: null, historyEpoch: 0, pollEpoch: 0, chatEpoch: 0, preflightEpoch: 0,
   history: null, submitting:false, activeStatus:null, demoRunId: null, validatedBody:null, sourceRevision: 0, runSelection: 0,
@@ -102,7 +102,7 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
 }
 
 const refreshOperations = operationsPanel(fetchJson);
-setUpReceipts($('#pending-receipts'),{request:fetchJson,open:async(id,version)=>{
+setUpReceipts($('#pending-receipts'),{request:fetchJson,changed:showSubmissionScope,open:async(id,version)=>{
   if(currentView.submitting||['queued','running'].includes(currentView.activeStatus))
     return '当前诊断仍在进行，请完成后再打开原任务。';
   if([...document.querySelectorAll('#review-panel input')].some(el=>el.value))
@@ -1257,7 +1257,14 @@ function datasetDeclaration(dataset) {
   return `来源：${dataset?.provenance || '未声明'}；合成数据：${synthetic}。系统不验证来源真实性。`;
 }
 
+function canShareFile(){
+  return ['csv','json'].includes(currentView.datasetKind);
+}
 function showSubmissionScope(){
+  const pending=pendingReceipt(currentView.validation?.inputVersion);
+  $('#reuse-preference').hidden=pending||!canShareFile()||!currentView.validation||currentView.submitting||
+    !!currentView.activeRunId&&!currentView.activeRunFromHistory;
+
   const box=$('#submit-scope');
   box.replaceChildren();
   const {validation,dataset,activeRunFromHistory,activeVersion}=currentView;
@@ -1274,6 +1281,7 @@ function showSubmissionScope(){
   const range=w=>w.start+' 至 '+w.end;
   add('span','对照期 '+range(scope.baselineWindow)+'  /  异常期 '+range(scope.anomalyWindow));
   add('span',origin+' · '+validation.observationCount+' 条观测 · 版本 '+validation.inputVersion.slice(0,10));
+  if(pending)add('span','此版本还有待核对的回执，再次提交将沿用原提交编号。','history-warning');
   if(activeRunFromHistory&&activeVersion!==validation.inputVersion){
     add('span','正在查看另一份历史任务。再次启动会分析上方已预检的数据。','history-warning');
   }
@@ -1295,6 +1303,13 @@ function resetResult() {
   currentView.activeVersion=null;
   currentView.submitting=false;
   currentView.activeStatus=null;
+  currentView.sharedDecision=null;
+  currentView.joined=null;
+  $('#shared-cancel').hidden=true;
+  $('#shared-stop').disabled=false;
+  $('#shared-keep').disabled=false;
+  $('#reuse-note').hidden=true;
+  $('#reuse-note').textContent='';
   $('#run-timing').hidden=true;
   $('#run-cancel').hidden=true;
   $('#run-cancel').disabled=false;
@@ -1352,6 +1367,7 @@ function setDataset(dataset, name, isExample = false, kind = 'json') {
   currentView.datasetBody = body;
   currentView.datasetName = name;
   currentView.datasetKind = isExample ? 'example' : kind;
+  $('#reuse-existing').checked=true;
   currentView.datasetVersion++;
   clearApproval();
   $('#dataset-summary').className = 'dataset-summary';
@@ -1441,7 +1457,15 @@ function renderRunState(run) {
   currentView.activeStatus=status;
   showStep(status==='completed'?4:3);
   const busy=status==='queued'||status==='running';
-  $('#run-cancel').hidden=!busy;
+  if(!busy)currentView.sharedDecision=null;
+  $('#shared-cancel').hidden=currentView.sharedDecision!==run.runId;
+  $('#run-cancel').hidden=!busy||!$('#shared-cancel').hidden;
+  const reuseNote=$('#reuse-note');
+  reuseNote.hidden=!(run.shared||currentView.joined)||['failed','cancelled'].includes(status);
+  reuseNote.textContent=currentView.joined==='report'?'已打开同版报告，没有重新执行。点击“再次诊断”可创建新任务。':
+    currentView.joined==='active'?'已加入相同版本的诊断，多个窗口共用这一份任务。':
+    currentView.joined==='retry'?'已找回同一次提交，没有重复执行。':
+    busy?'这一份诊断由多个提交共用，取消时会提示确认。':'这一份报告由多个提交共用。';
   $('#run-timing').hidden=!run.progress;
   $('#run-timing').textContent=renderTiming(run);
   $('#run-button').disabled = busy || !currentView.validation;
@@ -1595,15 +1619,17 @@ async function submitRun(isDemo = false) {
   }
   const body = currentView.datasetBody;
   const datasetName = currentView.datasetName;
+  const share=canShareFile()?{'X-Run-Policy':$('#reuse-existing').checked?'reuse':'fresh'}:{};
   resetResult();
   currentView.submitting=true;
+  $('#reuse-preference').hidden=true;
   const selection = currentView.runSelection;
   $('#run-button').disabled = true;
   $('#run-button').textContent = '正在提交…';
   $('#run-error').hidden = true;
   $('#run-status').textContent = '正在向本地服务提交诊断任务……';
   try {
-    const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version});
+    const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version,...share});
     if (!/^run-[0-9a-f-]{36}$/.test(accepted?.runId)||accepted.inputVersion!==version ||
         !['queued','running','completed','failed','cancelled'].includes(accepted.status))
       throw new Error('任务服务返回格式不完整。');
@@ -1615,6 +1641,8 @@ async function submitRun(isDemo = false) {
     }
     currentView.activeRunId = accepted.runId;
     currentView.activeVersion=version;
+    currentView.joined=accepted.replayed?'retry':accepted.reuse??null;
+    $('#reuse-existing').checked=false;
     if (isDemo) {
       currentView.demoRunId = accepted.runId;
       $('#demo-feedback').textContent = '示例已通过预检，正在执行诊断…';
@@ -1650,29 +1678,45 @@ async function submitRun(isDemo = false) {
     $('#run-button').textContent=[409,410,412,400].includes(code)?'开始诊断':'重试提交';
   } finally {
     releaseRequest(version,key);
-    if(selection===currentView.runSelection) currentView.submitting=false;
+    if(selection===currentView.runSelection){
+      currentView.submitting=false;
+      showSubmissionScope();
+    }
   }
 }
 
-async function cancelActive() {
+async function cancelActive(confirmed=false) {
   const id=currentView.activeRunId;
   const selection=currentView.runSelection;
   if(!id||!['queued','running'].includes(currentView.activeStatus))return;
+  if(confirmed&&currentView.sharedDecision!==id)return;
   $('#run-cancel').disabled=true;
+  $('#shared-stop').disabled=$('#shared-keep').disabled=true;
   clearTimeout(currentView.pollTimer);
   currentView.pollEpoch++;
   try {
-    await postDataset('/api/runs/'+encodeURIComponent(id)+'/cancel','{}');
+    await postDataset('/api/runs/'+encodeURIComponent(id)+'/cancel','{}',confirmed?{'X-Confirm-Shared':id}:{});
     if(selection===currentView.runSelection)await pollRun(id);
   } catch(error) {
     if(selection!==currentView.runSelection)return;
-    if([409,404].includes(error?.status))await pollRun(id);
+    if(error?.status===409&&error.code==='SHARED_RUN'){
+      currentView.sharedDecision=id;
+      $('#shared-cancel').hidden=false;
+      $('#run-cancel').hidden=true;
+      $('#shared-keep').disabled=false;
+      $('#shared-keep').focus({preventScroll:true});
+      $('#shared-cancel').scrollIntoView({block:'nearest',behavior:'instant'});
+      await pollRun(id);
+    }else if([409,404].includes(error?.status))await pollRun(id);
     else{
       $('#run-error').hidden=false;
       $('#run-error').textContent='取消未确认。请刷新任务状态，必要时再次取消。'+requestReference(error);
     }
   } finally {
-    if(selection===currentView.runSelection)$('#run-cancel').disabled=false;
+    if(selection===currentView.runSelection){
+      $('#run-cancel').disabled=false;
+      $('#shared-stop').disabled=$('#shared-keep').disabled=false;
+    }
   }
 }
 
@@ -2047,7 +2091,15 @@ $('#demo-sample').addEventListener('change', () => {
 $('#download-example').addEventListener('click', downloadExampleDataset);
 $('#validate-button').addEventListener('click', () => { void validateDataset(); });
 $('#run-button').addEventListener('click', () => { void submitRun(); });
-$('#run-cancel').addEventListener('click',cancelActive);
+$('#run-cancel').addEventListener('click',()=>void cancelActive());
+$('#shared-stop').addEventListener('click',()=>void cancelActive(true));
+$('#shared-keep').addEventListener('click',()=>{
+  if(currentView.sharedDecision!==currentView.activeRunId)return;
+  currentView.sharedDecision=null;
+  $('#shared-cancel').hidden=true;
+  $('#run-cancel').hidden=false;
+  $('#run-cancel').focus({preventScroll:true});
+});
 $('#history-query').addEventListener('input',()=>renderRunHistory(currentView.history));
 $('#history-filter').addEventListener('change',()=>renderRunHistory(currentView.history));
 $('#jump-json').addEventListener('click',()=>{$('#json-upload').open=true;});

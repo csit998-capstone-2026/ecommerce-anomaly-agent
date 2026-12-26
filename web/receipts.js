@@ -25,6 +25,10 @@ function remember(){
   refresh();
 }
 
+export function pendingReceipt(version){
+  return pending.has(version)&&!inFlight.has(pending.get(version));
+}
+
 export function requestKey(version){
   if(!pending.has(version)){
     if(pending.size>=max)return null;
@@ -78,11 +82,12 @@ function valid(result,version){
     Object.hasOwn(states,result.status)&&
     (result.kind==='supplement'||(result.kind==='diagnosis'&&result.inputVersion===version));
 }
-export function setUpReceipts(host,{request,open}){
+export function setUpReceipts(host,{request,open,changed}){
   const list=host.querySelector('ol');
   const note=host.querySelector('p');
   let generation=0;
   refresh=()=>{
+    changed?.();
     const turn=++generation;
     const rows=[...pending].filter(([,key])=>!inFlight.has(key)).reverse();
     list.replaceChildren();

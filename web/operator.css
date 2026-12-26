@@ -52,7 +52,16 @@ body { color:var(--ink); background:#f7f9fc; }
 #view-workbench .report-shortcuts a, #view-workbench .run-actions a {display:inline-flex;align-items:center;}
 #view-workbench button:disabled {cursor:not-allowed;}
 #run-timing {margin:8px 22px; font-variant-numeric:tabular-nums;color:var(--secondary); font-size:13px; line-height:1.75;}
-#run-cancel {color:#a43f30;border-color:#dfb6ac;}
+#run-cancel,#shared-stop {color:#983725;border-color:#dfa99f}
+#reuse-preference,#reuse-note,#shared-cancel {margin:6px clamp(12px,2vw,20px) 12px;font-size:14px;line-height:1.6;color:#23456b}
+#reuse-preference {display:flex;align-items:flex-start;gap:9px;min-height:44px;cursor:pointer}
+#reuse-existing {width:18px;height:18px;flex-shrink:0;accent-color:var(--blue);margin:3px 0 0}
+#reuse-preference small {display:block;color:var(--secondary);font-size:13px}
+#reuse-note {border-left:3px solid #4870cf;background:#f0f6ff;padding:8px 12px}
+#shared-cancel {background:#fff6e8;border:1px solid #dfbb7f;padding:12px;border-radius:9px}
+#shared-cancel p {margin:0 0 10px;color:#754513;font-size:14px;line-height:1.6}
+#shared-cancel button {min-height:44px;font-size:14px}
+#shared-keep {margin-right:5px}
 .history-filters {padding:16px 22px 0;}
 .history-filters input { flex:1; width:100%; }
 .history-filters select { flex:none; }

@@ -241,8 +241,17 @@
             <article class="panel run-status-panel">
               <div class="panel-header"><div><h3>诊断任务</h3><p>预检完成后即可运行，查看状态和下载报告。</p></div><button id="run-button" class="primary-button" type="button" disabled>开始诊断</button></div>
               <div id="submit-scope" role="status" hidden></div>
+              <label id="reuse-preference" hidden><input type="checkbox" id="reuse-existing" checked />
+                <span>优先使用相同版本的诊断<small>本机仍保留可用任务时直接打开。取消勾选可新建任务。</small></span>
+              </label>
+              <p id="reuse-note" role="status" hidden></p>
               <div id="run-status" class="run-status" role="status" aria-live="polite">尚未提交诊断任务。</div>
               <p id="run-timing" hidden></p>
+              <div id="shared-cancel" role="group" aria-labelledby="shared-caution" hidden>
+                <p id="shared-caution">其他提交也在使用这份诊断。取消会影响所有等待结果的窗口。</p>
+                <button type="button" id="shared-keep" class="secondary-button">继续等待</button>
+                <button type="button" id="shared-stop" class="secondary-button">确认取消</button>
+              </div>
               <ol id="run-progress" class="run-progress" aria-label="任务进度"><li>等待提交</li><li>排队与执行</li><li>复核结论</li></ol>
               <div id="run-error" class="run-error" role="alert" hidden></div>
               <div class="run-actions"><button type="button" class="secondary-button" id="run-cancel" hidden>取消任务</button><button id="run-refresh" class="secondary-button" type="button" hidden>刷新任务状态</button><a id="report-link" class="export-link" href="#" download hidden>下载诊断报告 JSON</a></div>

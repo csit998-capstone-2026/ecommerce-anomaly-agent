@@ -127,7 +127,7 @@ function showRequests(host,http){
 
 export function validOperations(data) {
   if(!data||!Number.isFinite(Date.parse(data.startedAt)))return false;
-  const {capacity:c,counts:n,direct:d,keys:k}=data;
+  const {capacity:c,counts:n,direct:d,keys:k,sharing:s}=data;
   const h=data.http?.counts;
   const count=(...xs)=>xs.every(v=>Number.isSafeInteger(v)&&v>=0);
   return !!(c&&n&&d&&k&&h&&
@@ -139,7 +139,11 @@ export function validOperations(data) {
     n.accepted===n.evictions+c.retained&&c.retained<=c.maxRecords&&c.queued+c.running<=c.retained&&
     c.occupied===d.active+c.running+c.draining&&c.occupied<=c.maxConcurrent&&
     d.accepted===d.completed+d.failed+d.active&&
-    k.limit===k.retained+k.protected+k.available&&k.retained<=c.retained&&
+    k.limit===k.retained+k.protected+k.available&&
+    (s===undefined?k.retained<=c.retained:
+      !!s&&count(s.activeJoins,s.reportJoins,s.guardedCancels,s.retainedAliases)&&
+      s.retainedAliases<=s.activeJoins+s.reportJoins&&k.retained-s.retainedAliases<=c.retained&&
+      (s.retainedAliases===0||k.retained>s.retainedAliases))&&
     h.total===h.active+h.responded+h.rejected+h.failed+h.disconnected);
 }
 
@@ -148,9 +152,12 @@ export function operationsChange(previous,current) {
   if(previous.startedAt!==current.startedAt)return '本地服务已重启，计数重新开始。旧任务可能已失效，请刷新近期任务。';
   const names=['completed','failed','cancelled','replayed'];
   const diff=names.map(k=>current.counts[k]-previous.counts[k]);
-  if(diff.some(n=>n<0))throw Error('Operating counters regressed');
-  if(!diff.some(Boolean))return '自上次读取以来，没有新增终态任务或重复提交。';
-  return '自上次读取以来，完成 '+diff[0]+' 项，失败 '+diff[1]+' 项，取消 '+diff[2]+' 项，复用 '+diff[3]+' 次。';
+  const joins=['activeJoins','reportJoins'].map(key=>
+    previous.sharing&&current.sharing?current.sharing[key]-previous.sharing[key]:0);
+  if([...diff,...joins].some(n=>n<0))throw Error('Operating counters regressed');
+  if(!diff.some(Boolean)&&!joins.some(Boolean))return '自上次读取以来，没有新增终态任务或重复提交。';
+  return '自上次读取以来，完成 '+diff[0]+' 项，失败 '+diff[1]+' 项，取消 '+diff[2]+' 项，同键复用 '+diff[3]+' 次。'+
+    (joins.some(Boolean)?'加入进行中任务 '+joins[0]+' 次，复用同版报告 '+joins[1]+' 次。':'');
 }
 
 export function operationsPanel(fetchJson) {
@@ -235,6 +242,9 @@ export function operationsPanel(fetchJson) {
       const direct=data.direct;
       const ingress=data.ingress;
       const limits=direct&&ingress?[
+        data.sharing?.activeJoins?'加入在途诊断 '+data.sharing.activeJoins+' 次':'',
+        data.sharing?.reportJoins?'复用同版报告 '+data.sharing.reportJoins+' 次':'',
+        data.sharing?.guardedCancels?'共享取消提醒 '+data.sharing.guardedCancels+' 次':'',
         data.receipts?.found?'核对找回 '+data.receipts.found+' 次':'',
         n.revisions?'复核提交 '+n.revisions+' 次':'',
         '后台拒绝 '+n.rejected+' 次','同步执行中 '+direct.active+' 个','同步拒绝 '+direct.rejected+' 次',
@@ -245,7 +255,7 @@ export function operationsPanel(fetchJson) {
       load.textContent=(c.draining?c.draining+' 个已终止任务仍在退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
       stamp.textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 计数自本次启动起累计。耗时统计最近 '+
         d.run.samples+' 个已执行的终态任务，P95 表示其中约 95% 的耗时不超过该值。';
-      previous={startedAt:data.startedAt,counts:n};
+      previous={startedAt:data.startedAt,counts:n,sharing:data.sharing};
     }catch{
       if(turn!==epoch||!visible())return;
       withdraw();

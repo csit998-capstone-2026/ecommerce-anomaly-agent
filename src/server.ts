@@ -292,6 +292,9 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       throw new HttpRequestError(400, 'Invalid request target');
     }
     const url = new URL(target, 'http://localhost');
+    if(request.headers['x-run-policy']!==undefined&&(request.method!=='POST'||url.pathname!=='/api/runs')){
+      throw new HttpRequestError(400,'Sharing only applies to diagnostic jobs',undefined,'INVALID_POLICY');
+    }
 
     if (url.pathname === '/api/assistant/status') {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
@@ -419,14 +422,15 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if(url.searchParams.size||!intent||typeof intent!=='object'||Array.isArray(intent)||Object.keys(intent).length) {
         throw new HttpRequestError(400,'Cancellation expects an empty JSON object');
       }
-      return sendJson(response,200,runStore.cancel(cancel[1]!));
+      return sendJson(response,200,runStore.cancel(cancel[1]!,request.headers['x-confirm-shared']));
     }
     if (url.pathname === '/api/runs') {
       if (request.method === 'POST') {
         requireSameOriginForPost(request, localHost);
         if (url.searchParams.size) throw new HttpRequestError(400, 'Run creation does not accept query parameters');
         const dataset = await runStore.receive(()=>readBusinessDataset(request));
-        const accepted = runStore.submit(dataset, request.headers['idempotency-key'], request.headers['x-input-version']);
+        const accepted = runStore.submit(dataset, request.headers['idempotency-key'],
+          request.headers['x-input-version'],request.headers['x-run-policy']);
         return sendJson(response, 202, accepted, { location: accepted.statusUrl });
       }
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET, POST');

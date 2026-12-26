@@ -61,7 +61,8 @@ interface RunRecord {
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
-  binding?:Binding;
+  bindings:Binding[];
+  reusable:boolean;
   controller?:AbortController;
   timer?:ReturnType<typeof setTimeout>;
 }
@@ -106,6 +107,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const records=new Map<string,RunRecord>();
   const bindings=createReplayIndex(maxKeys);
   const receipts={found:0,unknown:0,gone:0,conflicts:0};
+  const sharing={activeJoins:0,reportJoins:0,guardedCancels:0};
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
   const counts={accepted:0,revisions:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
@@ -129,6 +131,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       runId:r.runId,status:r.status,createdAt:r.createdAt,startedAt:r.startedAt,finishedAt:r.finishedAt,
       caseId:r.caseId,storeId:r.storeId,skuId:r.skuId,sourceDeclaration:r.sourceDeclaration,
       progress:{...r.progress},inputVersion:r.inputVersion,integrity:structuredClone(r.integrity),
+      ...(r.bindings.length>1?{shared:true}:{}),
       queuePosition:r.status==='queued'?queued().indexOf(r)+1:null,
       queueMs:round((r.started??r.finished??now)-r.created),
       elapsedMs:r.started===undefined?null:round((r.finished??now)-r.started),
@@ -147,7 +150,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     r.progress.phase=status;
     counts[status]++;
     if(r.timer) clearTimeout(r.timer);
-    if(r.binding) r.binding.expiresAt=now+keyRetentionMs;
+    for(const binding of r.bindings)binding.expiresAt=now+keyRetentionMs;
     if(code) {r.failureCode=code;r.error=failureMessages[code];}
     if(code==='deadline'||code==='queue_deadline') counts.timedOut++;
     if(code==='queue_deadline')counts.queueTimedOut++;
@@ -250,23 +253,48 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     });
   }
 
-  function receipt(r:RunRecord,replayed:boolean){
-    return {...summarize(r),statusUrl:'/api/runs/'+r.runId,...retention,replayed};
+  function receipt(r:RunRecord,replayed:boolean,reuse?:'active'|'report'){
+    return {...summarize(r),statusUrl:'/api/runs/'+r.runId,...retention,replayed,...(reuse?{reuse}:{})};
   }
   function overload() : never {
     counts.rejected++;
     throw new HttpRequestError(429,'Run capacity is full; retry later',undefined,'CAPACITY');
   }
-  function submit(dataset:BusinessDataset,keyHeader?:string|string[],expected?:string|string[]){
+  function submit(dataset:BusinessDataset,keyHeader?:string|string[],expected?:string|string[],policy?:string|string[]){
     if(stopped) throw new HttpRequestError(503,'Run service is stopping');
     const key=submissionKey(keyHeader);
+    if(policy!==undefined){
+      if(policy!=='reuse'&&policy!=='fresh')throw new HttpRequestError(400,'Unsupported run policy',undefined,'INVALID_POLICY');
+      if(!key||expected===undefined)throw new HttpRequestError(428,'Sharing requires a key and a version',undefined,'INPUT_REQUIRED');
+    }
     const inputVersion=versionOf(dataset);
     if(expected!==undefined&&expected!==inputVersion){
       counts.preconditionFailed++;
       throw new HttpRequestError(412,'Input no longer matches preflight',undefined,'INPUT_CHANGED');
     }
     const intent='run/'+inputVersion;
-    return replay(key,intent)??register(dataset,key,inputVersion,intent);
+    const prior=replay(key,intent);
+    if(prior)return prior;
+    if(!policy)return register(dataset,key,inputVersion,intent);
+
+    // Only an opted-in root can be shared. Supersede it on a successful
+    // admission so an older result can never become current again.
+    const current=[...records.values()].find(r=>r.reusable&&r.inputVersion===inputVersion);
+    if(policy==='reuse'&&current&&!current.successorRunId&&
+        (current.status==='running'||current.status==='queued'||current.status==='completed')){
+      const binding=bindings.add(key!,current.runId,intent);
+      current.bindings.push(binding);
+      const complete=current.status==='completed';
+      if(complete){
+        // A late alias has its own protection deadline, independent of older keys.
+        binding.expiresAt=performance.now()+keyRetentionMs;
+        sharing.reportJoins++;
+      }else sharing.activeJoins++;
+      return receipt(current,false,complete?'report':'active');
+    }
+    const next=register(dataset,key,inputVersion,intent,undefined,true);
+    if(current)current.reusable=false;
+    return next;
   }
   // No receipt lookup ever registers a key, changes expiry or schedules work.
   function findReceipt(body:unknown,keyHeader?:string|string[]){
@@ -317,7 +345,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     }
 
   }
-  function register(dataset:BusinessDataset,key:string|undefined,inputVersion:string,intent:string,revision?:Revision) {
+  function register(dataset:BusinessDataset,key:string|undefined,inputVersion:string,intent:string,revision?:Revision,reusable=false) {
     const now=performance.now();
     const snapshot=structuredClone(dataset);
     // No awaits between the key check and registration. Only evict finished records.
@@ -325,18 +353,18 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       const oldest=[...records.values()].filter(x=>x.finished!==undefined)
         .sort((a,b)=>a.finished!-b.finished!)[0];
       if(!oldest)overload();
-      if(oldest.binding)bindings.evict(oldest.binding,now);
+      for(const binding of oldest.bindings)bindings.evict(binding,now);
       records.delete(oldest.runId);
       counts.evictions++;
     }
     const {caseId,storeId,skuId}=dataset.diagnosisCase;
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
-      startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,
+      startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,bindings:[],reusable,
       integrity:createJobAudit(),progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
     };
     if(key){
-      row.binding=bindings.add(key,row.runId,intent);
+      row.bindings.push(bindings.add(key,row.runId,intent));
     }
     row.timer=setTimeout(()=>finish(row,'failed','queue_deadline'),queueTimeoutMs);
     records.set(row.runId,row);
@@ -438,16 +466,22 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
           ...(r.successorRunId?{successorRunId:r.successorRunId}:{})}:{}),
         ...(r.status==='failed'?{error:r.error}:{})}:null;
     },
-    cancel(runId:string){
+    cancel(runId:string,confirmation?:string|string[]){
       const r=records.get(runId);
       if(!r)throw new HttpRequestError(404,'Run not found');
       if(r.status==='completed'||r.status==='failed')throw new HttpRequestError(409,'Run already finished',undefined,'ALREADY_FINISHED');
+      if(r.status!=='cancelled'&&r.bindings.length>1&&confirmation!==runId){
+        sharing.guardedCancels++;
+        throw new HttpRequestError(409,'Other requests are using this run',undefined,'SHARED_RUN');
+      }
       finish(r,'cancelled');
       return summarize(r);
     },
     operations(){
       const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
-      return {startedAt,counts:{...counts},keys:bindings.stats(performance.now()),receipts:{...receipts},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
+      const retainedAliases=[...records.values()].reduce((n,row)=>n+Math.max(0,row.bindings.length-1),0);
+      return {startedAt,counts:{...counts},keys:bindings.stats(performance.now()),receipts:{...receipts},
+        sharing:{...sharing,retainedAliases},integrity:structuredClone(integrity),direct,ingress,adapters:telemetry.snapshot(),
         capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
         keyRetentionMs,runTimeoutMs,queueTimeoutMs};
