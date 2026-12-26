@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import type {ServerResponse} from 'node:http';
 
-type Operation='validate'|'submit'|'progress'|'revise'|'preview'|'cancel'|'export'|'diagnose'|
+type Operation='validate'|'submit'|'receipt'|'progress'|'revise'|'preview'|'cancel'|'export'|'diagnose'|
   'assistant'|'dataset'|'evaluation'|'other';
 type Reason='interrupted'|'version'|'duplicate'|'busy'|'gone'|'access'|'timeout'|'state'|'input'|
   'service'|'internal'|'integrity'|'unknown';
@@ -62,6 +62,7 @@ function operationFor(method:string|undefined,target:string|undefined):Operation
   if(path==='/api/datasets/validate')return 'validate';
   if(path.startsWith('/api/datasets/'))return 'dataset';
   if(path==='/api/runs')return method==='POST'?'submit':'progress';
+  if(path==='/api/runs/receipt')return 'receipt';
   if(path.startsWith('/api/runs/')){
     if(path.endsWith('/supplements/preview'))return 'preview';
     if(path.endsWith('/supplements'))return 'revise';

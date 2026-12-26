@@ -1,7 +1,8 @@
 import { createReviewPanel } from './supplements.js';
 import { showIntake, intakeMessage } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
-import { requestKey, closeRequest, matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
+import { requestKey, closeRequest, releaseRequest, pendingLimit, setUpReceipts } from './receipts.js';
+import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -99,6 +100,17 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
 }
 
 const refreshOperations = operationsPanel(fetchJson);
+setUpReceipts($('#pending-receipts'),{request:fetchJson,open:async(id,version)=>{
+  if(currentView.submitting||['queued','running'].includes(currentView.activeStatus))
+    return '当前诊断仍在进行，请完成后再打开原任务。';
+  if([...document.querySelectorAll('#review-panel input')].some(el=>el.value))
+    return '当前补查表单仍有内容，请先核对并保存或清空后再打开原任务。';
+  location.hash='workbench';
+  const loaded=await openHistoryRun(id,version,true);
+  if(!loaded||currentView.activeRunId!==id||currentView.activeVersion!==version)
+    return '未能确认原任务的数据版本，已保留提醒。';
+  return null;
+}});
 const renderReview = createReviewPanel($('#review-panel'),{
   metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory,
   open:(id,version)=>openHistoryRun(id,version,true)
@@ -1255,7 +1267,7 @@ function openHistoryRun(runId,version,jump=false) {
   $('#run-button').disabled = !currentView.validation;
   $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
   renderAssistantEntry();
-  void pollRun(runId);
+  return pollRun(runId);
 }
 
 function setDataset(dataset, name, isExample = false, kind = 'json') {
@@ -1454,6 +1466,7 @@ async function pollRun(runId) {
       void refreshHistory();
       void refreshOperations();
     }
+    return true;
   } catch (error) {
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
     if (error?.status === 404) {
@@ -1478,6 +1491,12 @@ async function submitRun(isDemo = false) {
   if (currentView.submitting || !currentView.validation || !currentView.datasetBody) return;
   const version=currentView.validation.inputVersion;
   const key=requestKey(version);
+  if(!key){
+    $('#run-error').hidden=false;
+    $('#run-error').textContent=pendingLimit;
+    $('#pending-receipts').open=true;
+    return;
+  }
   const body = currentView.datasetBody;
   const datasetName = currentView.datasetName;
   resetResult();
@@ -1489,7 +1508,7 @@ async function submitRun(isDemo = false) {
   $('#run-status').textContent = '正在向本地服务提交诊断任务……';
   try {
     const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version});
-    if (!accepted?.runId || accepted.inputVersion!==version ||
+    if (!/^run-[0-9a-f-]{36}$/.test(accepted?.runId)||accepted.inputVersion!==version ||
         !['queued','running','completed','failed','cancelled'].includes(accepted.status))
       throw new Error('任务服务返回格式不完整。');
     closeRequest(version,key);
@@ -1514,7 +1533,7 @@ async function submitRun(isDemo = false) {
   } catch (error) {
     if (selection !== currentView.runSelection) return;
     const code=error?.status;
-    if([409,410,412].includes(code))closeRequest(version,key);
+    if([400,403,409,410,412,413,415,422,428].includes(code))closeRequest(version,key);
     if(code===412){
       currentView.validation=null;
       $('#validation-summary').textContent='预检结果与提交的内容不一致，请重新预检。';
@@ -1533,6 +1552,7 @@ async function submitRun(isDemo = false) {
     $('#run-button').disabled=!currentView.validation;
     $('#run-button').textContent=[409,410,412,400].includes(code)?'开始诊断':'重试提交';
   } finally {
+    releaseRequest(version,key);
     if(selection===currentView.runSelection) currentView.submitting=false;
   }
 }

@@ -1,4 +1,5 @@
-import { requestKey, closeRequest, publicSnapshot, requestReference } from './runtime-ui.js';
+import { requestKey, closeRequest, releaseRequest, pendingLimit } from './receipts.js';
+import { publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 
 const units={units_sold:'件',paid_orders:'单',visitors:'人',stock_on_hand:'件',price:'元',promotion_active:'0 否 / 1 是'};
@@ -172,10 +173,11 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
       try{
         if(JSON.stringify(read())!==draft.body)throw Error();
       }catch{edit();announce('内容已变化，请重新预览。','error');return}
+      const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
+      if(!key){announce(pendingLimit,'error');return}
       submitting=true;
       components.forEach(el=>el.disabled=true);
       announce('正在提交复核…');
-      const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
       try{
         const child=await request(path,{method:'POST',body,headers:{...headers,
           'X-Revision-Version':inputVersion,'Idempotency-Key':key}},15000);
@@ -184,9 +186,12 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         refresh();
         if(live())open(child.runId,inputVersion);
       }catch(error){
-        if([409,410,412].includes(error.status))closeRequest(intentVersion,key);
+        if([400,403,409,410,412,413,415,422,428].includes(error.status))closeRequest(intentVersion,key);
         if(live())announce(errorMessage(error,true)+requestReference(error),'error');
-      }finally{if(live()){submitting=false;components.forEach(el=>el.disabled=false)}}
+      }finally{
+        releaseRequest(intentVersion,key);
+        if(live()){submitting=false;components.forEach(el=>el.disabled=false)}
+      }
     }
   }
   return render;

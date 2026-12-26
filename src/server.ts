@@ -242,6 +242,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/public-replay.js':{file:'public-replay.js',contentType:'text/javascript; charset=utf-8'},
+    '/receipts.js':{file:'receipts.js',contentType:'text/javascript; charset=utf-8'},
     '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
@@ -386,6 +387,13 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'GET') throw new HttpRequestError(405,'Method not allowed','GET');
       if (url.searchParams.size) throw new HttpRequestError(400,'No query parameters allowed');
       return sendJson(response,200,{...runStore.operations(),http:metrics.snapshot()});
+    }
+    if(url.pathname==='/api/runs/receipt'){
+      if(request.method!=='POST')throw new HttpRequestError(405,'Method not allowed','POST');
+      requireSameOriginForPost(request,localHost);
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      const requestData=await runStore.receive(()=>readJsonBody(request));
+      return sendJson(response,200,runStore.findReceipt(requestData,request.headers['idempotency-key']));
     }
     const correction=/^\/api\/runs\/(run-[0-9a-f-]{36})\/supplements(\/preview)?$/.exec(url.pathname);
     if(correction){

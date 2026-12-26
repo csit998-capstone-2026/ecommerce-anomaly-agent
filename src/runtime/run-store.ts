@@ -101,6 +101,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const diagnose=options.diagnose??diagnoseWithTools;
   const records=new Map<string,RunRecord>();
   const bindings=new Map<string,Binding>();
+  const receipts={found:0,unknown:0,gone:0,conflicts:0};
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
   const counts={accepted:0,revisions:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
@@ -239,13 +240,45 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const intent='run/'+inputVersion;
     return replay(key,intent)??register(dataset,key,inputVersion,intent);
   }
+  function retained(key:string,now:number){
+    const found=bindings.get(key);
+    if(found&&found.expiresAt<=now&&!records.has(found.runId)){
+      bindings.delete(key);
+      return;
+    }
+    return found;
+  }
+  // No receipt lookup ever registers a key, changes expiry or schedules work.
+  function findReceipt(body:unknown,keyHeader?:string|string[]){
+    const key=submissionKey(keyHeader);
+    if(!key)throw new HttpRequestError(428,'Idempotency key required',undefined,'KEY_REQUIRED');
+    if(!body||typeof body!=='object'||!Object.hasOwn(body,'intentVersion')||Object.keys(body).length!==1)
+      throw new HttpRequestError(400,'Expected intentVersion only');
+    const {intentVersion} = body as {intentVersion:unknown};
+    if(typeof intentVersion!=='string'||!/^[0-9a-f]{64}$/.test(intentVersion))
+      throw new HttpRequestError(400,'Invalid intent version');
+    const existing=retained(key,performance.now());
+    if(!existing){
+      receipts.unknown++;
+      throw new HttpRequestError(404,'No matching receipt retained',undefined,'UNKNOWN_RECEIPT');
+    }
+    const kind=existing.intent.startsWith('run/')?'diagnosis' as const:'supplement' as const;
+    if(existing.intent!==(kind==='diagnosis'?'run/':'')+intentVersion){
+      receipts.conflicts++;
+      throw new HttpRequestError(409,'Receipt belongs to another intent',undefined,'KEY_CONFLICT');
+    }
+    const row=records.get(existing.runId);
+    if(!row){
+      receipts.gone++;
+      throw new HttpRequestError(410,'Original record expired',undefined,'KEY_EXPIRED');
+    }
+    receipts.found++;
+    return {kind,intentVersion,runId:row.runId,inputVersion:row.inputVersion,status:row.status};
+  }
   function replay(key:string|undefined,intent:string){
     const now=performance.now();
     if(key){
-      for(const [k,b] of bindings){
-        if(b.expiresAt<=now&&!records.has(b.runId))bindings.delete(k);
-      }
-      const previous=bindings.get(key);
+      const previous=retained(key,now);
       if(previous){
         if(previous.intent!==intent){
           counts.conflicts++;
@@ -259,7 +292,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         counts.replayed++;
         return receipt(existing,true);
       }
-      if(bindings.size>=maxKeys)overload();
+      // Most requests are O(1). Reclaim only when a new reservation needs a slot.
+      if(bindings.size>=maxKeys){
+        for(const k of bindings.keys())retained(k,now);
+        if(bindings.size>=maxKeys)overload();
+      }
     }
 
   }
@@ -362,7 +399,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   }
 
   return {
-    submit,preview,supplement,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
+    submit,preview,supplement,findReceipt,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
     list:()=>({runs:[...records.values()].reverse().map(summarize),count:records.size,maxRecords,...retention}),
     get(runId:string){
       const r=records.get(runId);
@@ -380,7 +417,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     },
     operations(){
       const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
-      return {startedAt,counts:{...counts},direct,ingress,adapters:telemetry.snapshot(),
+      return {startedAt,counts:{...counts},receipts:{...receipts},direct,ingress,adapters:telemetry.snapshot(),
         capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
         keyRetentionMs,runTimeoutMs,queueTimeoutMs};

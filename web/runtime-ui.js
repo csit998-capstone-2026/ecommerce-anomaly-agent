@@ -1,28 +1,3 @@
-// Unconfirmed requests keep the same key across a network loss or tab reload.
-// Only opaque identifiers are retained. No business rows, SKUs or answers.
-const pending = new Map();
-const storageName = 'commerce-diagnosis-pending-v1';
-try {
-  for (const [version,key] of JSON.parse(sessionStorage.getItem(storageName) || '[]').slice(-24)) {
-    if (/^[a-f0-9]{64}$/.test(version) && /^[a-z0-9-]{36}$/.test(key)) pending.set(version,key);
-  }
-} catch { /* Storage can be disabled. In-memory retries still work. */ }
-
-function remember() {
-  try { sessionStorage.setItem(storageName,JSON.stringify([...pending])); } catch { /* optional */ }
-}
-
-export function requestKey(version) {
-  if (!pending.has(version)) {
-    if (pending.size>=24) pending.delete(pending.keys().next().value);
-    pending.set(version,crypto.randomUUID());
-    remember();
-  }
-  return pending.get(version);
-}
-export function closeRequest(version,key) {
-  if (pending.get(version)===key) { pending.delete(version); remember(); }
-}
 export function publicSnapshot(data) {
   return data?.sourceDeclaration?.catalogMatch==='uci-online-retail-201109';
 }
@@ -85,7 +60,7 @@ function showAdapters(details,stats){
     '包括同步与后台导入，累计行数包含重查。仅统计读取耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
 }
 
-const operationNames={validate:'数据预检',submit:'提交诊断',progress:'查询任务',preview:'预览补查',
+const operationNames={validate:'数据预检',submit:'提交诊断',receipt:'核对回执',progress:'查询任务',preview:'预览补查',
   revise:'提交复核',cancel:'取消任务',export:'下载报告',diagnose:'即时诊断',assistant:'报告问答',
   dataset:'读取样例',evaluation:'实验结果',other:'其他请求'};
 const remedies={
@@ -185,6 +160,7 @@ export function operationsPanel(fetchJson) {
       const direct=data.direct;
       const ingress=data.ingress;
       const limits=direct&&ingress?[
+        data.receipts?.found?'核对找回 '+data.receipts.found+' 次':'',
         n.revisions?'复核提交 '+n.revisions+' 次':'',
         '后台拒绝 '+n.rejected+' 次','同步执行中 '+direct.active+' 个','同步拒绝 '+direct.rejected+' 次',
         '正在接收 '+ingress.active+' / '+ingress.limit+' 份','接收拒绝 '+ingress.rejected+' 次',

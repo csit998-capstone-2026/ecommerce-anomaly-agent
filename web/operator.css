@@ -219,6 +219,13 @@ body { color:var(--ink); background:#f7f9fc; }
 
 #operations-load,#operations-routes {color:#415b79;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 #operations-load.warning {color:#934700}
+#pending-receipts {background:#fff7e8;border:1px solid #efd09b;padding:0 16px;border-radius:12px;color:#6e420e;margin:14px 0;overflow-wrap:anywhere}
+#pending-receipts summary {cursor:pointer;padding:12px 0;min-height:44px;font-size:14px;font-weight:650}
+#pending-receipts p {font-size:13px;line-height:1.6;margin:0 0 12px}
+#pending-receipts ol {margin:0;padding:0;list-style:none;max-height:45vh;overflow:auto}
+#pending-receipts li {border-top:1px solid #efd09b;padding:11px 0;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#pending-receipts li span {font-size:14px;line-height:1.6;flex:1 1 220px}
+#pending-receipts li button {background:white;min-height:42px}
 #operations-http {border-top:1px solid var(--line);min-width:0}
 #operations-http summary,#operations-http p,#operations-issues {font-size:13px}
 #operations-http p {color:#415b79;line-height:1.65}
