@@ -4,6 +4,7 @@ import { createIntegrityTotals,createJobAudit,checkSnapshotReads } from './read-
 import { createReadTelemetry } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
+import type { WeekdayReview } from './weekday-review.ts';
 import { createAdmission } from './admission.ts';
 import { publicationAudit,seal } from './publication.ts';
 import { randomUUID } from 'node:crypto';
@@ -57,7 +58,7 @@ interface RunRecord {
   sourceDeclaration:ReturnType<typeof declarationOf>;
   integrity:ReturnType<typeof createJobAudit>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview };
+  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview; weekdays:WeekdayReview };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -171,8 +172,8 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     // Compute all display measures once on the sealed input, for both publication paths.
     const snapshot=structuredClone(result);
     const board={...dashboard(snapshot),sourceDeclaration};
-    const {outcome,figures,sensitivity}=board.run;
-    const report={...snapshot,inputVersion,sourceDeclaration,outcome,figures,sensitivity};
+    const {outcome,figures,sensitivity,weekdays}=board.run;
+    const report={...snapshot,inputVersion,sourceDeclaration,outcome,figures,sensitivity,weekdays};
     return {report,board};
   }
   async function execute(r:RunRecord,release:()=>void) {
@@ -215,7 +216,17 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       const {report:base,board}=prepareViews(result,r.inputVersion,r.sourceDeclaration);
       const report={...base,runId:r.runId,...(r.revision?{revision:r.revision}:{})};
       if(ended())return;
-      const plan=seal(buildSupplementPlan(report,r.inputVersion));
+      const plan=buildSupplementPlan(report,r.inputVersion);
+      // An optional teaching counterfactual. Only the exact bundled calendar
+      // gets these two suggested values, never a customer upload with similar dates.
+      if(report.synthetic===true&&r.inputVersion==='e95e055f2d6da14806812238859fdbf76ab84067d4490cc1e0cc4b6215c2136c'){
+        const missing=['2026-01-31','2026-02-01'];
+        if(missing.every(d=>plan.slots.some(slot=>slot.metric==='units_sold'&&slot.observedDate===d))){
+          plan.demo={source:'合成周末成交复核',sourceUpdatedAt:'2026-02-02T02:00:00Z',fetchedAt:'2026-02-02T02:15:00Z',
+            entries:missing.map(observedDate=>({metric:'units_sold',observedDate,value:100}))};
+        }
+      }
+      seal(plan);
       seal(report);
       seal(board);
       // Publish all views together only after sealing, including slow presentation work.

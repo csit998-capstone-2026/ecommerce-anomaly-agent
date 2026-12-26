@@ -74,6 +74,31 @@ body { color:var(--ink); background:#f7f9fc; }
 #view-workbench .run-history { max-height:345px; overflow:auto; }
 #view-workbench .run-history-item small {overflow-wrap:anywhere;}
 #view-workbench:has(#result-overview:not([hidden])) .result-empty { display:none; }
+#weekday-warning {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:12px 0;
+  border:1px solid #e8bd78;border-radius:10px;background:#fff7e9;padding:13px 16px;color:#74410a;font-size:14px;line-height:1.62}
+#weekday-warning strong,#weekday-warning span {display:block}
+#weekday-warning button {min-height:44px}
+#weekday-detail {border-top:1px solid #cbd9ec;margin:14px 0;scroll-margin-block-start:135px}
+#weekday-detail h3 {font-size:16px;margin:16px 0 4px;color:#192f57}
+#weekday-detail h4 {font-size:14px;margin:6px 0}
+.weekday-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;padding:10px 0;border-radius:10px}
+.weekday-grid table {border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px;line-height:1.55;
+  border:1px solid #dae4ef;font-variant-numeric:tabular-nums;background:#fff}
+.weekday-grid th,.weekday-grid td {border-bottom:1px solid #dae4ef;padding:6px 8px;color:#264367;font-weight:500;text-align:right}
+.weekday-grid thead th {background:#ecf2f9;font-weight:650}
+.weekday-grid th:first-child {width:22%;text-align:left}
+.weekday-grid td span {color:#546783;font-size:13px}
+.weekday-grid td b {display:inline-block;font-weight:550;margin-left:8px;overflow-wrap:anywhere}
+.weekday-grid .unpaired-day {background:#f4f5f9}
+.weekday-grid dl {margin:6px 0 14px}
+.weekday-grid dl div {display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:space-between;border-bottom:1px solid #d8e1ef;padding:6px 0;font-size:14px;line-height:1.6}
+.weekday-grid dd {margin:0;font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.weekday-grid{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:520px){
+  .weekday-grid th,.weekday-grid td {padding:5px}
+  .weekday-grid td b {display:block;margin:0}
+  #weekday-warning button {width:100%}
+}
 #sensitivity { margin:9px 0 14px; padding:0 14px; border-radius:9px; border:1px solid var(--line); background:white; font-size:14px; }
 #sensitivity summary { font-weight:600; color:var(--blue); cursor:pointer; padding:12px 0; min-height:44px; }
 #sensitivity[data-level="sensitive"] { background:#fff8ea; border-color:#e7c78c; }

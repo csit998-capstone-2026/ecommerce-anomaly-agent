@@ -350,6 +350,13 @@ function setChatContext(runId, dashboard = null, revision = null) {
       button.dataset.question=button.textContent=text;
       readings.append(button);
     }
+    if(scope.weekdays&&scope.weekdays.level!=='stable'){
+      const button=document.createElement('button');
+      button.id='assistant-weekday';
+      button.type='button';
+      button.dataset.question=button.textContent='星期构成会影响判断吗？';
+      readings.append(button);
+    }
     if(scope.sensitivity){
       const button=document.createElement('button');
       button.type='button';
@@ -484,7 +491,7 @@ function renderDashboard(data, fallback, observations) {
   $('#diagnosis-source').textContent = provenanceLabel(data, fallback, false);
   $('#result-overview').dataset.outcome=run.outcome||'uncertain';
   renderKpis(data);
-  renderSensitivity($('#sensitivity'),run.sensitivity);
+  renderSensitivity($('#sensitivity'),run.sensitivity,run.weekdays,$('#weekday-warning'));
   renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id));
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
@@ -1943,7 +1950,7 @@ async function runDemo(publicSku=null) {
   try {
     const isPublic = id === 'uci';
     const exampleUrl = isPublic ? (publicSku?'/api/datasets/uci/'+encodeURIComponent(publicSku):'/api/datasets/uci-example') : id === 'basket' ?
-      '/api/datasets/basket-example' : ['steady','joint','gap','timing'].includes(id)
+      '/api/datasets/basket-example' : ['steady','joint','gap','timing','weekday'].includes(id)
         ? '/api/datasets/examples/'+id : '/api/datasets/samples/' + encodeURIComponent(id);
     const dataset = await fetchJson(exampleUrl);
     if (currentView.runSelection !== selection||draftRevision!==currentView.sourceRevision) return;

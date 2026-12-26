@@ -150,6 +150,7 @@
                 <option value="joint">访客与转化同时下降</option>
                 <option value="timing">销量先跌还是先调价</option>
                 <option value="gap">关键日期缺少价格</option>
+                <option value="weekday">观察期漏记周末销量</option>
                 <option value="steady">正常波动对照</option>
                 <option value="04">04 · 关键数据中断</option>
                 <option value="basket">反例 · 流量增长却少卖了</option>
@@ -274,6 +275,7 @@
               <div class="report-shortcuts"><a href="#workbench">切换数据</a><a href="#assistant" id="result-ask">追问报告</a><a id="result-download" download>完整 JSON</a><a id="result-brief" download>下载简报</a></div>
             </div>
             <div id="demo-verdict" aria-live="polite"></div>
+            <div id="weekday-warning" role="status" hidden></div>
             <div id="next-step" class="next-step"></div>
             <div id="review-panel" hidden></div>
             <div id="event-sequence" hidden></div>

@@ -8,6 +8,7 @@ import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
 import { screenReview } from './runtime/screen-review.ts';
+import {reviewWeekdays,weekdayQuestion} from './runtime/weekday-review.ts';
 import { businessOutcome } from './runtime/business-state.ts';
 import { acceptBusinessInput,buildDatasetValidationSummary,IntakeError } from './runtime/intake.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
@@ -103,6 +104,7 @@ export function buildDashboard(report: DiagnosisReport) {
       outcome: businessOutcome(report),
       figures: operatorFigures(report, series),
       sensitivity:screenReview(report),
+      weekdays:reviewWeekdays(report.diagnosisCase,report.observations,report.verification.screening?.threshold),
       caseId: report.diagnosisCase.caseId,
       storeId: report.diagnosisCase.storeId,
       skuId: report.diagnosisCase.skuId,
@@ -302,7 +304,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
         mode: 'local-report',
         modelConfigured: false,
         description: '本地结构化报告问答；尚未接入大模型 API。',
-        supportedTopics: ['销量下降的候选原因', '证据依据', '经营建议', '数据缺口', '比较两个候选原因', '指定原因的反证'],
+        supportedTopics: ['销量下降的候选原因', '证据依据', '经营建议', '数据缺口', '比较两个候选原因', '指定原因的反证', '星期构成复核'],
       });
     }
     if (url.pathname === '/api/assistant/messages') {
@@ -318,9 +320,10 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (run.status !== 'completed' || !run.report) {
         return sendJson(response, 409, { error: 'Diagnosis report is not available yet' });
       }
-      return sendJson(response, 200, {...answerFromReport(run.report,message),runId,inputVersion:run.inputVersion});
+      const answer=weekdayQuestion(run.report.weekdays,message)??answerFromReport(run.report,message);
+      return sendJson(response, 200, {...answer,runId,inputVersion:run.inputVersion});
     }
-    const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap)$/.exec(url.pathname);
+    const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap|weekday)$/.exec(url.pathname);
     if (url.pathname === '/api/datasets/basket-example' || demonstration) {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
       if (url.searchParams.size) throw new HttpRequestError(400, 'No query parameters allowed');

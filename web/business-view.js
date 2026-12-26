@@ -20,7 +20,68 @@ export function preflightNote(data,names) {
   return '数据存在缺口或冲突，请先核对下方标记的指标与日期。';
 }
 
-export function renderSensitivity(panel,review){
+function addWeekdays(panel,warning,w,show){
+  const detail=show('section','');
+  detail.id='weekday-detail';
+  detail.tabIndex=-1;
+  const title=show('h3',w.headline,detail);
+  title.id='weekday-title';
+  detail.setAttribute('aria-labelledby',title.id);
+  show('p',w.explanation,detail);
+  if(w.level!=='stable'&&warning){
+    const note=show('div','',warning);
+    show('strong',w.headline,note);
+    show('span',w.action,note);
+    const check=show('button','核对可比日期',warning);
+    check.type='button';check.className='secondary-button';
+    check.setAttribute('aria-controls',detail.id);
+    check.addEventListener('click',()=>{
+      panel.open=true;
+      detail.focus({preventScroll:true});
+      detail.scrollIntoView({behavior:'instant',block:'start'});
+    });
+    warning.hidden=false;
+  }
+  const grid=show('div','',detail);
+  grid.className='weekday-grid';
+  const table=show('table','',grid);
+  show('caption','每天的有效记录天数与日均销量',table).className='sr-only';
+  const head=show('tr','',show('thead','',table));
+  for(const text of ['星期','对照期','观察期'])show('th',text,head).scope='col';
+  const rows=show('tbody','',table);
+  for(const day of w.days){
+    const row=show('tr','',rows);
+    if(!day.common)row.className='unpaired-day';
+    show('th',day.label,row).scope='row';
+    for(const [count,avg] of [[day.baselineDays,day.baselineMean],[day.anomalyDays,day.anomalyMean]]){
+      const cell=show('td','',row);
+      if(avg===null)show('span','无记录',cell);
+      else{
+        show('span',count+' 天',cell);
+        show('b',avg.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 件',cell);
+      }
+    }
+  }
+  const readings=show('div','',grid);
+  show('h4','各星期记录天数与日均件数',readings);
+  const [before,after]=w.excluded;
+  show('p','只有两期都有记录的星期参与复核。'+(before||after?'已排除对照期 '+before+' 天、观察期 '+after+' 天。':'')+
+    '缺失日期不补零。',readings);
+  if(w.alternatives.length){
+    show('h4','两期使用相同星期构成后',readings);
+    const dl=show('dl','',readings);
+    for(const alternative of w.alternatives){
+      const item=show('div','',dl);
+      item.dataset.mix=alternative.key;
+      show('dt',alternative.label,item);
+      show('dd',alternative.text+' · '+(alternative.triggered?'达到门槛':'未达门槛'),item);
+    }
+  }
+  show('p','这里仅检查星期构成是否影响门槛判断。漏记的高销量日期仍可能改变结果，需核对原始记录。',readings);
+}
+
+export function renderSensitivity(panel,review,weekday,warning){
+  if(warning){warning.hidden=true;warning.replaceChildren()}
   panel.hidden=true;
   panel.open=false;
   delete panel.dataset.level;
@@ -49,6 +110,7 @@ export function renderSensitivity(panel,review){
   }
   if(review.margin)show('p',review.margin);
   show('p',review.caveat);
+  if(weekday)addWeekdays(panel,warning,weekday,show);
   panel.hidden=false;
 }
 
