@@ -37,6 +37,9 @@ const REVIEW_STEPS: Record<Cause, string> = {
 // Only ranker-owned sentences can be turned into user-visible summaries.
 // Unknown or externally supplied explanation text is never echoed.
 const EVIDENCE_SUMMARIES: Record<string, string> = {
+  '连续有货日的支付转化与销量先下降，之后才发生调价或促销变化':'有货日的支付转化与销量先降，调价或促销变化发生在后',
+  '在相同星期的可比有货日，支付转化与销量同步下降':'支付转化在可比有货日随销量下降',
+  '在相同星期的可比有货日，访客量与销量同步下降':'访客量在可比有货日随销量下降',
   '异常期存在库存为零的记录': '异常期出现缺货记录',
   '缺货记录晚于销量开始下降': '缺货记录晚于销量下降',
   '缺货发生在初次销量下降之后，但与随后进一步下跌相符，可能是后续加重因素': '缺货可能是后续销量下跌的加重因素',
@@ -197,11 +200,27 @@ export function answerFromReport(report: DiagnosisReport, message: string): Loca
   if (topic === 'sales') {
     return { mode: 'local-report', answer: describeSales(report), referenceIds: [], suggestions: [...SUGGESTIONS.sales] };
   }
+  const screening=report.verification.screening;
+  if(screening){
+    const threshold=(screening.threshold*100).toFixed(1);
+    const answer=screening.outcome==='normal'?
+      '日均销量降幅未达到本次异常阈值（'+threshold+'%）。仅凭这次波动不能确定具体成因，建议继续观察趋势。':
+      '对照期日均销量为零，无法计算相对降幅。请改选有成交且覆盖相近星期的对照期后重试。';
+    return {mode:'local-report',answer,referenceIds:[],suggestions:['两期日均销量变化多少？']};
+  }
   const supported = report.verification.status === 'supported';
   const leading = report.ranking[0];
   const cause = readableCause(leading?.cause);
   const leadingEvidence = linkedEvidence(report);
   const selectedIds = new Set(report.context.items.map(item => item.id));
+  if(report.verification.timing?.outcome==='joint'&&topic!=='counter'){
+    const facts=report.ranking.flatMap(row=>linkedEvidence(report,row)).filter(e=>
+      e.timing?.outcome==='joint'&&e.polarity==='supports'&&selectedIds.has(e.evidenceId));
+    const both=facts.some(e=>e.cause==='traffic_decline')&&facts.some(e=>e.cause==='conversion_decline');
+    const answer=both?'有货日的访客量与支付转化同期下降，无法区分唯一主因。请按渠道拆分访客、加购和支付订单，分别核对来源与支付流程。':
+      '本次问答预算无法同时引用两项变化的证据，请查看完整报告。';
+    return {mode:'local-report',answer,referenceIds:both?references(facts):[],suggestions:[...SUGGESTIONS[topic]]};
+  }
   if (topic === 'counter') {
     const negative = report.ranking.flatMap(row => linkedEvidence(report,row))
       .filter(item => item.polarity === 'contradicts');
@@ -278,6 +297,10 @@ export function answerFromReport(report: DiagnosisReport, message: string): Loca
   }
 
   if (scopeNote) answer = scopeNote + (topic === 'gaps' || topic === 'advice' ? '' : answer);
+  if(supported&&report.verification.timing?.outcome==='before_offer'&&topic!=='gaps'&&
+    supports.some(e=>e.timing?.outcome==='before_offer')){
+    answer+='在可比有货日，销量和支付转化先降，之后才出现调价或促销变化。请分段核对。';
+  }
   const later = supported && supports.length && report.verification.initialCause === leading?.cause &&
     report.verification.laterCause === 'stockout' && topic !== 'gaps'
     ? report.evidence.find(item => item.caseId === report.diagnosisCase.caseId &&

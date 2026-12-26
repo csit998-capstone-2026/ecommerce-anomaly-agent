@@ -11,6 +11,7 @@ import {
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { dailyDisagreement, predatesObservedDay, usableSalesMetric } from './daily-observations.ts';
+import { inspectFunnel } from './funnel-timeline.ts';
 
 /** Scores order hypotheses; they are neither probabilities nor proof of causation. */
 export interface RankingResult {
@@ -411,6 +412,29 @@ export function rankCauses(
       '未观察到涨价或促销结束');
   }
 
+  // Bind timing to existing support. Never create a second vote for the same measurement.
+  const conversion=evidence.find(e=>e.cause==='conversion_decline'&&e.polarity==='supports');
+  const traffic=evidence.find(e=>e.cause==='traffic_decline'&&e.polarity==='supports');
+  const window=controls.timeline && options.useTemporal!==false && salesMetric==='units_sold' &&
+      conversion && (traffic||priceChanged||promoChanged)
+    ? inspectFunnel(diagnosisCase,observations) : undefined;
+  const beforeOffer=window?.timing.outcome==='before_offer'&&
+    evidence.some(e=>e.cause==='price_or_promotion_change'&&e.polarity==='supports'&&
+      e.eventDay===window.timing.eventDay);
+  if(window&&conversion&&(beforeOffer||window.timing.outcome==='joint'&&traffic)){
+    const attach=(fact:Evidence,text:string)=>{
+      fact.timing=window.timing;
+      fact.observationIds=[...new Set([...fact.observationIds,...window.ids])];
+      fact.explanation=text;
+    };
+    if(beforeOffer){
+      attach(conversion,'连续有货日的支付转化与销量先下降，之后才发生调价或促销变化');
+    }else if(traffic){
+      attach(conversion,'在相同星期的可比有货日，支付转化与销量同步下降');
+      attach(traffic,'在相同星期的可比有货日，访客量与销量同步下降');
+    }
+  }
+
   // Falling orders/visitor can be a downstream symptom of stockout or a
   // changed offer. Count that as counterevidence to an *independent*
   // conversion explanation, while preserving the observed rate decline.
@@ -423,7 +447,7 @@ export function rankCauses(
         mergeIds(anomalyStock, anomalyOrders),
         '转化率下降与缺货时段重合，可能是缺货的结果，不能单独归因');
     }
-    if (priceChanged || promoChanged) {
+    if ((priceChanged || promoChanged) && !beforeOffer) {
       add('conversion_decline', 'contradicts', 0.7,
         Math.max(Math.min(baselinePrice.quality, anomalyPrice.quality),
           Math.min(baselinePromotion.quality, anomalyPromotion.quality)), undefined,

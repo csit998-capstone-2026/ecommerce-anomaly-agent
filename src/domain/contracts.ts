@@ -63,13 +63,27 @@ export interface DiagnosticControls {
   phase: boolean;
   /** Omitted by the frozen three-factor ablation. */
   accounting?: boolean;
+  /** Day-aligned funnel evidence and query ordering are separately ablatable. */
+  timeline?: boolean;
+  adaptive?: boolean;
 }
 
 export const DEFAULT_DIAGNOSTIC_CONTROLS: Readonly<DiagnosticControls> = Object.freeze({
-  availability: true, weekday: true, phase: true, accounting: true,
+  availability: true, weekday: true, phase: true, accounting: true, timeline: true, adaptive: true,
 });
 
+export interface FunnelTiming {
+  outcome: 'joint'|'before_offer';
+  start: string;
+  end: string;
+  eventDay?: string;
+  trafficRatio: number;
+  conversionRatio: number;
+  unitRatio: number;
+}
+
 export interface Evidence {
+  timing?: FunnelTiming;
   evidenceId: string;
   caseId: string;
   cause: Cause;
@@ -114,6 +128,9 @@ export interface OrderCheck {
 }
 
 export interface Verification {
+  timing?: FunnelTiming;
+  /** A normal comparison and a missing baseline lead to different actions. */
+  screening?: { outcome:'normal'|'zero_baseline'; threshold:number };
   orderCheck?: OrderCheck;
   caseId: string;
   status: 'supported' | 'needs_data' | 'contradicted' | 'insufficient';

@@ -9,7 +9,7 @@ import { budgetFromContextWindow, selectContext } from '../algorithms/context-bu
 import type { ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
 import { createReadPlanner, type ReadRouting } from '../algorithms/read-routing.ts';
 import { rankCauses } from '../algorithms/ranking.ts';
-import { summarizeSales, verifyConclusion, type SalesSummary } from '../algorithms/verification.ts';
+import { summarizeSales, verifyConclusion, type SalesSummary, type VerificationOptions } from '../algorithms/verification.ts';
 
 export interface AgentTraceEvent {
   step: number;
@@ -68,6 +68,8 @@ export interface ReadOnlyDiagnosisTools extends ReadPolicyAdapter {
 }
 
 export interface AgentOptions {
+  queryOrder?: VerificationOptions['queryOrder'];
+  metricCosts?: VerificationOptions['metricCosts'];
   signal?: AbortSignal;
   onTrace?(event:AgentTraceEvent):void;
   diagnosticControls?: DiagnosticControls;
@@ -105,6 +107,14 @@ interface QueryOutcome {
 }
 
 function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
+  if(verification.screening?.outcome==='normal')return '继续观察日均销量与访客趋势，当前无需针对异常采取经营动作。';
+  if(verification.screening?.outcome==='zero_baseline')return '改选有成交、天数和星期分布相近的对照期，再发起诊断。';
+  if(verification.timing?.outcome==='joint'){
+    return '按同一渠道对比访客、加购和支付订单，分别排查流量来源与支付环节。暂不据此调整投放或价格。';
+  }
+  if(verification.timing?.outcome==='before_offer'){
+    return '先核对调价或活动变化前的下单与支付日志，再单独评估后段报价变化的影响。';
+  }
   if (verification.orderCheck?.outcome === 'basket_change') {
     return '先核对件单量、组合装和订单统计口径。有货日订单量未明显减少，暂不把销量损失归因于支付转化下降。';
   }
@@ -250,7 +260,8 @@ export async function diagnoseWithTools(
   }
 
   const rankOptions = {diagnosticControls:options.diagnosticControls};
-  const checkOptions = {...rankOptions,minSalesDeclineRatio:options.minSalesDeclineRatio,useOnsetFollowUp:options.useOnsetFollowUp};
+  const checkOptions = {...rankOptions,minSalesDeclineRatio:options.minSalesDeclineRatio,
+    useOnsetFollowUp:options.useOnsetFollowUp,metricCosts:options.metricCosts,queryOrder:options.queryOrder};
   const initialTasks: ExecutableTask[] = [
     { id: 'sales', dependsOn: [], anomalySeverity: 1, estimatedCost: 1,
       run: () => query('units_sold') },
@@ -268,7 +279,7 @@ export async function diagnoseWithTools(
         const verdict = verifyConclusion(
           diagnosisCase, observations, result.evidence, result.ranking, queriedMetrics,
           checkOptions);
-        push({ kind: 'verify', detail: `${verdict.status}: ${verdict.reason}` });
+        push({ kind: 'verify', detail: `${verdict.status}: ${verdict.reason}`,metric:verdict.nextQuery?.metric });
         return verdict;
       } },
   ];
@@ -329,7 +340,7 @@ export async function diagnoseWithTools(
     push({ kind: 'rank', detail: `补查 ${metric} 后重新排序 ${ranking.length} 个候选原因`, metric });
     verification = verifyConclusion(diagnosisCase, observations, evidence, ranking, queriedMetrics,
       checkOptions);
-    push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
+    push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}`,metric:verification.nextQuery?.metric });
   }
   if (verification.status === 'needs_data') {
     verification = {
