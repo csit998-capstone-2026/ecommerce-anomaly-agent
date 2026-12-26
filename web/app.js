@@ -1103,6 +1103,7 @@ function resetResult() {
   $('#run-cancel').hidden=true;
   $('#run-cancel').disabled=false;
   $('#result-download').removeAttribute('href');
+  $('#result-brief').removeAttribute('href');
   showStep(currentView.validation?3:currentView.datasetBody?2:1);
   currentView.demoRunId = null;
   $('#demo-feedback').textContent = '不需要准备文件，可以先看一份示例。';
@@ -1281,6 +1282,7 @@ function renderRunState(run) {
     $('#report-link').hidden = false;
     $('#report-link').href = `/api/runs/${encodeURIComponent(run.runId)}/report`;
     $('#result-download').href=$('#report-link').href;
+    $('#result-brief').href='/api/runs/'+encodeURIComponent(run.runId)+'/brief';
     if (location.hash.startsWith('#evidence/' + run.runId + '/')) activateView();
     else if (currentView.demoRunId === run.runId) {
       currentView.demoRunId = null;

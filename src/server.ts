@@ -8,6 +8,7 @@ import { diagnoseFixture, diagnoseWithTools, type DiagnosisReport } from './agen
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
 import { createSnapshotReadTools } from './data/snapshot-tools.ts';
 import { businessOutcome, importReadiness } from './runtime/business-state.ts';
+import { briefPolicy, renderBrief } from './runtime/brief.ts';
 import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
 import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
 import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
@@ -487,14 +488,22 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET, POST');
       return sendJson(response, 200, runStore.list());
     }
-    if (url.pathname.startsWith('/api/runs/') && url.pathname.endsWith('/report')) {
+    const download=/^\/api\/runs\/(run-[0-9a-f-]{36})\/(report|brief)$/.exec(url.pathname);
+    if (download) {
       if (request.method !== 'GET') throw new HttpRequestError(405, 'Method not allowed', 'GET');
-      const runId = url.pathname.slice('/api/runs/'.length, -'/report'.length);
-      if (!/^run-[0-9a-f-]{36}$/.test(runId)) return sendJson(response, 404, { error: 'Run not found' });
+      if(url.searchParams.size) throw new HttpRequestError(400,'No query parameters allowed');
+      const runId=download[1]!;
       const run = runStore.get(runId);
       if (!run) return sendJson(response, 404, { error: 'Run not found' });
       if (run.status !== 'completed' || !run.report) {
         return sendJson(response, 409, { error: 'Report is available only after a run completes' });
+      }
+      if(download[2]==='brief'){
+        const body=renderBrief(run.report);
+        response.writeHead(200,{...RESPONSE_HEADERS,'content-type':'text/html; charset=utf-8',
+          'content-security-policy':briefPolicy,'x-request-id':randomUUID(),
+          'content-disposition':'attachment; filename="diagnosis-brief-'+runId+'.html"'});
+        return response.end(body);
       }
       return sendJson(response, 200, run.report, {
         'content-disposition': `attachment; filename="diagnosis-report-${runId}.json"`,

@@ -4,6 +4,10 @@ import {test,before,after,type TestContext} from 'node:test';
 import {chromium,type Browser} from 'playwright-core';
 import {createAppServer,type RunStoreOptions} from '../src/server.ts';
 import {diagnoseWithTools} from '../src/agent/diagnose.ts';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 let browser:Browser;
 before(async()=>{browser=await chromium.launch()});
@@ -244,4 +248,44 @@ test('the workbench never waits for an unrelated evaluation and loads it only wh
   assert.ok(paths.length>=2);
   await page.click('[data-view="workbench"]');
   await page.locator('#report-link').waitFor({state:'visible'});
+});
+
+test('an offline brief prints the same diagnosis with no server contact, scripts or width overflow',async t=>{
+  const {page}=await workbench(t);
+  const folder=await mkdtemp(join(tmpdir(),'commerce-brief-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  for(const id of ['02','joint','gap','timing','steady','uci']){
+    await page.selectOption('#demo-sample',id);
+    const previous=await page.getAttribute('#result-brief','href');
+    await page.click('#demo-run');
+    await page.waitForFunction(old=>{
+      const el=document.querySelector<HTMLAnchorElement>('#result-brief');
+      return !!el?.getAttribute('href')&&el.getAttribute('href')!==old;
+    },previous);
+    const report=await (await page.request.get(await page.locator('#result-download').evaluate((el:HTMLAnchorElement)=>el.href))).json();
+    const [download]=await Promise.all([page.waitForEvent('download'),page.click('#result-brief')]);
+    assert.ok(download.suggestedFilename().includes(report.runId));
+    const local=join(folder,id+'.html');
+    await download.saveAs(local);
+    const offline=await browser.newPage({offline:true});
+    t.after(async()=>{if(!offline.isClosed())await offline.close()});
+    const requests:string[]=[];
+    offline.on('request',r=>{if(!r.url().startsWith('file:'))requests.push(r.url())});
+    await offline.goto(pathToFileURL(local).href);
+    assert.equal(await offline.locator('script,iframe,form').count(),0);
+    const text=await offline.innerText('body');
+    assert.ok(text.includes(report.diagnosisCase.skuId));
+    assert.ok(text.includes(report.verification.reason));
+    assert.ok(text.includes(report.recommendation));
+    if(id==='steady')assert.doesNotMatch(text,/首位候选|优先排查原因|缺货记录/);
+    if(id==='uci')assert.match(text,/UCI|公开交易/);
+    await offline.setViewportSize({width:360,height:820});
+    assert.ok(await offline.evaluate(()=>document.documentElement.scrollWidth<=360));
+    await offline.emulateMedia({media:'print'});
+    const pdf=await offline.pdf({format:'A4',preferCSSPageSize:true,printBackground:true});
+    const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)??[]).length;
+    assert.equal(pages,1,id);
+    assert.deepEqual(requests,[]);
+    await offline.close();
+  }
 });

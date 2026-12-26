@@ -32,7 +32,7 @@ async function start(t:TestContext, options:RunStoreOptions={}) {
     }
     throw Error('test task remained active');
   }
-  return {call,example,submit,finished};
+  return {base,call,example,submit,finished};
 }
 
 test('M3: HTTP uses a trusted path from the same version without changing the business diagnosis',async t=>{
@@ -223,4 +223,42 @@ test('normal, competing and poorly dated signals carry a single operator outcome
   }
   assert.equal((await call('/api/datasets/examples/timing?labels=1')).status,400);
   assert.ok((await call('/api/datasets/examples/confirmation')).status>=400);
+});
+
+test('business brief is immutable, comes only from completed snapshots and never contains raw rows',async t=>{
+  const hold=Promise.withResolvers<void>();t.after(()=>hold.resolve());
+  const {base,call,submit,finished,example}=await start(t,{maxRecords:1,diagnose:async (...args)=>{
+    await hold.promise; return diagnoseWithTools(...args);
+  }});
+  const input=structuredClone(example);
+  const unsafe='<b>SHOP-06</b> & Co.';
+  input.diagnosisCase.storeId=unsafe;
+  input.provenance='PRIVATE_EXPORT_REFERENCE';
+  for(const row of input.observations)row.storeId=unsafe;
+  const received=await submit('must-not-appear',input);
+  const path=received.data.statusUrl;
+  assert.equal((await call(path+'/brief')).status,409);
+  hold.resolve();
+  const data=await finished(path);
+  assert.equal(data.status,'completed');
+  const server=(await call(path)).data;
+  assert.ok(server.report);
+  assert.equal((await call(path+'/brief?sku=override')).status,400);
+  assert.equal((await call(path+'/brief',{})).status,405);
+  const res=await fetch(base+path+'/brief');
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('content-type')!,/text\/html/);
+  assert.match(res.headers.get('content-disposition')!,/^attachment; filename="diagnosis-brief-run-[\da-f-]+\.html"$/);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.match(res.headers.get('content-security-policy')!,/default-src 'none'/);
+  const html=await res.text();
+  assert.equal(html,await (await fetch(base+path+'/brief')).text());
+  assert.ok(html.includes(data.runId)&&html.includes(data.inputVersion.slice(0,12)));
+  assert.ok(html.includes(data.report.verification.reason));
+  assert.ok(html.includes('&lt;b&gt;SHOP-06&lt;/b&gt; &amp; Co.'));
+  assert.doesNotMatch(html,/PRIVATE_EXPORT_REFERENCE|must-not-appear|<script|<b>SHOP-06|<form|https?:|sourceUpdatedAt/i);
+  assert.ok(!html.includes(data.report.observations[0].observationId));
+  const again=await submit('second',input);
+  assert.equal(again.status,202);
+  assert.equal((await call(path+'/brief')).status,404);
 });
