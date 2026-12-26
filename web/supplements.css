@@ -1,0 +1,26 @@
+#review-panel { margin:12px 0; color:var(--ink); font-size:14px; overflow-wrap:anywhere; }
+#review-panel p { color:var(--secondary); margin:5px 0; line-height:1.65; font-size:14px; }
+#review-panel p[data-state="error"] { color:#a33127; }
+#review-panel .version-change, #supplement-form { background:#f6f9ff; border:1px solid #d3deef; border-radius:12px; margin:10px 0; }
+#review-panel .version-change { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 17px; }
+#review-panel .version-change>div { flex:1 1 245px; min-width:0; }
+#review-panel button { white-space:normal; min-height:44px; max-width:100%; }
+#review-panel button:disabled { opacity:.65; cursor:progress; }
+#supplement-form summary { cursor:pointer; padding:14px 18px; font-size:15px; font-weight:650; color:#1e4ba8; }
+#supplement-form form { padding:0 18px 16px; }
+#supplement-form .review-entries,#supplement-form .review-origin { display:grid; gap:12px; margin:12px 0 8px; grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr)); }
+#supplement-form .review-entries { max-height:350px; overflow:auto; padding:4px 3px; margin-inline:-3px; }
+#supplement-form label { font-weight:550; display:flex; flex-direction:column; gap:5px; min-width:0; }
+#supplement-form label span { font-weight:400; font-size:13px; color:var(--secondary); }
+#supplement-form input { min-width:0; width:100%; box-sizing:border-box; padding:9px 12px; min-height:44px; font-size:15px; border-radius:8px; border:1px solid #99abc3; color:var(--ink); background:#fff; }
+#supplement-form input:focus-visible { outline:3px solid #2852ae; }
+#revision-proposal { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:10px; flex-wrap:wrap; border-top:1px solid #c1d3e6; padding:14px 0 0; }
+#revision-proposal>div { max-height:195px; overflow:auto; }
+#revision-feedback:empty { display:none; }
+#revision-preview,#fill-demo { margin-top:6px; }
+@media (max-width:560px){
+ #review-panel .version-change, #supplement-form form { padding-inline:12px; }
+ #supplement-form input { font-size:16px; }
+ #supplement-form summary { padding:12px; }
+ #review-panel button { width:100%; }
+}

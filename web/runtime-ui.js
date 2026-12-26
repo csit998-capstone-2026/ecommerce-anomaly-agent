@@ -111,6 +111,7 @@ export function operationsPanel(fetchJson) {
       const direct=data.direct;
       const ingress=data.ingress;
       const limits=direct&&ingress?[
+        n.revisions?'复核提交 '+n.revisions+' 次':'',
         '后台拒绝 '+n.rejected+' 次','同步执行中 '+direct.active+' 个','同步拒绝 '+direct.rejected+' 次',
         '正在接收 '+ingress.active+' / '+ingress.limit+' 份','接收拒绝 '+ingress.rejected+' 次',
         '版本或键冲突 '+(n.conflicts+n.preconditionFailed)+' 次',n.queueTimedOut?'排队超时 '+n.queueTimedOut+' 次':'',

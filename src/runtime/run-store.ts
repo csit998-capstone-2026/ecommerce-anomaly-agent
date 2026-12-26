@@ -7,7 +7,8 @@ import { diagnoseWithTools, type AgentTraceEvent, type DiagnosisReport } from '.
 import type { BusinessDataset } from '../data/json-tools.ts';
 import { createSnapshotReadTools } from '../data/snapshot-tools.ts';
 import type { buildDashboard } from '../server.ts';
-import { HttpRequestError, submissionKey, versionOf } from './requests.ts';
+import { buildSupplementPlan, applySupplement, changedSlots, type SupplementPlan, type Revision } from './supplements.ts';
+import { HttpRequestError, submissionKey, versionOf, digestOf } from './requests.ts';
 import { businessOutcome,type BusinessOutcome } from './business-state.ts';
 
 export interface RunStoreOptions {
@@ -29,7 +30,7 @@ export function declarationOf(dataset: BusinessDataset) {
 type RunStatus = 'queued'|'running'|'completed'|'failed'|'cancelled';
 type Phase = 'queued'|'starting'|'reading'|'repairing'|'ranking'|'verifying'|'reporting'|'completed'|'failed'|'cancelled';
 type FailureCode = 'deadline'|'queue_deadline'|'inconsistent'|'execution'|'shutdown';
-type Binding = { runId:string; version:string; expiresAt:number };
+type Binding = { runId:string; intent:string; expiresAt:number };
 interface RunRecord {
   runId:string;
   caseId:string;
@@ -44,9 +45,12 @@ interface RunRecord {
   started?:number;
   finished?:number;
   dataset?:BusinessDataset;
+  revision?:Revision;
+  supplementPlan?:SupplementPlan;
+  successorRunId?:string;
   sourceDeclaration:ReturnType<typeof declarationOf>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures };
+  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -96,7 +100,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const bindings=new Map<string,Binding>();
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
-  const counts={accepted:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
+  const counts={accepted:0,revisions:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
     conflicts:0,expiredKeys:0,evictions:0,rejected:0,preconditionFailed:0,reads:0,repairs:0,blocked:0};
   let scheduled=false,stopped=false;
   const queued=()=>[...records.values()].filter(r=>r.status==='queued');
@@ -115,6 +119,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       queueMs:round((r.started??r.finished??now)-r.created),
       elapsedMs:r.started===undefined?null:round((r.finished??now)-r.started),
       ...(r.failureCode?{failureCode:r.failureCode}:{}),
+      ...(r.revision?{parentRunId:r.revision.parentRunId,revisionNumber:r.revision.sequence}:{}),
       ...(r.status==='completed'&&r.report?{outcome:r.report.outcome}:{}),
     };
   }
@@ -136,7 +141,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       times.push({queue:round(r.started-r.created),run:round(now-r.started)});
       if(times.length>200)times.shift();
     }
-    r.dataset=undefined;
+    if(status!=='completed'||!r.supplementPlan?.total)r.dataset=undefined;
+    if(status!=='completed'&&r.revision){
+      const parent=records.get(r.revision.parentRunId);
+      if(parent?.successorRunId===r.runId)parent.successorRunId=undefined;
+    }
     // Seal the transition before the adapter's abort callback can run.
     if(status==='cancelled'||code==='deadline') r.controller?.abort();
   }
@@ -168,9 +177,12 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(r.finished!==undefined)return;
       if(!sameSnapshot(dataset,result))return finish(r,'failed','inconsistent');
       const report={...structuredClone(result),outcome:businessOutcome(result),figures:operatorFigures(result),
-        sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion};
+        sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion,
+        ...(r.revision?{revision:r.revision}:{})};
+      const plan=buildSupplementPlan(report,r.inputVersion);
       const board={...dashboard(report),sourceDeclaration:r.sourceDeclaration};
       if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
+      r.supplementPlan=seal(plan);
       r.report=seal(report);
       r.dashboard=seal(board);
       finish(r,'completed');
@@ -215,6 +227,10 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       counts.preconditionFailed++;
       throw new HttpRequestError(412,'Input no longer matches preflight',undefined,'INPUT_CHANGED');
     }
+    const intent='run/'+inputVersion;
+    return replay(key,intent)??register(dataset,key,inputVersion,intent);
+  }
+  function replay(key:string|undefined,intent:string){
     const now=performance.now();
     if(key){
       for(const [k,b] of bindings){
@@ -222,7 +238,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       }
       const previous=bindings.get(key);
       if(previous){
-        if(previous.version!==inputVersion){
+        if(previous.intent!==intent){
           counts.conflicts++;
           throw new HttpRequestError(409,'Key belongs to a different input',undefined,'KEY_CONFLICT');
         }
@@ -237,6 +253,9 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(bindings.size>=maxKeys)overload();
     }
 
+  }
+  function register(dataset:BusinessDataset,key:string|undefined,inputVersion:string,intent:string,revision?:Revision) {
+    const now=performance.now();
     const snapshot=structuredClone(dataset);
     // No awaits between the key check and registration. Only evict finished records.
     if(records.size>=maxRecords){
@@ -249,11 +268,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const {caseId,storeId,skuId}=dataset.diagnosisCase;
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
-      startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,
+      startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,
       progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset)),
     };
     if(key){
-      row.binding={runId:row.runId,version:inputVersion,expiresAt:Infinity};
+      row.binding={runId:row.runId,intent,expiresAt:Infinity};
       bindings.set(key,row.binding);
     }
     row.timer=setTimeout(()=>finish(row,'failed','queue_deadline'),queueTimeoutMs);
@@ -261,6 +280,57 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     counts.accepted++;
     schedule();
     return receipt(row,false);
+  }
+  function prepare(parentRunId:string,expected:string|string[]|undefined,body:unknown){
+    if(stopped)throw new HttpRequestError(503,'Run service is stopping');
+    if(!expected)throw new HttpRequestError(428,'Original version required',undefined,'INPUT_REQUIRED');
+    const parent=records.get(parentRunId);
+    if(!parent)throw new HttpRequestError(404,'Original run not found',undefined,'RUN_GONE');
+    if(parent.inputVersion!==expected){
+      counts.preconditionFailed++;
+      throw new HttpRequestError(412,'Original version changed',undefined,'INPUT_CHANGED');
+    }
+    if(parent.successorRunId){
+      counts.conflicts++;
+      throw new HttpRequestError(409,'A review already exists',undefined,'HAS_SUCCESSOR');
+    }
+    const {dataset:source,report,supplementPlan:plan}=parent;
+    if(!report||parent.status!=='completed'||!source||!plan?.total){
+      throw new HttpRequestError(409,'No eligible entries on the original run',undefined,'NO_GAPS');
+    }
+    const dataset=applySupplement(source,plan,body);
+    const changes=changedSlots(plan,body);
+    const revision:Revision={parentRunId,parentVersion:expected,sequence:(parent.revision?.sequence??0)+1,
+      previous:{outcome:report.outcome,changeRatio:report.salesSummary.changeRatio,
+        cause:report.outcome==='investigate'?(report.verification.initialCause??report.ranking[0]?.cause??null):null,
+        missing:plan.total},
+      changes};
+    return {parent,dataset,revision,inputVersion:versionOf(dataset)};
+  }
+  function preview(parentRunId:string,body:unknown,expected?:string|string[]){
+    const {revision,inputVersion}=prepare(parentRunId,expected,body);
+    const intentVersion=digestOf(['supplement',parentRunId,expected,inputVersion,body]);
+    return {parentRunId,parentVersion:revision.parentVersion,inputVersion,intentVersion,changes:revision.changes};
+  }
+  function supplement(parentRunId:string,body:unknown,keyHeader?:string|string[],
+    expected?:string|string[],childVersion?:string|string[]){
+    if(stopped)throw new HttpRequestError(503,'Run service is stopping');
+    const key=submissionKey(keyHeader);
+    if(!key||!expected||!childVersion)throw new HttpRequestError(428,'Both versions and a key are required',undefined,'INPUT_REQUIRED');
+    const intent=digestOf(['supplement',parentRunId,expected,childVersion,body]);
+    // Retry even if the parent has just been evicted. No new branch is allowed.
+    const prior=replay(key,intent);
+    if(prior)return prior;
+    const {parent,dataset,revision,inputVersion}=prepare(parentRunId,expected,body);
+    if(childVersion!==inputVersion){
+      counts.preconditionFailed++;
+      throw new HttpRequestError(412,'Review has changed since preview',undefined,'REVISION_CHANGED');
+    }
+    // prepare, successor exclusion and registration share one synchronous turn.
+    const accepted=register(dataset,key,inputVersion,intent,seal(revision));
+    parent.successorRunId=accepted.runId;
+    counts.revisions++;
+    return accepted;
   }
   function diagnoseNow(dataset:BusinessDataset,expected?:string|string[],disconnected?:AbortSignal){
     const inputVersion=versionOf(dataset);
@@ -284,12 +354,13 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   }
 
   return {
-    submit,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
+    submit,preview,supplement,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
     list:()=>({runs:[...records.values()].reverse().map(summarize),count:records.size,maxRecords,...retention}),
     get(runId:string){
       const r=records.get(runId);
       return r?{...summarize(r),...retention,
-        ...(r.status==='completed'?{report:r.report,dashboard:r.dashboard}:{}),
+        ...(r.status==='completed'?{report:r.report,dashboard:r.dashboard,supplementPlan:r.supplementPlan,
+          ...(r.successorRunId?{successorRunId:r.successorRunId}:{})}:{}),
         ...(r.status==='failed'?{error:r.error}:{})}:null;
     },
     cancel(runId:string){

@@ -1,3 +1,4 @@
+import { createReviewPanel } from './supplements.js';
 import { outcomeLabels, preflightNote, renderCalendarFacts } from './business-view.js';
 import { requestKey, closeRequest, matchesRun, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
@@ -96,6 +97,10 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
 }
 
 const refreshOperations = operationsPanel(fetchJson);
+const renderReview = createReviewPanel($('#review-panel'),{
+  metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory,
+  open:(id,version)=>openHistoryRun(id,version,true)
+});
 function showStep(n) {
   document.querySelectorAll('.workflow-steps span').forEach((el,i)=>{
     if (i===n-1) el.setAttribute('aria-current','step');
@@ -264,7 +269,7 @@ function renderAssistantEntry(){
     '支持按日 CSV 或 JSON，每次诊断一家店的一个商品。');
 }
 
-function setChatContext(runId, dashboard = null) {
+function setChatContext(runId, dashboard = null, revision = null) {
   if (currentView.completedRunId === runId) {renderAssistantEntry();return;}
   currentView.chatEpoch++;
   setAssistantBusy(false);
@@ -282,7 +287,8 @@ function setChatContext(runId, dashboard = null) {
     const summary=scope.salesSummary;
     const origin=dashboard.sourceDeclaration?.synthetic===true?'合成数据':
       dashboard.sourceDeclaration?.synthetic===false?'非合成声明待核验':'来源待核验';
-    $('#assistant-scope').textContent=scope.skuId+' · '+origin+' · '+windowLabel(scope.anomalyWindow);
+    $('#assistant-scope').textContent=scope.skuId+' · '+origin+' · '+windowLabel(scope.anomalyWindow)+
+      (revision?' · 补查复核 '+revision.sequence:'');
     $('#assistant-context').textContent = '门店 '+scope.storeId+' · 任务 '+runId;
     const ratio=summary?.changeRatio;
     const measured=Number.isFinite(ratio)&&!summary.gap?
@@ -296,7 +302,8 @@ function setChatContext(runId, dashboard = null) {
       button.dataset.question=button.textContent=text;
       readings.append(button);
     }
-    renderAssistantSuggestions(['销量下降了多少？', '为什么销量下降？', '主要证据有哪些？', '还需要补查哪些数据？']);
+    renderAssistantSuggestions(['销量下降了多少？', '为什么销量下降？', '主要证据有哪些？',
+      revision?'补查后结论有什么变化？':'还需要补查哪些数据？']);
   } else {
     $('#assistant-context').textContent = '';
     $('#assistant-scope').textContent='';
@@ -1181,6 +1188,8 @@ function datasetDeclaration(dataset) {
 }
 
 function resetResult() {
+  renderReview(null);
+  currentView.revisionJump=null;
   currentView.runSelection++;
   launchError='';
   currentView.pollEpoch++;
@@ -1217,11 +1226,12 @@ function resetResult() {
   $('#provenance-banner').textContent = '当前尚无诊断结论。来源和合成标记属于上传者声明，系统不会自动核实。';
 }
 
-function openHistoryRun(runId) {
+function openHistoryRun(runId,version,jump=false) {
   resetResult();
+  if(jump)currentView.revisionJump=runId;
   currentView.activeRunId = runId;
   currentView.activeRunFromHistory = true;
-  currentView.activeVersion=currentView.history?.runs.find(row=>row.runId===runId)?.inputVersion??null;
+  currentView.activeVersion=version??currentView.history?.runs.find(row=>row.runId===runId)?.inputVersion??null;
   $('#run-status').textContent = '正在读取任务 ' + runId + '……';
   $('#run-progress').replaceChildren();
   $('#run-refresh').hidden = false;
@@ -1356,12 +1366,13 @@ function renderRunState(run) {
   }
   if (status === 'completed' && isDashboardPayload(run.dashboard)) {
     currentView.dashboard = run.dashboard;
-    setChatContext(run.runId, run.dashboard);
+    setChatContext(run.runId, run.dashboard,run.report?.revision);
     renderDashboard(run.dashboard, false, run.report?.observations);
     $('#next-step').replaceChildren();
     const lead=document.createElement('strong');
     lead.textContent='建议先做';
     $('#next-step').append(lead,document.createTextNode(run.dashboard.run.recommendation||'请先检查数据质量。'));
+    renderReview(run);
     renderResultProvenance(run.dashboard);
     $('#result-empty').hidden = true;
     $('#result-overview').hidden = false;
@@ -1373,6 +1384,13 @@ function renderRunState(run) {
     $('#result-download').href=$('#report-link').href;
     $('#result-brief').href='/api/runs/'+encodeURIComponent(run.runId)+'/brief';
     if (location.hash.startsWith('#evidence/' + run.runId + '/')) activateView();
+    else if(currentView.revisionJump===run.runId){
+      currentView.revisionJump=null;
+      if(!$('#view-workbench').hidden){
+        $('#result-overview').focus({preventScroll:true});
+        $('#result-overview').scrollIntoView({behavior:'instant',block:'start'});
+      }
+    }
     else if (currentView.demoRunId === run.runId) {
       currentView.demoRunId = null;
       $('#demo-feedback').textContent = '示例诊断完成，可切换数据后重新运行。';
@@ -1541,7 +1559,7 @@ function renderRunHistory(data) {
   $('#run-history').innerHTML = runs.map((run) => {
     const declared = run.sourceDeclaration?.synthetic;
     const origin = declared === true ? '合成数据（自述）' : declared === false ? '非合成（自述，未核验）' : '数据类型未声明';
-    return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
+    return `<div class="run-history-item" data-outcome="${escapeHtml(run.outcome||'')}"><div><strong>${escapeHtml(runStatusLabel(run.status))} · ${escapeHtml(run.skuId || 'SKU 未知')}</strong>${run.revisionNumber?'<span>补查复核 '+escapeHtml(run.revisionNumber)+'</span>':''}${run.outcome?'<span class="history-outcome">'+escapeHtml(outcomeLabels[run.outcome])+'</span>':''}<span>门店 ${escapeHtml(run.storeId)} · ${escapeHtml(run.createdAt ? new Date(run.createdAt).toLocaleString('zh-CN') : '时间未知')} · ${escapeHtml(origin)}</span><small>${escapeHtml(run.runId)}</small></div><button class="secondary-button" type="button" data-run-id="${escapeHtml(run.runId)}">${run.status === 'completed' ? '查看结果' : '查看状态'}</button></div>`;
   }).join('');
   $('#history-empty').hidden = runs.length > 0;
   if(all.length>0&&!runs.length) $('#history-empty').textContent='没有匹配的任务，请调整搜索条件。';

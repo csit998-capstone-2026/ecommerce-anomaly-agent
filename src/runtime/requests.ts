@@ -26,6 +26,10 @@ function canonical(value: unknown, depth = 0): string {
 }
 
 export function versionOf(input: BusinessDataset): string {
+  return digestOf(input);
+}
+
+export function digestOf(input:unknown):string {
   return createHash('sha256').update(canonical(input)).digest('hex');
 }
 

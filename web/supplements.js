@@ -1,0 +1,191 @@
+import { requestKey, closeRequest } from './runtime-ui.js';
+import { outcomeLabels } from './business-view.js';
+
+const units={units_sold:'件',paid_orders:'单',visitors:'人',stock_on_hand:'件',price:'元',promotion_active:'0 否 / 1 是'};
+const reasons={absent:'未提供',missing:'缺失',stale:'过期',error:'读取失败'};
+const version=/^[0-9a-f]{64}$/;
+const runId=/^run-[a-f0-9-]{36}$/;
+const dateTime=value=>{
+  const t=new Date(value);
+  return new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,16);
+};
+function node(parent,tag,text,attributes={}){
+  const el=document.createElement(tag);
+  if(text!==null)el.textContent=text;
+  for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);
+  parent.append(el);
+  return el;
+}
+function button(parent,id,text,action,primary=false){
+  const b=node(parent,'button',text,{type:'button',id,class:primary?'primary-button':'secondary-button'});
+  b.addEventListener('click',action);
+  return b;
+}
+function errorMessage(error,published){
+  if(error.code==='HAS_SUCCESSOR')return '当前报告已提交过复核。请刷新任务状态，查看已提交的版本。';
+  if(error.status===404||error.status===410)return '任务已不在本机记录中。请用原始文件重新诊断。';
+  if(error.status===409||error.status===412)return '数据版本已变化，请刷新任务后再核对。';
+  if(error.status===413)return '补查后数据超过 1 MiB，请缩短日期范围后重新导入。';
+  if(error.status===422)return '请核对填入的数值和更新时间，确保同一记录只补充一次。';
+  if(error.status===429)return '本机正在处理其他请求，稍后可以直接重试。';
+  return published?'尚未收到复核回执。可以重试确认，系统会识别同一次提交。':'未能载入预览，请稍后重试。';
+}
+
+export function createReviewPanel(host,{request,metrics,open,refresh}){
+  let active=null;
+  function render(run){
+    if(run&&active?.id===run.runId&&active.next===run.successorRunId)return;
+    host.replaceChildren();
+    host.hidden=true;
+    active=null;
+    if(!run||run.status!=='completed')return;
+    const plan=run.supplementPlan;
+    const revision=run.report?.revision;
+    const state={id:run.runId,next:run.successorRunId};
+    active=state;
+    const live=()=>active===state;
+    if(revision){
+      const row=node(host,'div',null,{id:'revision-summary',class:'version-change'});
+      const info=node(row,'div',null);
+      node(info,'strong','补查复核 '+revision.sequence+' · '+outcomeLabels[revision.previous.outcome]+' → '+outcomeLabels[run.outcome]);
+      const dates=revision.changes.slice(0,3).map(r=>r.observedDate+' '+metrics[r.metric]);
+      node(info,'p','本次补充 '+revision.changes.length+' 条记录（'+dates.join('、')+(revision.changes.length>3?' 等':'')+
+        '）。数据由操作者提供，来源未经核验。');
+      button(row,'revision-parent','查看上版',()=>open(revision.parentRunId,revision.parentVersion));
+    }
+    if(run.successorRunId){
+      const row=node(host,'div',null,{class:'version-change'});
+      node(row,'span','这份报告已有后续复核，原始结论保留在此。');
+      button(row,'revision-next','查看后续复核',()=>open(run.successorRunId));
+    }else if(plan){
+      if(plan.conflictCount){
+        node(host,'p','发现 '+plan.conflictCount+' 处来源冲突。请在原表核对 '+
+          plan.conflicts.map(r=>r.observedDate+' '+metrics[r.metric]).join('、')+' 后重新导入。此处不能覆盖有效记录。');
+      }
+      if(plan.bulkRequired)node(host,'p','单期超过 366 天，请整理完整报表后再导入。');
+      else if(plan.slots.length)formFor(run,plan,live);
+    }
+    host.hidden=!host.childElementCount;
+  }
+  function formFor(run,plan,live){
+    const details=node(host,'details',null,{id:'supplement-form'});
+    const first=plan.slots[0];
+    node(details,'summary','补充'+(first.priority==='onset'?'起跌日':'')+metrics[first.metric]+
+      (plan.total>1?'等 '+plan.total+' 处记录':'记录')+'，复核结论');
+    const form=node(details,'form',null,{autocomplete:'off'});
+    node(form,'p','只填写已核对的数据。空白表示暂不补充，0 表示确实为零。新报告保留与上版的对照，原文件不变。');
+    if(plan.total>plan.slots.length)node(form,'p','本次先列出 '+plan.slots.length+' 处。提交后可在新报告继续补查，或一次导入完整文件。');
+    const demo=plan.demo?button(form,'fill-demo','填入合成示例，体验复核',()=>fill(plan.demo)):null;
+    const fields=node(form,'div',null,{class:'review-entries'});
+    const values=plan.slots.map(slot=>{
+      const label=node(fields,'label',null);
+      node(label,'strong',slot.observedDate+' · '+metrics[slot.metric]+'（'+units[slot.metric]+'）');
+      node(label,'span',(slot.priority==='onset'?'起跌日':slot.window==='anomaly'?'观察期':'对照期')+' · '+reasons[slot.reason]);
+      const input=node(label,'input',null,{type:'number',inputmode:slot.metric==='price'?'decimal':'numeric',min:0,
+        max:slot.metric==='promotion_active'?1:Number.MAX_SAFE_INTEGER,step:slot.metric==='price'?'any':'1',
+        placeholder:'未补充','data-metric':slot.metric,'data-day':slot.observedDate});
+      return {slot,input};
+    });
+    const sourceData=node(form,'div',null,{class:'review-origin'});
+    function field(id,name,type,extra={}){
+      const label=node(sourceData,'label',name);
+      return node(label,'input',null,{id,type,required:'',...extra});
+    }
+    const source=field('supplement-source','本批数据来源','text',{maxlength:128,placeholder:'例如 店铺价格日报'});
+    const updated=field('supplement-updated','原表更新时间','datetime-local');
+    const fetched=field('supplement-fetched','获取时间','datetime-local');
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    node(form,'p','按设备时区 '+tz+' 填写。来源或时间不同的记录请分批补查。');
+    const preview=node(form,'button','预览变更',{id:'revision-preview',type:'submit',class:'secondary-button'});
+    const message=node(form,'p','',{id:'revision-feedback',role:'status'});
+    const proposal=node(form,'div',null,{id:'revision-proposal',hidden:''});
+    const summary=node(proposal,'div',null);
+    const confirm=button(proposal,'revision-confirm','确认并重新诊断',publish,true);
+    let epoch=0,draft=null,submitting=false;
+    const path='/api/runs/'+encodeURIComponent(run.runId)+'/supplements';
+    const headers={'Content-Type':'application/json','X-Input-Version':run.inputVersion};
+    const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo].filter(Boolean);
+    function announce(text,state=''){
+      message.dataset.state=state; message.textContent=text;
+    }
+    function edit(){
+      if(submitting)return;
+      epoch++;
+      draft=null;
+      preview.disabled=false;
+      proposal.hidden=true;
+      summary.replaceChildren();
+      announce('');
+    }
+    form.addEventListener('input',edit);
+    function fill(example){
+      if(submitting)return;
+      edit();
+      source.value=example.source;
+      updated.value=dateTime(example.sourceUpdatedAt);
+      fetched.value=dateTime(example.fetchedAt);
+      for(const {slot,input} of values){
+        const row=example.entries.find(e=>slot.metric===e.metric&&slot.observedDate===e.observedDate);
+        input.value=row===undefined?'':String(row.value);
+      }
+      announce('已填入演示用的假设值，可修改后再预览。');
+    }
+    function read(){
+      const entries=values.filter(r=>r.input.value!=='').map(({slot,input})=>({
+        metric:slot.metric,observedDate:slot.observedDate,value:input.valueAsNumber}));
+      if(!entries.length)throw Error('请至少填写一项已核实的数据。');
+      if(!source.value.trim())throw Error('请填写数据来源。');
+      const sourceUpdatedAt=new Date(updated.value).toISOString(),fetchedAt=new Date(fetched.value).toISOString();
+      if(Date.parse(sourceUpdatedAt)>Date.parse(fetchedAt))throw Error('获取时间应在原表更新之后。');
+      if(entries.some(e=>e.observedDate>sourceUpdatedAt.slice(0,10)))throw Error('原表更新时间早于所填经营日，请核对日期与时区。');
+      return {source:source.value.trim(),sourceUpdatedAt,fetchedAt,entries};
+    }
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(preview.disabled||submitting||!live())return;
+      let payload;
+      try{payload=read()}catch(error){announce(error.message,'error');return}
+      edit();
+      const ticket=epoch;
+      preview.disabled=true;
+      announce('正在核对原始版本与补查范围…');
+      const body=JSON.stringify(payload);
+      try{
+        const data=await request(path+'/preview',{method:'POST',headers,body},10000);
+        if(!live()||epoch!==ticket)return;
+        if(data.parentVersion!==run.inputVersion||data.parentRunId!==run.runId||!version.test(data.inputVersion)||
+            !version.test(data.intentVersion)||data.changes?.length!==payload.entries.length||
+            !payload.entries.every(e=>data.changes.some(c=>c.observedDate===e.observedDate&&c.metric===e.metric)))throw Error('mismatch');
+        draft={...data,body};
+        node(summary,'strong','共补充 '+payload.entries.length+' 条 · '+payload.source);
+        for(const e of payload.entries)node(summary,'p',e.observedDate+'　'+metrics[e.metric]+'　'+e.value+(e.metric==='promotion_active'?'':' '+units[e.metric]));
+        announce('确认后将新建报告，请核对日期和数值。');
+        proposal.hidden=false;
+      }catch(error){
+        if(live()&&epoch===ticket)announce(errorMessage(error,false),'error');
+      }finally{if(live()&&epoch===ticket)preview.disabled=false}
+    });
+    async function publish(){
+      if(!draft||submitting||!live())return;
+      try{
+        if(JSON.stringify(read())!==draft.body)throw Error();
+      }catch{edit();announce('内容已变化，请重新预览。','error');return}
+      submitting=true;
+      components.forEach(el=>el.disabled=true);
+      announce('正在提交复核…');
+      const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
+      try{
+        const child=await request(path,{method:'POST',body,headers:{...headers,
+          'X-Revision-Version':inputVersion,'Idempotency-Key':key}},15000);
+        if(child.parentRunId!==run.runId||child.inputVersion!==inputVersion||!runId.test(child.runId))throw Error('mismatch');
+        closeRequest(intentVersion,key);
+        refresh();
+        if(live())open(child.runId,inputVersion);
+      }catch(error){
+        if([409,410,412].includes(error.status))closeRequest(intentVersion,key);
+        if(live())announce(errorMessage(error,true),'error');
+      }finally{if(live()){submitting=false;components.forEach(el=>el.disabled=false)}}
+    }
+  }
+  return render;
+}

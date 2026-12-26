@@ -1,3 +1,5 @@
+import type { Revision } from '../runtime/supplements.ts';
+import type { BusinessOutcome } from '../runtime/business-state.ts';
 import { describeFigure, type OperatorFigures } from '../runtime/measurements.ts';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
 import type { Cause, Evidence, Metric, RankedHypothesis } from '../domain/contracts.ts';
@@ -215,7 +217,21 @@ function readNumber(report:DiagnosisReport, figures:OperatorFigures, message:str
 }
 
 /** Answer a bounded set of report questions without model, network, env, or raw-data access. */
-export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures}, message: string): LocalReportAnswer {
+export function answerFromReport(report: DiagnosisReport & {figures?:OperatorFigures;revision?:Revision;outcome?:BusinessOutcome}, message: string): LocalReportAnswer {
+  if(/补查后|补充后|上版|上(?:一)?次(?:诊断|报告|结论)|两版|复核(?:前后|后|结果)|revision|previous report/i.test(message.normalize('NFKC'))){
+    const labels:Record<BusinessOutcome,string>={investigate:'有优先排查方向',normal:'未达到异常阈值',
+      joint:'多项指标同期下降',incomparable:'销量暂不可比',uncertain:'暂不归因'};
+    const r=report.revision;
+    let answer='当前为原始诊断，未合并补查数据。请在诊断概览中查看是否已有后续复核。';
+    if(r&&report.outcome){
+      const changes=r.changes.slice(0,3).map(row=>row.observedDate+' 的'+METRIC_LABELS[row.metric]).join('、');
+      const old=labels[r.previous.outcome],now=labels[report.outcome];
+      const text=old===now?'前后两版均为“'+old+'”。':'上版为“'+old+'”，本版为“'+now+'”。';
+      answer='第 '+r.sequence+' 次补查更新了'+changes+(r.changes.length>3?'等 '+r.changes.length+' 条记录':'')+
+        '。'+text+'补充项由操作者提供，来源未经核验。';
+    }
+    return {mode:'local-report',answer,referenceIds:[],suggestions:[...SUGGESTIONS.overview]};
+  }
   const topic = topicOf(message);
   if(topic==='overview'&&report.figures){
     const answer=readNumber(report,report.figures,message);

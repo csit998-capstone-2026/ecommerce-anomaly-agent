@@ -316,6 +316,8 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
+    '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
     '/operator-review.js':{file:'operator-review.js',contentType:'text/javascript; charset=utf-8'},
     '/operator-review.css':{file:'operator-review.css',contentType:'text/css; charset=utf-8'},
     '/business-view.js': {file:'business-view.js',contentType:'text/javascript; charset=utf-8'},
@@ -438,6 +440,18 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'GET') throw new HttpRequestError(405,'Method not allowed','GET');
       if (url.searchParams.size) throw new HttpRequestError(400,'No query parameters allowed');
       return sendJson(response,200,runStore.operations());
+    }
+    const correction=/^\/api\/runs\/(run-[0-9a-f-]{36})\/supplements(\/preview)?$/.exec(url.pathname);
+    if(correction){
+      if(request.method!=='POST') throw new HttpRequestError(405,'Method not allowed','POST');
+      requireSameOriginForPost(request,localHost);
+      if(url.searchParams.size)throw new HttpRequestError(400,'No query parameters allowed');
+      const body=await runStore.receive(()=>readJsonBody(request));
+      const expected=request.headers['x-input-version'];
+      if(correction[2])return sendJson(response,200,runStore.preview(correction[1]!,body,expected));
+      const accepted=runStore.supplement(correction[1]!,body,request.headers['idempotency-key'],expected,
+        request.headers['x-revision-version']);
+      return sendJson(response,202,accepted,{location:accepted.statusUrl});
     }
     const cancel = /^\/api\/runs\/(run-[0-9a-f-]{36})\/cancel$/.exec(url.pathname);
     if (cancel) {
