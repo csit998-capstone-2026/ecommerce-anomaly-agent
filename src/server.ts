@@ -6,12 +6,13 @@ import path from 'node:path';
 import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
-import { businessOutcome, importReadiness } from './runtime/business-state.ts';
+import { businessOutcome } from './runtime/business-state.ts';
+import { acceptBusinessInput,buildDatasetValidationSummary,IntakeError } from './runtime/intake.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
-import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
+import type { Metric } from './domain/contracts.ts';
 import { answerFromReport, describeDataGaps } from './assistant/local-report.ts';
 import { dailyProjection, operatorFigures } from './runtime/measurements.ts';
-import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
+import { predatesObservedDay } from './algorithms/daily-observations.ts';
 
 import { createRunStore, type RunStoreOptions } from './runtime/run-store.ts';
 import { HttpRequestError, versionOf } from './runtime/requests.ts';
@@ -131,83 +132,6 @@ export function buildDashboard(report: DiagnosisReport) {
   };
 }
 
-const BUSINESS_METRICS = Object.keys(METRIC_UNITS) as Metric[];
-
-function windowDays(window: DateWindow): number {
-  return Math.round((Date.parse(`${window.end}T00:00:00Z`) -
-    Date.parse(`${window.start}T00:00:00Z`)) / 86_400_000) + 1;
-}
-
-function windowValidationSummary(rows: Observation[], window: DateWindow) {
-  const inWindow = rows.filter(row => row.observedDate >= window.start && row.observedDate <= window.end);
-  const valid = inWindow.filter(row => row.status === 'ok' && !predatesObservedDay(row));
-  const totalDays = windowDays(window);
-  const validDays = new Set(valid.map(row => row.observedDate)).size;
-  return {
-    valid: valid.length,
-    stale: inWindow.filter(predatesObservedDay).length,
-    missing: inWindow.filter(row => row.status === 'missing').length,
-    error: inWindow.filter(row => row.status === 'error').length,
-    validDays,
-    totalDays,
-    coverageRatio: validDays / totalDays,
-  };
-}
-
-/** Preflight statistics only; raw values, source names, provenance, and error text stay out. */
-function buildDatasetValidationSummary(dataset: BusinessDataset) {
-  const { diagnosisCase, observations } = dataset;
-  const metrics = BUSINESS_METRICS.map(metric => {
-    const rows = observations.filter(row => row.metric === metric);
-    const baseline = windowValidationSummary(rows, diagnosisCase.baselineWindow);
-    const anomaly = windowValidationSummary(rows, diagnosisCase.anomalyWindow);
-    return {
-      metric,
-      valid: baseline.valid + anomaly.valid,
-      stale: baseline.stale + anomaly.stale,
-      missing: baseline.missing + anomaly.missing,
-      error: baseline.error + anomaly.error,
-      baseline,
-      anomaly,
-    };
-  });
-  const byDayMetric = new Map<string, {
-    metric: Metric; date: string; sources: Set<string>; values: Set<number>;
-  }>();
-  for (const row of observations) {
-    if (row.status !== 'ok' || row.value === null || predatesObservedDay(row)) continue;
-    const key = JSON.stringify([row.metric, row.observedDate]);
-    const group = byDayMetric.get(key) ?? {
-      metric: row.metric, date: row.observedDate, sources: new Set<string>(), values: new Set<number>(),
-    };
-    group.sources.add(row.source);
-    group.values.add(row.value);
-    byDayMetric.set(key, group);
-  }
-  const conflicting = [...byDayMetric.values()]
-    .filter(group => group.sources.size > 1 && dailyDisagreement(group.values))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.metric.localeCompare(b.metric));
-  const byMetric = Object.fromEntries(BUSINESS_METRICS.map(metric =>
-    [metric, conflicting.filter(group => group.metric === metric).length])) as Record<Metric, number>;
-  const examples = conflicting.slice(0, 20).map(group => ({
-    metric: group.metric, date: group.date, sourceCount: group.sources.size,
-  }));
-  return {
-    valid: true,
-    scope: {
-      storeId: diagnosisCase.storeId,
-      skuId: diagnosisCase.skuId,
-      baselineWindow: diagnosisCase.baselineWindow,
-      anomalyWindow: diagnosisCase.anomalyWindow,
-    },
-    observationCount: observations.length,
-    metrics,
-    readiness: importReadiness(metrics,byMetric),
-    conflicts: { count: conflicting.length, byMetric, examples,
-      truncated: conflicting.length > examples.length },
-  };
-}
-
 type RunStore = ReturnType<typeof createRunStore>;
 const standaloneRunStore = createRunStore(buildDashboard);
 
@@ -266,12 +190,8 @@ export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Prom
 }
 
 async function readBusinessDataset(request: IncomingMessage): Promise<BusinessDataset> {
-  const raw = await readJsonBody(request);
-  try { return validateBusinessDataset(raw); }
-  catch {
-    // Validation errors may embed user-supplied identifiers; keep them out of HTTP responses.
-    throw new HttpRequestError(400, 'Invalid business dataset');
-  }
+  return acceptBusinessInput(await readJsonBody(request));
+
 }
 
 async function readAssistantMessage(request: IncomingMessage): Promise<{ runId?: string; message: string }> {
@@ -316,6 +236,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   const routes: Record<string, { file: string; contentType: string }> = {
     '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
     '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
+    '/intake.js':{file:'intake.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.js':{file:'supplements.js',contentType:'text/javascript; charset=utf-8'},
     '/supplements.css':{file:'supplements.css',contentType:'text/css; charset=utf-8'},
     '/operator-review.js':{file:'operator-review.js',contentType:'text/javascript; charset=utf-8'},
@@ -625,7 +546,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
   } catch (error) {
     if(response.destroyed||response.writableEnded)return;
     if (error instanceof HttpRequestError) return sendJson(response, error.status,
-      { error:error.message, ...(error.code ? {code:error.code} : {}) },
+      { error:error.message, ...(error.code ? {code:error.code} : {}), ...(error instanceof IntakeError?{issue:error.issue}:{}) },
       error.allow ? {allow:error.allow} : error.status===429 ? {'retry-after':'1'} : {});
     console.error('HTTP request failed:', error instanceof Error ? error.name : 'UnknownError');
     return sendJson(response, 500, { error: 'Internal server error' });

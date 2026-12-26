@@ -61,6 +61,14 @@ body { color:var(--ink); background:#f7f9fc; }
 #view-workbench .run-history-item small {overflow-wrap:anywhere;}
 #view-workbench:has(#result-overview:not([hidden])) .result-empty { display:none; }
 #view-workbench .validation-metrics { overflow-wrap:anywhere; }
+#validation-metrics .intake-note { margin:0; padding:2px 0; flex:1 1 100%; color:var(--secondary); background:transparent; border:none; line-height:1.65; }
+#repair-rows { flex:1 1 100%; max-width:100%; padding:2px 12px 6px; color:var(--ink); }
+#repair-rows summary { padding:12px 0; font-weight:650; font-size:14px; cursor:pointer; color:var(--blue); }
+#repair-rows p { color:var(--secondary); font-size:13px; line-height:1.65; margin:0 0 10px; }
+#repair-rows ul { padding:0; list-style:none; margin:0 0 12px; max-height:240px; overflow:auto; }
+#repair-rows li { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; padding:10px 2px; border-top:1px solid var(--line); }
+#repair-rows li span { color:var(--secondary); font-variant-numeric:tabular-nums; }
+#repair-export { margin-bottom:8px; min-height:44px; }
 #view-workbench #run-status,#view-workbench #run-error {overflow-wrap:anywhere;}
 @media(min-width:1001px) {
   #view-workbench .panel.validation-panel { position:sticky; top:16px; align-self:start; }

@@ -1,5 +1,6 @@
 import { createReviewPanel } from './supplements.js';
-import { outcomeLabels, preflightNote, renderCalendarFacts } from './business-view.js';
+import { showIntake, intakeMessage } from './intake.js';
+import { outcomeLabels, renderCalendarFacts } from './business-view.js';
 import { requestKey, closeRequest, matchesRun, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
 
@@ -89,6 +90,7 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
       const error = new Error(data?.error || `请求失败（HTTP ${response.status}）。`);
       error.status = response.status;
       error.code = data?.code;
+      error.issue = data?.issue;
       error.requestId = response.headers.get('x-request-id');
       throw error;
     }
@@ -1274,19 +1276,7 @@ async function postDataset(path, body, headers={}) {
 }
 
 function renderValidation(data) {
-  const scope = data.scope || {};
-  const metrics = Array.isArray(data.metrics) ? data.metrics : [];
-  const conflicts = Number(data.conflicts?.count) || 0;
-  const stale = metrics.reduce((total, item) => total + (Number(item.stale) || 0), 0);
-  const warning=preflightNote(data,businessMetricNames);
-  const note = (conflicts ? `发现 ${conflicts} 处多来源数值冲突，诊断时冲突值会留空并提示核验。` : '未发现多来源数值冲突。') +
-    (stale ? `有效天数已剔除 ${stale} 条过期记录。` : '');
-  $('#validation-summary').className = `validation-summary ${warning || conflicts || stale ? 'warning' : 'success'}`;
-  $('#validation-summary').innerHTML = `<strong>结构预检通过 · ${escapeHtml(number(data.observationCount))} 条记录</strong><span>门店 ${escapeHtml(scope.storeId)} · SKU ${escapeHtml(scope.skuId)} · 对照期 ${escapeHtml(windowLabel(scope.baselineWindow))} · 异常期 ${escapeHtml(windowLabel(scope.anomalyWindow))}</span><span>${escapeHtml(note)}</span>${warning?'<span class="readiness-warning">'+escapeHtml(warning)+'</span>':''}`;
-  $('#validation-metrics').innerHTML = metrics.length ? `<div class="table-scroll"><table class="validation-table"><caption class="sr-only">各指标在对照期和异常期的数据覆盖率</caption><thead><tr><th scope="col">指标</th><th scope="col">对照期有效天数</th><th scope="col">异常期有效天数</th><th scope="col">缺失 / 错误</th><th scope="col">冲突</th></tr></thead><tbody>${metrics.map((item) => {
-    const baseline = item.baseline || {}, anomaly = item.anomaly || {};
-    return `<tr><th scope="row">${escapeHtml(businessMetricNames[item.metric] || item.metric)}</th><td>${escapeHtml(number(baseline.validDays))} / ${escapeHtml(number(baseline.totalDays))} 天（${escapeHtml(number((Number(baseline.coverageRatio) || 0) * 100, 1))}%）</td><td>${escapeHtml(number(anomaly.validDays))} / ${escapeHtml(number(anomaly.totalDays))} 天（${escapeHtml(number((Number(anomaly.coverageRatio) || 0) * 100, 1))}%）</td><td>${escapeHtml(number(item.missing))} / ${escapeHtml(number(item.error))}</td><td>${escapeHtml(number(data.conflicts?.byMetric?.[item.metric] || 0))}</td></tr>`;
-  }).join('')}</tbody></table></div>` : '<div class="empty-state">预检服务未返回指标统计。</div>';
+  showIntake($('#validation-summary'),$('#validation-metrics'),data,businessMetricNames,windowLabel);
 }
 
 async function validateDataset(version = currentView.datasetVersion) {
@@ -1312,10 +1302,10 @@ async function validateDataset(version = currentView.datasetVersion) {
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
     currentView.validation = null;
     $('#validation-summary').className = 'validation-summary error';
-    $('#validation-summary').textContent = `预检失败：${error?.name === 'AbortError' ? '服务超时，请稍后重试。' : error?.message || '请检查文件。'}`;
+    $('#validation-summary').textContent = '预检失败。'+intakeMessage(error);
     $('#validation-metrics').innerHTML = '';
     setImportStatus('数据尚未通过预检，诊断按钮保持禁用。修正文件或点击“重新预检”。', 'error');
-    if (currentView.datasetKind === 'csv') setCsvStatus(`CSV 已转换，但服务端预检失败：${error?.message || '请检查数据。'}`, 'error');
+    if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检失败。'+intakeMessage(error), 'error');
   } finally {
     if (version === currentView.datasetVersion && epoch===currentView.preflightEpoch) $('#validate-button').disabled = false;
   }

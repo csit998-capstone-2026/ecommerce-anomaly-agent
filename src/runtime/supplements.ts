@@ -1,6 +1,7 @@
 import { hash } from 'node:crypto';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
-import { validateBusinessDataset,type BusinessDataset } from '../data/json-tools.ts';
+import type { BusinessDataset } from '../data/json-tools.ts';
+import { acceptBusinessInput } from './intake.ts';
 import { METRIC_UNITS,type DateWindow,type Metric,type Observation } from '../domain/contracts.ts';
 import { predatesObservedDay } from '../algorithms/daily-observations.ts';
 import { dailyProjection } from './measurements.ts';
@@ -114,6 +115,6 @@ export function applySupplement(input:BusinessDataset,plan:SupplementPlan,body:u
     else result.observations.push(row);
   }
   if(Buffer.byteLength(JSON.stringify(result))>1024*1024)throw new HttpRequestError(413,'Revised input exceeds 1 MiB');
-  try{return validateBusinessDataset(result);}
+  try{return acceptBusinessInput(result);}
   catch{return invalid();}
 }
