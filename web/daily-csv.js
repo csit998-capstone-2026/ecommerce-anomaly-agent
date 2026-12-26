@@ -126,7 +126,7 @@ function metricValue(raw, metric, line) {
     throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负数，留空才表示缺失。`);
   }
   const value = Number(text);
-  if (!Number.isFinite(value) || (COUNT_METRICS.has(metric) && !Number.isInteger(value))) {
+  if (!Number.isFinite(value) || (COUNT_METRICS.has(metric) && !Number.isSafeInteger(value))) {
     throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负${COUNT_METRICS.has(metric) ? '整数' : '数值'}。`);
   }
   if (metric === 'promotion_active' && value !== 0 && value !== 1) {
@@ -139,6 +139,7 @@ function metricValue(raw, metric, line) {
 export function buildDatasetFromDailyCsv({
   csvText, storeId, skuId, baselineWindow, anomalyWindow,
   sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance, caseId,
+  allowMissingMetrics = false, selectedDatesOnly = false,
 }) {
   const store = requiredText(storeId, '店铺 ID');
   const sku = requiredText(skuId, '商品 SKU');
@@ -153,28 +154,19 @@ export function buildDatasetFromDailyCsv({
   if (synthetic !== undefined && typeof synthetic !== 'boolean') throw new Error('synthetic 必须是布尔值。');
   if (provenance !== undefined) requiredText(provenance, '来源说明 provenance');
 
-  const records = parseCsv(csvText);
-  const headers = records[0].cells.map(cell => cell.trim());
-  if (new Set(headers).size !== headers.length) throw new Error('CSV 表头存在重复列名。');
-  const missingHeaders = REQUIRED_HEADERS.filter(header => !headers.includes(header));
-  if (missingHeaders.length) throw new Error(`CSV 缺少必需表头：${missingHeaders.join('、')}。`);
-  if (records.length === 1) throw new Error('CSV 只有表头，请至少添加一日数据。');
-  const column = Object.fromEntries(REQUIRED_HEADERS.map(header => [header, headers.indexOf(header)]));
-  const seenDays = new Set();
+  const { days, storeId: csvStore, skuId: csvSku } = parseDaily(csvText,allowMissingMetrics === true);
+  if (csvStore && store !== csvStore) throw new Error('CSV 中的门店 ID 与填写内容不一致。');
+  if (csvSku && sku !== csvSku) throw new Error('CSV 中的商品 SKU 与填写内容不一致。');
   const observations = [];
-  for (const record of records.slice(1)) {
-    if (record.cells.length !== headers.length) {
-      throw new Error(`CSV 第 ${record.line} 行有 ${record.cells.length} 列，表头要求 ${headers.length} 列。`);
-    }
-    const day = validDate(record.cells[column.date].trim(), `CSV 第 ${record.line} 行 date`);
-    if (seenDays.has(day)) throw new Error(`CSV 第 ${record.line} 行日期 ${day} 重复；每行只能代表一天。`);
-    seenDays.add(day);
-    if (!((day >= baseline.start && day <= baseline.end) ||
-          (day >= anomaly.start && day <= anomaly.end))) {
-      throw new Error(`CSV 第 ${record.line} 行日期 ${day} 不在基线或异常窗口内。`);
-    }
+  let baseDays=0, currentDays=0;
+  for (const record of days) {
+    const day = record.date;
+    if(day>=baseline.start && day<=baseline.end)baseDays++;
+    else if(day>=anomaly.start && day<=anomaly.end)currentDays++;
+    else if(selectedDatesOnly === true)continue;
+    else throw new Error(`CSV 第 ${record.line} 行日期 ${day} 不在基线或异常窗口内。`);
     for (const metric of METRICS) {
-      const value = metricValue(record.cells[column[metric]], metric, record.line);
+      const value = record.values[metric];
       observations.push({
         schemaVersion: 1,
         observationId: `${id}:${metric}:${day}`,
@@ -192,6 +184,9 @@ export function buildDatasetFromDailyCsv({
       });
     }
   }
+  if(selectedDatesOnly===true && (!baseDays||!currentDays)){
+    throw new Error((!baseDays?'对照期':'异常期')+'内没有原始报表记录，请修改日期范围。');
+  }
   return {
     diagnosisCase: {
       schemaVersion: 1,
@@ -205,4 +200,66 @@ export function buildDatasetFromDailyCsv({
     ...(synthetic === undefined ? {} : { synthetic }),
     ...(provenance === undefined ? {} : { provenance: provenance.trim() }),
   };
+}
+
+const aliases = new Map([
+  ['日期','date'],['成交件数','units_sold'],['访客数','visitors'],['支付订单数','paid_orders'],
+  ['可售库存','stock_on_hand'],['商品价格','price'],['促销标记','promotion_active'],
+  ['门店id','store_id'],['店铺id','store_id'],['storeid','store_id'],
+  ['商品sku','sku_id'],['sku','sku_id'],['skuid','sku_id'],
+]);
+function parseDaily(text,partial) {
+  const records=parseCsv(text);
+  const headers=records[0].cells.map(cell=>{
+    const key=cell.trim().toLowerCase();
+    return aliases.get(key.replaceAll(' ',''))??key;
+  });
+  if (new Set(headers).size !== headers.length) throw new Error('CSV 表头存在重复列名，请检查中英文同义列。');
+  const missing=(partial?['date','units_sold']:REQUIRED_HEADERS).filter(h=>!headers.includes(h));
+  if (missing.length)throw new Error('CSV 缺少必需表头：'+missing.join('、')+'。'+
+    (!partial&&!missing.includes('units_sold')&&!missing.includes('date')?'仅做部分指标诊断时，请先勾选允许缺列。':''));
+  if (records.length === 1) throw new Error('CSV 只有表头，请至少添加一日数据。');
+  const column=Object.fromEntries(headers.map((name,i)=>[name,i]));
+  const missingMetrics=METRICS.filter(m=>!headers.includes(m));
+  const seen=new Set(), scope={};
+  let emptyCells=0;
+  const days=records.slice(1).map(({cells,line})=>{
+    if(cells.length!==headers.length)throw new Error(`CSV 第 ${line} 行有 ${cells.length} 列，表头要求 ${headers.length} 列。`);
+    const date=validDate(cells[column.date].trim(),`CSV 第 ${line} 行 date`);
+    if(seen.has(date))throw new Error(`CSV 第 ${line} 行日期 ${date} 重复；每行只能代表一天。`);
+    seen.add(date);
+    for(const [name,label] of [['store_id','门店 ID'],['sku_id','商品 SKU']]){
+      if(!Object.hasOwn(column,name))continue;
+      const value=cells[column[name]].trim();
+      if(!value||scope[name]&&scope[name]!==value)throw new Error(`CSV 第 ${line} 行的${label}为空或不一致，请分开导入。`);
+      scope[name]=value;
+    }
+    const values={};
+    for(const metric of METRICS){
+      if(!Object.hasOwn(column,metric)){values[metric]=null;continue;}
+      const value=metricValue(cells[column[metric]],metric,line);
+      if(value===null)emptyCells++;
+      values[metric]=value;
+    }
+    return {line,date,values};
+  });
+  return {days,storeId:scope.store_id,skuId:scope.sku_id,missingMetrics,emptyCells};
+}
+
+export function previewDailyCsv(text) {
+  const {days, ...details}=parseDaily(text,true);
+  const dates=days.map(x=>x.date).sort();
+  const start=dates[0],end=dates.at(-1);
+  const between=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000+1;
+  const recent=dates.slice(-14);
+  const suggestion=recent.length===14 && between(recent[0],end)===14
+    ? {baselineWindow:{start:recent[0],end:recent[6]},anomalyWindow:{start:recent[7],end},excluded:dates.length-14}
+    : null;
+  return {start,end,days:dates.length,gaps:between(start,end)-days.length,...details,suggestion};
+}
+
+export async function dailyCaseId(text,store,sku) {
+  const encoded=new TextEncoder().encode(JSON.stringify([store,sku,text]));
+  const digest=await crypto.subtle.digest('SHA-256',encoded);
+  return 'csv-'+Array.from(new Uint8Array(digest,0,16),n=>n.toString(16).padStart(2,'0')).join('');
 }

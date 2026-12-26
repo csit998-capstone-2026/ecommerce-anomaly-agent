@@ -101,6 +101,23 @@
               <article class="panel dataset-card">
                 <div class="panel-header"><div><h3>导入按日经营报表</h3><p>一份 CSV 只包含一个商品。<a id="jump-json" href="#json-upload">直接导入 JSON</a></p></div></div>
                 <form id="csv-import-form" class="csv-import-form">
+                  <div class="csv-pick">
+                    <label class="csv-file-field" for="csv-file">选择按日 CSV 报表
+                      <input id="csv-file" name="csvFile" type="file" accept=".csv,text/csv" required aria-describedby="csv-preview csv-status" />
+                    </label>
+                    <button id="csv-template" class="text-link" type="button">下载空白 CSV 模板</button>
+                  </div>
+                  <details class="csv-format"><summary>查看支持的列名与格式</summary>
+                    <p>每行一天，至少提供日期和成交件数。空白表示缺失，0 表示实测为零。日期采用 YYYY-MM-DD，促销标记填 0 或 1。</p>
+                    <p>日期、成交件数、支付订单数、访客数、可售库存、商品价格、促销标记</p>
+                    <code>date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active</code>
+                  </details>
+                  <div id="csv-preview" role="status" aria-live="polite" hidden></div>
+                  <button id="csv-last14" class="secondary-button" type="button" hidden>比较最近两周</button>
+                  <div class="csv-options">
+                    <label id="partial-choice" hidden><input type="checkbox" id="csv-partial" /> 允许缺列，未提供的指标按缺失处理</label>
+                    <label id="subset-choice" hidden><input type="checkbox" id="csv-subset" /> 仅分析所选日期，忽略区间外的行</label>
+                  </div>
                   <div class="csv-form-grid">
                     <label for="csv-store-id">门店 ID<input id="csv-store-id" name="storeId" type="text" maxlength="128" autocomplete="off" required placeholder="例如 store-001" /></label>
                     <label for="csv-sku-id">商品 SKU<input id="csv-sku-id" name="skuId" type="text" maxlength="128" autocomplete="off" required placeholder="例如 SKU-001" /></label>
@@ -113,9 +130,8 @@
                     <label for="csv-source-updated-at">数据源最后更新时间<input id="csv-source-updated-at" name="sourceUpdatedAt" type="datetime-local" step="1" required aria-describedby="csv-time-help" /></label>
                     <label for="csv-exported-at">报表导出 / 获取时间<input id="csv-exported-at" name="fetchedAt" type="datetime-local" step="1" required aria-describedby="csv-time-help" /></label>
                   </div>
-                  <p id="csv-time-help" class="csv-form-help">数据源最后更新时间须从业务系统元数据核对，报表导出 / 获取时间须来自实际导出记录；两者均按浏览器本地时区解释。未知时间不能用当前时间代替。</p>
-                  <label class="csv-file-field" for="csv-file">按日 CSV 文件<input id="csv-file" name="csvFile" type="file" accept=".csv,text/csv" required aria-describedby="csv-status" /><small>表头：date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active。日期用 YYYY-MM-DD；促销用 0/1；真实的 0 与留空缺失不同。</small></label>
-                  <div class="csv-form-actions"><button id="csv-submit" class="primary-button" type="submit">载入 CSV 并预检</button><button id="csv-template" class="secondary-button" type="button">下载空白 CSV 模板</button></div>
+                  <p id="csv-time-help" class="csv-form-help">请按浏览器本地时区填写实际的更新时间和导出时间，未知时请查阅原始导出记录。</p>
+                  <div class="csv-form-actions"><button id="csv-submit" class="primary-button" type="submit">载入 CSV 并预检</button></div>
                   <p id="csv-status" class="import-status" role="status" aria-live="polite">不会用缺失值代替 0；导入后会调用本地服务做数据预检。</p>
                 </form>
                 <details id="json-upload" class="advanced-json-import"><summary>导入完整 JSON</summary>

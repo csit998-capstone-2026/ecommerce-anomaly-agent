@@ -132,3 +132,71 @@ test('R7: a delayed history response cannot erase newer records',async t=>{
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.equal(await page.locator('#run-history [data-run-id]').count(),1);
 });
+
+test('CSV quick range uses only observed dates, missing columns require opt-in, a tab reload can recover a lost response',async t=>{
+  const {page,base}=await workbench(t);
+  const rows=Array.from({length:18},(_,i)=>'2026-08-'+String(i+1).padStart(2,'0')+','+(i<11?'100':'45'));
+  const file={name:'数据.csv',mimeType:'text/csv',buffer:Buffer.from(['日期,成交件数',...rows].join('\n'))};
+  const headers:Record<string,string>[]=[];
+  await page.route('**/api/runs',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    headers.push(route.request().headers());
+    if(headers.length!==1)return route.continue();
+    await route.fetch();await route.abort('failed');
+  });
+  for(let i=0;i<2;i++){
+    await page.setInputFiles('#csv-file',file);
+    await page.locator('#csv-preview').filter({hasText:'18'}).waitFor();
+    assert.match(await page.innerText('#csv-preview'),/5 项|5 个/);
+    assert.equal(await page.inputValue('#csv-anomaly-start'),'');
+    assert.equal(await page.inputValue('#csv-exported-at'),'');
+    assert.equal(await page.isChecked('#csv-subset'),false);
+    await page.click('#csv-last14');
+    assert.equal(await page.inputValue('#csv-baseline-start'),'2026-08-05');
+    assert.equal(await page.inputValue('#csv-anomaly-end'),'2026-08-18');
+    assert.equal(await page.isChecked('#csv-subset'),true);
+    assert.match(await page.innerText('#csv-preview'),/4 天/);
+    for(const [name,value] of Object.entries({'store-id':'s1','sku-id':'a','source':'店铺汇总',
+      'source-updated-at':'2026-08-19T16:20','exported-at':'2026-08-19T19:45'})){
+      await page.fill('#csv-'+name,value);
+    }
+    await page.click('#csv-submit');
+    await page.locator('#csv-status.error').filter({hasText:/缺少|勾选/}).waitFor();
+    await page.check('#csv-partial');
+    await page.click('#csv-submit');
+    await page.locator('#run-button:enabled').waitFor();
+    assert.match(await page.innerText('#validation-summary'),/84/);
+    await page.click('#run-button');
+    if(i===0){
+      await page.waitForSelector('#run-error');
+      await page.reload();
+      await page.waitForSelector('#api-status:not(.loading)');
+    }
+  }
+  await page.waitForSelector('#report-link:visible');
+  assert.equal(headers.length,2);
+  assert.equal(headers[1]['idempotency-key'],headers[0]['idempotency-key']);
+  assert.equal(headers[1]['x-input-version'],headers[0]['x-input-version']);
+  assert.equal((await (await fetch(base+'/api/runs')).json()).count,1);
+});
+
+test('a slow CSV preview cannot overwrite a newer selection or inject untrusted text',async t=>{
+  const {page}=await workbench(t);
+  await page.evaluate(()=>{
+    const original=File.prototype.text;
+    File.prototype.text=async function(){
+      if(this.name==='slow.csv')await new Promise<void>(resolve=>{(window as any).releaseRead=resolve});
+      return original.call(this);
+    };
+  });
+  const file=(name:string,date:string)=>({name,mimeType:'text/csv',buffer:Buffer.from('date,units_sold,sku\n'+date+',1,<b>untrusted</b>')});
+  await page.setInputFiles('#csv-file',file('slow.csv','2025-05-08'));
+  await page.waitForFunction(()=>!!(window as any).releaseRead);
+  await page.setInputFiles('#csv-file',file('fast.csv','2026-04-08'));
+  await page.locator('#csv-preview').filter({hasText:'2026-04-08'}).waitFor();
+  await page.evaluate(()=>(window as any).releaseRead());
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+  assert.doesNotMatch(await page.innerText('#csv-preview'),/2025-05-08/);
+  assert.equal(await page.locator('#csv-preview b').count(),0);
+  assert.equal(await page.isVisible('#csv-last14'),false);
+});
