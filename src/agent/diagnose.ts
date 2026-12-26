@@ -6,7 +6,8 @@ import { validateDiagnosisCase, validateObservation } from '../domain/validation
 import { type FixtureCase, queryFixtureMetric } from '../data/fixtures.ts';
 import { executeTaskGraph, type ExecutableTask } from './task-executor.ts';
 import { budgetFromContextWindow, selectContext } from '../algorithms/context-budget.ts';
-import { decideDiagnosisRead, type ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
+import type { ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
+import { createReadPlanner, type ReadRouting } from '../algorithms/read-routing.ts';
 import { rankCauses } from '../algorithms/ranking.ts';
 import { summarizeSales, verifyConclusion, type SalesSummary } from '../algorithms/verification.ts';
 
@@ -16,6 +17,7 @@ export interface AgentTraceEvent {
   detail: string;
   metric?: Metric;
   decision?: ToolDecision['action'];
+  route?: {kind:'index'|'scan'|'adapter'; fallback:boolean; cost:number};
   rerunTaskIds?: string[];
   preservedTaskIds?: string[];
 }
@@ -59,6 +61,8 @@ const CAUSE_LABELS: Record<Cause, string> = {
 };
 
 export interface ReadOnlyDiagnosisTools extends ReadPolicyAdapter {
+  /** Trusted installation metadata. Never populated from JSON configuration. */
+  routing?: ReadRouting;
   /** Must independently enforce the case/store/SKU scope before returning records. */
   queryMetric(metric: Metric, signal?: AbortSignal): Promise<Observation[]> | Observation[];
 }
@@ -156,6 +160,8 @@ export async function diagnoseWithTools(
   const queriedMetrics: Metric[] = [];
   const blocked = new Set(options.blockedMetrics ?? []);
   const allowedMetrics = new Set(ALL_METRICS.filter(item => !blocked.has(item)));
+  const chooseRead = createReadPlanner(tools,allowedMetrics);
+  let repairsUsed=0;
 
   async function query(metric: Metric): Promise<QueryOutcome> {
     options.signal?.throwIfAborted();
@@ -166,12 +172,16 @@ export async function diagnoseWithTools(
     const isRecheck = successfulCalls === 1;
     // Check the proposed metric at call time. A shared source slug must not
     // let another metric's active state authorize this metric's query.
-    const decision = decideDiagnosisRead({
+    const selected = chooseRead({
       caseId: diagnosisCase.caseId, toolName: TOOLS[metric], metric,
-    }, tools, allowedMetrics);
-    push({ kind: 'tool_decision', detail: `${isRecheck ? '复查：' : ''}${decision.reason}`,
-      metric, decision: decision.action });
-    if (decision.action !== 'execute') return { executed: false, reason: decision.reason };
+    }, repairsUsed<maxRepairRounds);
+    const {decision}=selected;
+    const record=()=>push({kind:'tool_decision',detail:(isRecheck?'复查：':'')+decision.reason,
+      metric,decision:decision.action,...(selected.route?{route:selected.route}:{})});
+    if (decision.action !== 'execute') {
+      record();
+      return { executed: false, reason: decision.reason };
+    }
 
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -186,11 +196,13 @@ export async function diagnoseWithTools(
     });
     let result: Observation[];
     try {
-      result = await Promise.race([
-        // Hand off immediately after authorization, before another task can change policy.
-        tools.queryMetric(metric, options.signal ? AbortSignal.any([controller.signal,options.signal]) : controller.signal),
-        timeout,
-      ]);
+      const signal=options.signal ? AbortSignal.any([controller.signal,options.signal]) : controller.signal;
+      signal.throwIfAborted();
+      // No await or observer callback between final gate and adapter handoff.
+      let read:Promise<Observation[]>|Observation[];
+      try { read=selected.adapter!.queryMetric(metric,signal); }
+      finally { record(); }
+      result = await Promise.race([read,timeout]);
     } catch (error) {
       // An adapter may reject synchronously in response to abort. Preserve the
       // timeout classification so the still-running call is never retried.
@@ -200,6 +212,7 @@ export async function diagnoseWithTools(
       if (timer) clearTimeout(timer);
     }
     options.signal?.throwIfAborted();
+    selected.validateReturn?.();
     if (!Array.isArray(result)) throw new Error(`Tool query ${metric} did not return observations[]`);
     // On a recheck, the new metric batch replaces its predecessor. Validate
     // against other metrics before touching any old rows or observation IDs.
@@ -229,6 +242,7 @@ export async function diagnoseWithTools(
     const nextIds = new Set([...retainedIds, ...batchIds]);
     observations = nextObservations;
     observationIds = nextIds;
+    selected.accept?.();
     queriedMetrics.push(metric);
     push({ kind: 'tool_result',
       detail: `${isRecheck ? '复查 ' : ''}${TOOLS[metric]} 返回 ${result.length} 条逐日记录`, metric });
@@ -266,6 +280,7 @@ export async function diagnoseWithTools(
       if (event.kind === 'dispatch') {
         push({ kind: 'schedule', detail: `调度任务：${event.taskIds.join('、')}` });
       } else if (event.kind === 'repair') {
+        repairsUsed++;
         const preserved = event.preservedTaskIds ?? [];
         push({ kind: 'repair', rerunTaskIds: event.taskIds, preservedTaskIds: preserved,
           detail: `局部修复，重跑 ${event.taskIds.join('、')}。保留已有结果：${preserved.join('、') || '无'}。` });
@@ -296,6 +311,7 @@ export async function diagnoseWithTools(
           break;
         }
         repairRounds += 1;
+        repairsUsed=repairRounds;
         push({ kind: 'repair', detail: `补查 ${metric} 失败，尝试第 ${repairRounds} 次局部重查：${message}`, metric });
       }
     }

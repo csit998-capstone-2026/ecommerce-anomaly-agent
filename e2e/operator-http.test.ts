@@ -4,6 +4,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
 import { createAppServer, type RunStoreOptions } from '../src/server.ts';
 import { diagnoseWithTools } from '../src/agent/diagnose.ts';
+import { createJsonReadOnlyTools } from '../src/data/json-tools.ts';
+import { beforeRead } from './monitor-reads.ts';
 
 async function start(t:TestContext, options:RunStoreOptions={}) {
   const server = createAppServer(options);
@@ -32,6 +34,21 @@ async function start(t:TestContext, options:RunStoreOptions={}) {
   }
   return {call,example,submit,finished};
 }
+
+test('M3: HTTP uses a trusted path from the same version without changing the business diagnosis',async t=>{
+  const {example,submit,finished}=await start(t);
+  const run=await submit('snapshot-1',{...example,routing:{version:'injected',routes:[],budget:0}});
+  const result=await finished(run.data.statusUrl);
+  const direct=await diagnoseWithTools(example.diagnosisCase,createJsonReadOnlyTools(example));
+  assert.equal(result.status,'completed');
+  const report=result.report;
+  assert.deepEqual(report.ranking,direct.ranking);
+  assert.deepEqual(report.verification,JSON.parse(JSON.stringify(direct.verification)));
+  assert.deepEqual(report.observations,direct.observations);
+  const paths=report.trace.filter((e:any)=>e.route);
+  assert.equal(paths.length,report.queriedMetrics.length);
+  assert.ok(paths.every((e:any)=>e.route.kind==='index'&&!e.route.fallback));
+});
 
 test('R1/R3: concurrent same-key retries occupy one slot, even when full',async t=>{
   let executions=0;
@@ -125,11 +142,10 @@ test('R4/R5: deadline aborts in-flight queries and progress is observable withou
   const blocked=Promise.withResolvers<void>();t.after(()=>blocked.resolve());
   let aborted=0;
   const {call,submit,finished,example}=await start(t,{runTimeoutMs:120,diagnose:(c,tools,o)=>
-    diagnoseWithTools(c,{...tools,async queryMetric(m,signal){
+    diagnoseWithTools(c,beforeRead(tools,async (_m,signal)=>{
       signal!.addEventListener('abort',()=>{aborted++;blocked.resolve();},{once:true});
       await blocked.promise;
-      return tools.queryMetric(m,signal);
-    }},o)});
+    }),o)});
   const req=(await submit('do-not-echo-123')).data;
   const current=(await call(req.statusUrl)).data;
   assert.equal(current.progress.phase,'reading');

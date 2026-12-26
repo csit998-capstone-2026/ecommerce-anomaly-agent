@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { beforeRead } from './monitor-reads.ts';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -70,21 +71,21 @@ test('a server-selected local text counter applies to sync and async input and c
 test('download shows local repair, blocked follow-up and bounded context, chat retains the verdict', async t => {
   const reads: Metric[] = [];
   const service = await openService(t, { diagnose: (diagnosisCase, tools, options) =>
-    diagnoseWithTools(diagnosisCase, { ...tools,
-      queryPolicy: metric => ({ businessRisk: metric === 'stock_on_hand' ? 0.9 : 0, prerequisiteMet: true }),
-      async queryMetric(metric, signal) {
+    diagnoseWithTools(diagnosisCase, {
+      ...beforeRead(tools,metric=>{
         reads.push(metric);
         if (metric === 'units_sold' && reads.filter(item => item === metric).length === 1) {
           throw new Error('source temporarily unavailable');
         }
-        return tools.queryMetric(metric, signal);
-      },
+      }),
+      queryPolicy: metric => ({ businessRisk: metric === 'stock_on_hand' ? 0.9 : 0, prerequisiteMet: true }),
     }, { ...options, contextWindowTokens: 100, reservedContextTokens: 100 }) });
   const data = await service.example();
   const receipt = await service.post('/api/runs', data, 202);
   const report = await service.report(receipt.statusUrl);
   assert.deepEqual(report.trace.find(event => event.kind === 'repair')?.preservedTaskIds, ['traffic']);
   assert.equal(reads.filter(metric => metric === 'visitors').length, 1);
+  assert.ok(report.trace.some(event=>event.metric==='units_sold'&&event.route?.fallback&&event.route.kind==='scan'));
   assert.ok(report.trace.some(event => event.metric === 'stock_on_hand' && event.decision === 'request_approval'));
   assert.ok(!reads.includes('stock_on_hand'));
   assert.equal(report.verification.status, 'insufficient');

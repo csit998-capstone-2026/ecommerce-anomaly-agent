@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { summarizeSales } from '../algorithms/verification.ts';
 import { randomUUID } from 'node:crypto';
 import { diagnoseWithTools, type AgentTraceEvent, type DiagnosisReport } from '../agent/diagnose.ts';
-import { createJsonReadOnlyTools, type BusinessDataset } from '../data/json-tools.ts';
+import type { BusinessDataset } from '../data/json-tools.ts';
+import { createSnapshotReadTools } from '../data/snapshot-tools.ts';
 import type { buildDashboard } from '../server.ts';
 import { HttpRequestError, submissionKey, versionOf } from './requests.ts';
 
@@ -169,7 +170,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       }
     };
     try{
-      const result=await diagnose(structuredClone(dataset.diagnosisCase),createJsonReadOnlyTools(dataset),{
+      const result=await diagnose(structuredClone(dataset.diagnosisCase),createSnapshotReadTools(dataset,r.inputVersion),{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
         contextTokenCounter:options.contextTokenCounter,signal:r.controller.signal,onTrace,
       });
