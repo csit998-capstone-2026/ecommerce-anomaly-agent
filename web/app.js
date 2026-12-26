@@ -3,7 +3,8 @@ import { showIntake, intakeMessage } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
 import { requestKey, closeRequest, releaseRequest, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
-import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
+import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
+import { bindCsvPicker } from './csv-picker.js';
 
 const $ = (selector) => document.querySelector(selector);
 const causeNames = {
@@ -1653,61 +1654,6 @@ function enableCsvDrop(){
   });
 }
 
-let previewSequence=0;
-let csvSuggestion=null;
-
-async function inspectSelectedCsv() {
-  const seq=++previewSequence;
-  const field=$('#csv-file'), file=field.files[0], summary=$('#csv-preview');
-  const current=()=>seq===previewSequence&&field.files[0]===file;
-  $('#csv-file-name').textContent=file?.name||'或拖放一份 CSV 到这里，最大 1 MiB';
-  $('#csv-drop-error').hidden=true;
-  $('#csv-drop-error').textContent='';
-  csvSuggestion=null;
-  summary.hidden=!file;
-  for(const id of ['#csv-last14','#partial-choice','#subset-choice'])$(id).hidden=true;
-  for(const id of ['#csv-subset','#csv-partial'])$(id).checked=false;
-  if(!file)return;
-  summary.className='';
-  summary.textContent='正在本地检查报表…';
-  try {
-    if(csvFileError(file))throw new Error(csvFileError(file));
-    const text=await file.text();
-    if(!current())return;
-    const result=previewDailyCsv(text);
-    const {missingMetrics,emptyCells,gaps,suggestion}=result;
-    const scope=[result.storeId&&'门店 '+result.storeId,result.skuId&&'商品 '+result.skuId].filter(Boolean);
-    const notes=[result.start+' 至 '+result.end+' · '+result.days+' 天记录',...scope];
-    if(gaps)notes.push('缺报 '+gaps+' 天');
-    if(emptyCells)notes.push('空值 '+emptyCells+' 个');
-    if(missingMetrics.length)notes.push('缺少 '+missingMetrics.length+' 项指标（'+missingMetrics.map(m=>businessMetricNames[m]).join('、')+'）');
-    if(suggestion?.excluded)notes.push('选择最近两周将排除较早的 '+suggestion.excluded+' 天');
-    summary.textContent=notes.join(' · ');
-    summary.className=(gaps||emptyCells||missingMetrics.length)?'warning':'';
-    $('#partial-choice').hidden=!missingMetrics.length;
-    $('#subset-choice').hidden=false;
-    if(suggestion){
-      csvSuggestion={file,...suggestion};
-      $('#csv-last14').hidden=false;
-      $('#csv-last14').textContent='比较最近两周（'+suggestion.baselineWindow.start+' 至 '+suggestion.anomalyWindow.end+'）';
-    }
-  } catch(error){
-    if(!current())return;
-    summary.className='error';
-    summary.textContent=error.message||'文件读取失败，请重新选择 CSV。';
-  }
-}
-
-function applyCsvRange(){
-  const range=csvSuggestion;
-  if(!range||range.file!==$('#csv-file').files[0])return;
-  for(const key of ['baseline','anomaly']){
-    for(const part of ['start','end'])$('#csv-'+key+'-'+part).value=range[key+'Window'][part];
-  }
-  $('#csv-subset').checked=range.excluded>0;
-  onCsvEdit();
-  setCsvStatus('已填入两个连续的 7 天时段。请确认门店、商品和来源信息后预检。');
-}
 function onCsvEdit() {
   currentView.csvRevision++;
   launchError='';
@@ -1753,7 +1699,7 @@ async function handleCsvSubmit(event) {
   setCsvStatus('正在检查 CSV 格式与报表元数据……');
   try {
     if(csvFileError(file))throw new Error(csvFileError(file));
-    const csvText = await file.text();
+    const {csvText,scope} = await selectedCsv(file);
     if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) {
       setCsvStatus('输入或任务已切换，如需使用此 CSV，请重新点击“载入 CSV 并预检”。');
       return;
@@ -1769,13 +1715,16 @@ async function handleCsvSubmit(event) {
     }
     const declaration = $('#csv-synthetic').value;
     const synthetic = declaration === '' ? undefined : declaration === 'true';
-    const caseId = await dailyCaseId(csvText,storeId,skuId);
-    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) return;
-    const dataset = buildDatasetFromDailyCsv({
-      csvText, storeId, skuId, allowMissingMetrics:$('#csv-partial').checked,
-      selectedDatesOnly:$('#csv-subset').checked,
+    const selectedDatesOnly=$('#csv-subset').checked;
+    const windows={
       baselineWindow: { start: $('#csv-baseline-start').value, end: $('#csv-baseline-end').value },
       anomalyWindow: { start: $('#csv-anomaly-start').value, end: $('#csv-anomaly-end').value },
+    };
+    const caseId = await dailyCaseId(csvText,storeId,skuId,scope,selectedDatesOnly?windows:null);
+    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) return;
+    const dataset = buildDatasetFromDailyCsv({
+      csvText, scope, storeId, skuId, allowMissingMetrics:$('#csv-partial').checked,
+      selectedDatesOnly, ...windows,
       sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance: sourceName, caseId,
     });
     if(new TextEncoder().encode(JSON.stringify(dataset)).length>1024*1024){
@@ -1784,6 +1733,7 @@ async function handleCsvSubmit(event) {
     setDataset(dataset, file.name, false, 'csv');
     setCsvStatus(`${file.name} 已转换为单店单 SKU 数据，正在进行服务端预检。来源和数据性质仅为你的声明，尚未经核验。`, 'success');
   } catch (error) {
+    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) return;
     setCsvStatus(`CSV 导入失败：${error?.message || '请检查文件和表单。'}${currentView.datasetName ? ` 当前仍使用 ${currentView.datasetName}。` : ' 当前未载入数据。'}`, 'error');
   } finally {
     button.disabled = false;
@@ -1956,8 +1906,7 @@ $('#csv-import-form').addEventListener('input', onCsvEdit);
 $('#csv-import-form').addEventListener('change', onCsvEdit);
 $('#csv-import-form').addEventListener('submit', handleCsvSubmit);
 enableCsvDrop();
-$('#csv-file').addEventListener('change', inspectSelectedCsv);
-$('#csv-last14').addEventListener('click', applyCsvRange);
+const selectedCsv=bindCsvPicker({fileError:csvFileError,metrics:businessMetricNames,onEdit:onCsvEdit,notify:setCsvStatus});
 $('#csv-template').addEventListener('click', downloadCsvTemplate);
 $('#load-example').addEventListener('click', loadExampleDataset);
 $('#demo-run').addEventListener('click', () => { void runDemo() });

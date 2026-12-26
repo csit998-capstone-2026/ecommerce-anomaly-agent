@@ -139,7 +139,7 @@ function metricValue(raw, metric, line) {
 export function buildDatasetFromDailyCsv({
   csvText, storeId, skuId, baselineWindow, anomalyWindow,
   sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance, caseId,
-  allowMissingMetrics = false, selectedDatesOnly = false,
+  allowMissingMetrics = false, selectedDatesOnly = false, scope,
 }) {
   const store = requiredText(storeId, '店铺 ID');
   const sku = requiredText(skuId, '商品 SKU');
@@ -154,7 +154,7 @@ export function buildDatasetFromDailyCsv({
   if (synthetic !== undefined && typeof synthetic !== 'boolean') throw new Error('synthetic 必须是布尔值。');
   if (provenance !== undefined) requiredText(provenance, '来源说明 provenance');
 
-  const { days, storeId: csvStore, skuId: csvSku } = parseDaily(csvText,allowMissingMetrics === true);
+  const { days, storeId: csvStore, skuId: csvSku } = parseDaily(csvText,allowMissingMetrics === true,scope);
   if (csvStore && store !== csvStore) throw new Error('CSV 中的门店 ID 与填写内容不一致。');
   if (csvSku && sku !== csvSku) throw new Error('CSV 中的商品 SKU 与填写内容不一致。');
   const observations = [];
@@ -208,7 +208,7 @@ const aliases = new Map([
   ['门店id','store_id'],['店铺id','store_id'],['storeid','store_id'],
   ['商品sku','sku_id'],['sku','sku_id'],['skuid','sku_id'],
 ]);
-function parseDaily(text,partial) {
+function groupDaily(text,partial) {
   const records=parseCsv(text);
   const headers=records[0].cells.map(cell=>{
     const key=cell.trim().toLowerCase();
@@ -221,19 +221,46 @@ function parseDaily(text,partial) {
   if (records.length === 1) throw new Error('CSV 只有表头，请至少添加一日数据。');
   const column=Object.fromEntries(headers.map((name,i)=>[name,i]));
   const missingMetrics=METRICS.filter(m=>!headers.includes(m));
-  const seen=new Set(), scope={};
+  const groups=new Map();
+  function identifier(row,name,label){
+    if(!Object.hasOwn(column,name))return undefined;
+    const value=row.cells[column[name]].trim();
+    if(!value||value.length>128||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)){
+      throw new Error('CSV 第 '+row.line+' 行的'+label+'须为 1 至 128 个字符，不能包含控制字符。');
+    }
+    return value;
+  }
+  for(const row of records.slice(1)){
+    if(row.cells.length!==headers.length){
+      throw new Error('CSV 第 '+row.line+' 行有 '+row.cells.length+' 列，表头要求 '+headers.length+' 列。');
+    }
+    const storeId=identifier(row,'store_id','门店 ID');
+    const skuId=identifier(row,'sku_id','商品 SKU');
+    const key=JSON.stringify([storeId,skuId]);
+    if(!groups.has(key))groups.set(key,{storeId,skuId,records:[]});
+    groups.get(key).records.push(row);
+  }
+  return {groups,column,missingMetrics};
+}
+
+export function dailyCsvScopes(text){
+  return [...groupDaily(text,true).groups.values()].map(({storeId,skuId,records})=>
+    ({storeId,skuId,rows:records.length}));
+}
+
+function parseDaily(text,partial,selection) {
+  const {groups,column,missingMetrics}=groupDaily(text,partial);
+  if(!selection && groups.size!==1)throw new Error('CSV 包含多家门店或多个商品，请先选择门店和 SKU。');
+  const scope=selection ? groups.get(JSON.stringify([selection.storeId,selection.skuId])) : groups.values().next().value;
+  if(!scope||selection&&(scope.storeId!==selection.storeId||scope.skuId!==selection.skuId)){
+    throw new Error('当前选择与 CSV 不匹配，请重新选择门店和 SKU。');
+  }
+  const seen=new Set();
   let emptyCells=0;
-  const days=records.slice(1).map(({cells,line})=>{
-    if(cells.length!==headers.length)throw new Error(`CSV 第 ${line} 行有 ${cells.length} 列，表头要求 ${headers.length} 列。`);
+  const days=scope.records.map(({cells,line})=>{
     const date=validDate(cells[column.date].trim(),`CSV 第 ${line} 行 date`);
     if(seen.has(date))throw new Error(`CSV 第 ${line} 行日期 ${date} 重复；每行只能代表一天。`);
     seen.add(date);
-    for(const [name,label] of [['store_id','门店 ID'],['sku_id','商品 SKU']]){
-      if(!Object.hasOwn(column,name))continue;
-      const value=cells[column[name]].trim();
-      if(!value||scope[name]&&scope[name]!==value)throw new Error(`CSV 第 ${line} 行的${label}为空或不一致，请分开导入。`);
-      scope[name]=value;
-    }
     const values={};
     for(const metric of METRICS){
       if(!Object.hasOwn(column,metric)){values[metric]=null;continue;}
@@ -243,12 +270,13 @@ function parseDaily(text,partial) {
     }
     return {line,date,values};
   });
-  return {days,storeId:scope.store_id,skuId:scope.sku_id,missingMetrics,emptyCells};
+  days.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return {days,storeId:scope.storeId,skuId:scope.skuId,missingMetrics,emptyCells};
 }
 
-export function previewDailyCsv(text) {
-  const {days, ...details}=parseDaily(text,true);
-  const dates=days.map(x=>x.date).sort();
+export function previewDailyCsv(text,scope) {
+  const {days, ...details}=parseDaily(text,true,scope);
+  const dates=days.map(x=>x.date);
   const start=dates[0],end=dates.at(-1);
   const between=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000+1;
   const recent=dates.slice(-14);
@@ -258,8 +286,13 @@ export function previewDailyCsv(text) {
   return {start,end,days:dates.length,gaps:between(start,end)-days.length,...details,suggestion};
 }
 
-export async function dailyCaseId(text,store,sku) {
-  const encoded=new TextEncoder().encode(JSON.stringify([store,sku,text]));
+export async function dailyCaseId(text,store,sku,scope,windows) {
+  // Hash selected measurements only, never the raw export, line numbers or extra columns.
+  const included=(date,w)=>date>=w.start&&date<=w.end;
+  const days=parseDaily(text,true,scope).days
+    .filter(({date})=>!windows||included(date,windows.baselineWindow)||included(date,windows.anomalyWindow))
+    .map(({date,values})=>[date,...METRICS.map(metric=>values[metric])]);
+  const encoded=new TextEncoder().encode(JSON.stringify([store,sku,days]));
   const digest=await crypto.subtle.digest('SHA-256',encoded);
   return 'csv-'+Array.from(new Uint8Array(digest,0,16),n=>n.toString(16).padStart(2,'0')).join('');
 }

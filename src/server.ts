@@ -253,6 +253,7 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
     '/runtime-ui.js': {file:'runtime-ui.js',contentType:'text/javascript; charset=utf-8'},
     '/operator.css': {file:'operator.css',contentType:'text/css; charset=utf-8'},
     '/app.js': { file: 'app.js', contentType: 'text/javascript; charset=utf-8' },
+    '/csv-picker.js': { file: 'csv-picker.js', contentType: 'text/javascript; charset=utf-8' },
     '/daily-csv.js': { file: 'daily-csv.js', contentType: 'text/javascript; charset=utf-8' },
     '/styles.css': { file: 'styles.css', contentType: 'text/css; charset=utf-8' },
     '/data/demo.json': { file: 'data/demo.json', contentType: 'application/json; charset=utf-8' },
