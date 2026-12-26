@@ -5,6 +5,7 @@ import type { ReadLifetime } from './read-lifetime.ts';
 import { createReadTelemetry } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
+import type { CompletionView } from './completion-view.ts';
 import type { WeekdayReview } from './weekday-review.ts';
 import { createAdmission } from './admission.ts';
 import { publicationAudit,seal } from './publication.ts';
@@ -59,7 +60,7 @@ interface RunRecord {
   sourceDeclaration:ReturnType<typeof declarationOf>;
   integrity:ReturnType<typeof createJobAudit>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
-  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview; weekdays:WeekdayReview };
+  report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview; weekdays:WeekdayReview; completion:CompletionView };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
   error?:string;
   failureCode?:FailureCode;
@@ -174,8 +175,8 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     // Compute all display measures once on the sealed input, for both publication paths.
     const snapshot=structuredClone(result);
     const board={...dashboard(snapshot),sourceDeclaration};
-    const {outcome,figures,sensitivity,weekdays}=board.run;
-    const report={...snapshot,inputVersion,sourceDeclaration,outcome,figures,sensitivity,weekdays};
+    const {outcome,figures,sensitivity,weekdays,completion}=board.run;
+    const report={...snapshot,inputVersion,sourceDeclaration,outcome,figures,sensitivity,weekdays,completion};
     return {report,board};
   }
   async function execute(r:RunRecord,release:()=>void) {

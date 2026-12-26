@@ -6,6 +6,13 @@
 #review-panel .version-change>div { flex:1 1 245px; min-width:0; }
 #review-panel button { white-space:normal; min-height:44px; max-width:100%; }
 #review-panel button:disabled { opacity:.65; cursor:progress; }
+#missing-sales { display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:12px 0 10px;border-top:1px solid #d5e1ef; }
+#missing-sales>div { flex:1 1 350px;min-width:0; }
+#missing-sales strong { font-size:15px; }
+#missing-sales small { display:block;color:#50617b;font-size:13px;line-height:1.6; }
+#check-sales-day { min-width:170px; }
+@media (max-width:590px) { #check-sales-day { width:100%; } }
 #supplement-form summary { cursor:pointer; padding:14px 18px; font-size:15px; font-weight:650; color:#1e4ba8; }
 #supplement-form form { padding:0 18px 16px; }
 #supplement-form .review-entries,#supplement-form .review-origin { display:grid; gap:12px; margin:12px 0 8px; grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr)); }

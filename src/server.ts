@@ -8,6 +8,7 @@ import { getFixture, makeCorpus } from './data/fixtures.ts';
 import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
 import { screenReview } from './runtime/screen-review.ts';
+import {completionQuestion,completionView} from './runtime/completion-view.ts';
 import {reviewWeekdays,weekdayQuestion} from './runtime/weekday-review.ts';
 import { businessOutcome } from './runtime/business-state.ts';
 import { acceptBusinessInput,buildDatasetValidationSummary,IntakeError } from './runtime/intake.ts';
@@ -104,6 +105,7 @@ export function buildDashboard(report: DiagnosisReport) {
       outcome: businessOutcome(report),
       figures: operatorFigures(report, series),
       sensitivity:screenReview(report),
+      completion:completionView(report),
       weekdays:reviewWeekdays(report.diagnosisCase,report.observations,report.verification.screening?.threshold),
       caseId: report.diagnosisCase.caseId,
       storeId: report.diagnosisCase.storeId,
@@ -320,7 +322,8 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (run.status !== 'completed' || !run.report) {
         return sendJson(response, 409, { error: 'Diagnosis report is not available yet' });
       }
-      const answer=weekdayQuestion(run.report.weekdays,message)??answerFromReport(run.report,message);
+      const answer=completionQuestion(run.report.completion,message)??weekdayQuestion(run.report.weekdays,message)??
+        answerFromReport(run.report,message);
       return sendJson(response, 200, {...answer,runId,inputVersion:run.inputVersion});
     }
     const demonstration=/^\/api\/datasets\/examples\/(steady|timing|joint|gap|weekday)$/.exec(url.pathname);

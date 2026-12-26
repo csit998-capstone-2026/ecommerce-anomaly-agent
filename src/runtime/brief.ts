@@ -1,12 +1,13 @@
 import { describeFigure, type OperatorFigures } from './measurements.ts';
 import type { DiagnosisReport } from '../agent/diagnose.ts';
 import type { ScreenReview } from './screen-review.ts';
+import type {CompletionView} from './completion-view.ts';
 import type { WeekdayReview } from './weekday-review.ts';
 import type { Revision } from './supplements.ts';
 import type { BusinessOutcome } from './business-state.ts';
 import type { DateWindow, Evidence } from '../domain/contracts.ts';
 
-type Result=DiagnosisReport&{runId:string;inputVersion:string;sourceDeclaration?:{catalogMatch?:string};outcome:BusinessOutcome;revision?:Revision;figures?:OperatorFigures;sensitivity?:ScreenReview;weekdays?:WeekdayReview};
+type Result=DiagnosisReport&{runId:string;inputVersion:string;sourceDeclaration?:{catalogMatch?:string};outcome:BusinessOutcome;revision?:Revision;figures?:OperatorFigures;sensitivity?:ScreenReview;weekdays?:WeekdayReview;completion?:CompletionView};
 
 export const briefPolicy="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'";
 const encode=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -83,6 +84,8 @@ export function renderBrief(report:Result):string{
   const {diagnosisCase:c,salesSummary:s,verification:v}=report;
   const review=report.sensitivity;
   const week=report.weekdays;
+  const check=report.completion;
+  const missing=check?'<p class="muted">'+encode(check.title+'。'+check.detail+check.action+check.scope)+'</p>':'';
   const calendar=week&&week.level!=='stable'?'<p class="muted">'+
     encode(week.headline+'。'+week.explanation+week.action)+'</p>':'';
   const delta=s.changeRatio===null?'暂不可比':review?.displayPercent.startsWith('不足')?
@@ -120,7 +123,7 @@ export function renderBrief(report:Result):string{
     '<div class="line"><h2>日均成交件数</h2><b class="value">'+delta+'</b></div>'+
     '<section class="pair">'+one('对照期',c.baselineWindow,s.baselineDays,s.baselineDailyAverage)+
       one('观察期',c.anomalyWindow,s.anomalyDays,s.anomalyDailyAverage)+'</section>'+
-    calendar+note+readings+(rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
+    missing+calendar+note+readings+(rows?'<section><h2>关键记录</h2><ul>'+rows+'</ul></section>':'')+
     '<section><h2>建议先做</h2><p>'+encode(report.recommendation)+'</p></section>'+
     '<p class="muted">'+boundary+'</p><footer><span>任务 '+encode(report.runId)+'</span><span>输入版本 '+
     encode(report.inputVersion.slice(0,12))+'</span></footer></main></body></html>';

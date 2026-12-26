@@ -350,6 +350,13 @@ function setChatContext(runId, dashboard = null, revision = null) {
       button.dataset.question=button.textContent=text;
       readings.append(button);
     }
+    if(scope.completion){
+      const button=document.createElement('button');
+      button.id='assistant-completion';
+      button.type='button';
+      button.dataset.question=button.textContent='缺报销量会影响 10% 门槛吗？';
+      readings.append(button);
+    }
     if(scope.weekdays&&scope.weekdays.level!=='stable'){
       const button=document.createElement('button');
       button.id='assistant-weekday';

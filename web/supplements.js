@@ -72,6 +72,29 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         '）。数据由操作者提供，来源未经核验。');
       button(row,'revision-parent','查看上版',()=>open(revision.parentRunId,revision.parentVersion));
     }
+    const check=run.report?.completion;
+    if(check){
+      const area=node(host,'section',null,{id:'missing-sales','aria-labelledby':'missing-sales-title'});
+      const text=node(area,'div',null);
+      node(text,'strong',check.title,{id:'missing-sales-title'});
+      node(text,'p',check.detail);
+      node(text,'small',check.scope);
+      const visit=!run.successorRunId&&check.next&&plan?.slots.some(s=>
+        s.metric==='units_sold'&&s.observedDate===check.next);
+      if(visit){
+        const action=button(area,'check-sales-day','先核对 '+check.next,()=>{
+          if(!live())return;
+          const panel=host.querySelector('#supplement-form');
+          const field=[...host.querySelectorAll('input[data-metric="units_sold"]')].find(el=>el.dataset.day===check.next);
+          if(panel&&field){
+            panel.open=true;
+            field.focus({preventScroll:true});
+            field.scrollIntoView({behavior:'instant',block:'center'});
+          }
+        });
+        action.setAttribute('aria-controls','supplement-form');
+      }else if(!run.successorRunId)node(text,'p',check.action);
+    }
     if(run.successorRunId){
       drafts.forget(run);
       const row=node(host,'div',null,{class:'version-change'});

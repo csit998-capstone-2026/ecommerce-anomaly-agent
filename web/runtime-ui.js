@@ -16,7 +16,7 @@ export function matchesRun(id,run,version) {
   for (const key of ['storeId','caseId','skuId']) {
     if (!scope[key]||scope[key]!==run[key]||scope[key]!==view[key]) return false;
   }
-  return ['baselineWindow','anomalyWindow','salesSummary','verification','figures','sensitivity','weekdays'].every(key=>
+  return ['baselineWindow','anomalyWindow','salesSummary','verification','figures','sensitivity','weekdays','completion'].every(key=>
     JSON.stringify(view[key])===JSON.stringify((key.endsWith('Window')?scope:report)[key]));
 }
 
