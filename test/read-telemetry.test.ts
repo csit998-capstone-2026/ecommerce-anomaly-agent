@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createReadTelemetry } from '../src/runtime/read-telemetry.ts';
+import { createSnapshotReadTools } from '../src/data/snapshot-tools.ts';
+import { makeFixture } from '../src/data/fixtures.ts';
+import type { ReadOnlyDiagnosisTools } from '../src/agent/diagnose.ts';
+
+test('R11: count actual adapter invocations, keep synchronous results and separate errors from aborted reads',async()=>{
+  const meter=createReadTelemetry();
+  const fixture=makeFixture('stockout',0);
+  const instrumented=meter.observe(createSnapshotReadTools(fixture,'private-version'));
+  const [index,scan]=instrumented.routing!.routes;
+  const result=index.adapter.queryMetric('visitors');
+  assert.ok(Array.isArray(result));
+  const n=result.length;
+  assert.ok(n>0);
+  scan.adapter.queryMetric('visitors');
+  const input:ReadOnlyDiagnosisTools={...instrumented,routing:undefined,queryMetric(metric,signal){
+    if(metric==='paid_orders')throw Error('confidential-id');
+    if(metric==='units_sold')return Promise.reject(new Error('private'));
+    return delay(50,[],{signal});
+  }};
+  const delayed=meter.observe(input);
+  assert.throws(()=>delayed.queryMetric('paid_orders'));
+  await assert.rejects(async()=>delayed.queryMetric('units_sold'));
+  const ctrl=new AbortController();
+  const pending=delayed.queryMetric('visitors',ctrl.signal);
+  assert.equal(meter.snapshot().active,1);
+  ctrl.abort();
+  await assert.rejects(async()=>pending);
+  const stats=meter.snapshot();
+  assert.equal(stats.active,0);
+  assert.equal(stats.calls,5);
+  assert.deepEqual(stats.routes,{index:1,scan:1,adapter:3});
+  assert.equal(stats.metrics.visitors.calls,3);
+  assert.equal(stats.metrics.visitors.rows,n*2);
+  assert.equal(stats.metrics.visitors.aborted,1);
+  assert.equal(stats.metrics.paid_orders.errors,1);
+  assert.equal(stats.metrics.units_sold.errors,1);
+  assert.equal(stats.metrics.visitors.duration.samples,3);
+  assert.equal(stats.metrics.price.duration.p95,null);
+  assert.doesNotMatch(JSON.stringify(stats),/private|confidential|caseId|provenance/);
+  stats.routes.scan=30;
+  stats.metrics.visitors.rows=32;
+  assert.equal(meter.snapshot().routes.scan,1);
+  assert.equal(meter.snapshot().metrics.visitors.rows,n*2);
+});
+
+test('R11: percentile windows are per metric, bounded and retain totals across rollovers',()=>{
+  const meter=createReadTelemetry();
+  const fixture=makeFixture('conversion_decline',2);
+  const t=meter.observe(createSnapshotReadTools(fixture,'local'));
+  for(let i=0;i<423;i++)t.queryMetric('price');
+  t.queryMetric('visitors');
+  const snapshot=meter.snapshot();
+  const price=snapshot.metrics.price;
+  assert.equal(price.calls,423);
+  assert.equal(price.duration.samples,200);
+  assert.equal(snapshot.metrics.visitors.duration.samples,1);
+  assert.equal(price.succeeded,price.calls);
+  assert.ok(price.duration.p95!>=price.duration.p50!);
+  assert.ok(price.duration.p50!>=0);
+  assert.equal(snapshot.active,0);
+});

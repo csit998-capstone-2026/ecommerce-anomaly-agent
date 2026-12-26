@@ -50,10 +50,39 @@ export function renderTiming(run) {
     progress.blocked?'受限 '+progress.blocked+' 次':''].filter(Boolean).join(' · ');
 }
 
+const names={units_sold:'销量',visitors:'访客',stock_on_hand:'可售库存',paid_orders:'支付订单',
+  price:'商品价格',promotion_active:'促销状态'};
+const readTime=us=>!Number.isFinite(us)?'—':us>=1000?(us/1000).toFixed(2)+' ms':us+' μs';
+function showAdapters(details,stats){
+  const rows=details.querySelector('tbody');
+  const note=details.querySelector('#operations-routes');
+  rows.replaceChildren();
+  note.textContent='';
+  details.hidden=!stats?.calls;
+  if(details.hidden)return;
+  for(const [metric,label] of Object.entries(names)){
+    const m=stats.metrics[metric];
+    if(!m?.calls)continue;
+    const row=document.createElement('tr');
+    for(const value of [label,m.calls,m.rows,m.errors,m.aborted,readTime(m.duration.p50),readTime(m.duration.p95)]){
+      const cell=document.createElement(row.cells.length?'td':'th');
+      if(!row.cells.length)cell.scope='row';
+      cell.textContent=String(value);
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+  const paths=stats.routes;
+  note.textContent='本地索引读取 '+paths.index+' 次，逐行扫描 '+paths.scan+' 次。'+
+    '包括同步与后台导入，累计行数包含重查。仅统计读取耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
+}
+
 export function operationsPanel(fetchJson) {
   const box=document.querySelector('#operations');
   const output=document.querySelector('#operations-stats');
   const stamp=document.querySelector('#operations-stamp');
+  const details=document.querySelector('#operations-tools');
+  const load=document.querySelector('#operations-load');
   let epoch=0;
   async function refresh() {
     if (!box.open) return;
@@ -78,11 +107,23 @@ export function operationsPanel(fetchJson) {
         const label=document.createElement('dt'),item=document.createElement('dd');
         label.textContent=name;item.textContent=value;group.append(label,item);return group;
       }));
+      showAdapters(details,data.adapters);
+      const direct=data.direct;
+      const ingress=data.ingress;
+      const limits=direct&&ingress?[
+        '后台拒绝 '+n.rejected+' 次','同步执行中 '+direct.active+' 个','同步拒绝 '+direct.rejected+' 次',
+        '正在接收 '+ingress.active+' / '+ingress.limit+' 份','接收拒绝 '+ingress.rejected+' 次',
+        '版本或键冲突 '+(n.conflicts+n.preconditionFailed)+' 次',n.queueTimedOut?'排队超时 '+n.queueTimedOut+' 次':'',
+      ]:[];
+      load.classList.toggle('warning',!!c.draining);
+      load.textContent=(c.draining?c.draining+' 个已终止任务仍在退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
       stamp.textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 计数自本次启动起累计。耗时统计最近 '+
         d.run.samples+' 个已执行的终态任务，P95 表示其中约 95% 的耗时不超过该值。';
     }catch{
       if(turn!==epoch)return;
       output.replaceChildren();
+      showAdapters(details);
+      load.textContent='';
       stamp.textContent='暂时无法读取运行状态，请检查本地服务后刷新。';
     }
   }

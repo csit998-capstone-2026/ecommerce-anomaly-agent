@@ -1,6 +1,7 @@
+import { createReadTelemetry } from './read-telemetry.ts';
 import { operatorFigures, type OperatorFigures } from './measurements.ts';
-import { isDeepStrictEqual } from 'node:util';
-import { summarizeSales } from '../algorithms/verification.ts';
+import { createAdmission } from './admission.ts';
+import { sameSnapshot,seal } from './publication.ts';
 import { randomUUID } from 'node:crypto';
 import { diagnoseWithTools, type AgentTraceEvent, type DiagnosisReport } from '../agent/diagnose.ts';
 import type { BusinessDataset } from '../data/json-tools.ts';
@@ -13,6 +14,8 @@ export interface RunStoreOptions {
   maxRecords?: number;
   maxConcurrent?: number;
   runTimeoutMs?: number;
+  queueTimeoutMs?: number;
+  maxBodyReads?: number;
   keyRetentionMs?: number;
   maxKeys?: number;
   diagnose?: typeof diagnoseWithTools;
@@ -25,7 +28,7 @@ export function declarationOf(dataset: BusinessDataset) {
 
 type RunStatus = 'queued'|'running'|'completed'|'failed'|'cancelled';
 type Phase = 'queued'|'starting'|'reading'|'repairing'|'ranking'|'verifying'|'reporting'|'completed'|'failed'|'cancelled';
-type FailureCode = 'deadline'|'inconsistent'|'execution'|'shutdown';
+type FailureCode = 'deadline'|'queue_deadline'|'inconsistent'|'execution'|'shutdown';
 type Binding = { runId:string; version:string; expiresAt:number };
 interface RunRecord {
   runId:string;
@@ -54,6 +57,7 @@ interface RunRecord {
 
 const retention = {ephemeral:true,retention:'memory-only; lost on server restart'};
 const failureMessages:Record<FailureCode,string> = {
+  queue_deadline:'等待时间已超出上限，任务未执行。请在运行状态中查看当前负载后重试。',
   deadline:'任务超时，已停止等待。请检查数据源后重新诊断。',
   execution:'诊断任务失败，请检查数据或稍后重试。',
   shutdown:'服务已关闭，任务未执行。',
@@ -70,42 +74,20 @@ const phaseFor: Record<AgentTraceEvent['kind'],Phase> = {
   rank:'ranking',verify:'verifying',context:'reporting',stop:'reporting',
 };
 
-// Job runner output must be a projection of the captured, read-only input.
-// No independently reconstructed sales totals or untraceable citations are published.
-function sameSnapshot(dataset:BusinessDataset,report:DiagnosisReport): boolean {
-  const input=dataset.diagnosisCase;
-  const queried=new Set(report.queriedMetrics);
-  const source=new Map(dataset.observations.filter(o=>queried.has(o.metric)).map(o=>[o.observationId,o]));
-  if(source.size!==report.observations.length)return false;
-  const ids=new Set<string>();
-  for(const row of report.observations){
-    if(ids.has(row.observationId)||!isDeepStrictEqual(source.get(row.observationId),row))return false;
-    ids.add(row.observationId);
-  }
-  const evidenceIds=new Set(report.evidence.map(e=>e.evidenceId));
-  if(evidenceIds.size!==report.evidence.length||
-    report.evidence.some(e=>e.caseId!==input.caseId||e.observationIds.some(id=>!ids.has(id)))||
-    report.ranking.some(h=>h.caseId!==input.caseId||
-      [...h.supportEvidenceIds,...h.contradictionEvidenceIds].some(id=>!evidenceIds.has(id))))return false;
-  if(!isDeepStrictEqual(summarizeSales(input,report.observations),report.salesSummary))return false;
-  const c=report.diagnosisCase;
-  return c.caseId===input.caseId && c.skuId===input.skuId && c.storeId===input.storeId &&
-    c.schemaVersion===input.schemaVersion && report.verification.caseId===input.caseId &&
-    c.baselineWindow.start===input.baselineWindow.start && c.baselineWindow.end===input.baselineWindow.end &&
-    c.anomalyWindow.start===input.anomalyWindow.start && c.anomalyWindow.end===input.anomalyWindow.end &&
-    report.observations.every(r=>r.caseId===input.caseId && r.storeId===input.storeId && r.skuId===input.skuId);
-}
-
 export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreOptions={}) {
   const maxRecords=options.maxRecords??20;
   const maxConcurrent=options.maxConcurrent??Math.min(2,maxRecords);
   const runTimeoutMs=options.runTimeoutMs??120_000;
+  const queueTimeoutMs=options.queueTimeoutMs??120_000;
+  const maxBodyReads=options.maxBodyReads??16;
   const keyRetentionMs=options.keyRetentionMs??600_000;
   const maxKeys=options.maxKeys??4096;
   if(!Number.isInteger(maxRecords)||maxRecords<1||maxRecords>100||
       !Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>maxRecords||
       !Number.isInteger(maxKeys)||maxKeys<=maxRecords||maxKeys>100_000||
       !Number.isInteger(runTimeoutMs)||runTimeoutMs<1||runTimeoutMs>3_600_000||
+      !Number.isInteger(queueTimeoutMs)||queueTimeoutMs<1||queueTimeoutMs>3_600_000||
+      !Number.isInteger(maxBodyReads)||maxBodyReads<1||maxBodyReads>128||
       !Number.isInteger(keyRetentionMs)||keyRetentionMs<1||keyRetentionMs>86_400_000) {
     throw new Error('Invalid run store capacity or deadline');
   }
@@ -114,10 +96,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
   const bindings=new Map<string,Binding>();
   const startedAt=new Date().toISOString();
   const times:{queue:number;run:number}[]=[];
-  const counts={accepted:0,completed:0,cancelled:0,failed:0,timedOut:0,replayed:0,
+  const counts={accepted:0,completed:0,cancelled:0,failed:0,timedOut:0,queueTimedOut:0,replayed:0,
     conflicts:0,expiredKeys:0,evictions:0,rejected:0,preconditionFailed:0,reads:0,repairs:0,blocked:0};
-  let occupied=0,peak=0,scheduled=false,stopped=false;
+  let scheduled=false,stopped=false;
   const queued=()=>[...records.values()].filter(r=>r.status==='queued');
+
+  const telemetry=createReadTelemetry();
+  const toolsFor=(dataset:BusinessDataset,version:string)=>telemetry.observe(createSnapshotReadTools(dataset,version));
+  const admission=createAdmission(maxConcurrent,maxBodyReads,runTimeoutMs,()=>queued().length>0,schedule);
 
   function summarize(r:RunRecord) {
     const now=performance.now();
@@ -144,7 +130,8 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     if(r.timer) clearTimeout(r.timer);
     if(r.binding) r.binding.expiresAt=now+keyRetentionMs;
     if(code) {r.failureCode=code;r.error=failureMessages[code];}
-    if(code==='deadline') counts.timedOut++;
+    if(code==='deadline'||code==='queue_deadline') counts.timedOut++;
+    if(code==='queue_deadline')counts.queueTimedOut++;
     if(r.started!==undefined){
       times.push({queue:round(r.started-r.created),run:round(now-r.started)});
       if(times.length>200)times.shift();
@@ -154,8 +141,9 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     if(status==='cancelled'||code==='deadline') r.controller?.abort();
   }
 
-  async function execute(r:RunRecord) {
+  async function execute(r:RunRecord,release:()=>void) {
     const dataset=r.dataset!;
+    clearTimeout(r.timer);
 
     r.status='running';
     r.started=performance.now();
@@ -173,7 +161,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       }
     };
     try{
-      const result=await diagnose(structuredClone(dataset.diagnosisCase),createSnapshotReadTools(dataset,r.inputVersion),{
+      const result=await diagnose(structuredClone(dataset.diagnosisCase),toolsFor(dataset,r.inputVersion),{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
         contextTokenCounter:options.contextTokenCounter,signal:r.controller.signal,onTrace,
       });
@@ -183,15 +171,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         sourceDeclaration:r.sourceDeclaration,runId:r.runId,inputVersion:r.inputVersion};
       const board={...dashboard(report),sourceDeclaration:r.sourceDeclaration};
       if(performance.now()-r.started>=runTimeoutMs)return finish(r,'failed','deadline');
-      r.report=report;
-      r.dashboard=board;
+      r.report=seal(report);
+      r.dashboard=seal(board);
       finish(r,'completed');
     }catch{
       finish(r,'failed','execution');
     }finally{
       r.controller=undefined;
-      occupied--;
-      schedule();
+      release();
     }
   }
   function schedule() {
@@ -199,12 +186,16 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     scheduled=true;
     queueMicrotask(()=>{
       scheduled=false;
-      while(!stopped&&occupied<maxConcurrent){
+      while(!stopped){
         const next=queued()[0];
         if(!next)break;
-        occupied++;
-        peak=Math.max(peak,occupied);
-        void execute(next);
+        if(performance.now()-next.created>=queueTimeoutMs){
+          finish(next,'failed','queue_deadline');
+          continue;
+        }
+        const release=admission.take();
+        if(!release)break;
+        void execute(next,release);
       }
     });
   }
@@ -259,19 +250,41 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
       startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,
-      progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:declarationOf(dataset),
+      progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset)),
     };
     if(key){
       row.binding={runId:row.runId,version:inputVersion,expiresAt:Infinity};
       bindings.set(key,row.binding);
     }
+    row.timer=setTimeout(()=>finish(row,'failed','queue_deadline'),queueTimeoutMs);
     records.set(row.runId,row);
     counts.accepted++;
     schedule();
     return receipt(row,false);
   }
+  function diagnoseNow(dataset:BusinessDataset,expected?:string|string[],disconnected?:AbortSignal){
+    const inputVersion=versionOf(dataset);
+    if(expected!==undefined&&expected!==inputVersion){
+      counts.preconditionFailed++;
+      throw new HttpRequestError(412,'Input no longer matches preflight',undefined,'INPUT_CHANGED');
+    }
+    return admission.immediate(async signal=>{
+      const input=structuredClone(dataset);
+      const result=await diagnose(structuredClone(input.diagnosisCase),toolsFor(input,inputVersion),{
+        synthetic:input.synthetic,provenance:input.provenance??'unverified-user-json',signal,
+        contextTokenCounter:options.contextTokenCounter,
+      });
+      signal.throwIfAborted();
+      if(!sameSnapshot(input,result))throw new HttpRequestError(500,'Inconsistent diagnosis result',undefined,'INCONSISTENT_REPORT');
+      const sourceDeclaration=declarationOf(input);
+      const report={...structuredClone(result),inputVersion,sourceDeclaration,
+        outcome:businessOutcome(result),figures:operatorFigures(result)};
+      return {inputVersion,sourceDeclaration,report,dashboard:{...dashboard(report),sourceDeclaration}};
+    },disconnected);
+  }
+
   return {
-    submit,
+    submit,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
     list:()=>({runs:[...records.values()].reverse().map(summarize),count:records.size,maxRecords,...retention}),
     get(runId:string){
       const r=records.get(runId);
@@ -287,13 +300,15 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       return summarize(r);
     },
     operations(){
-      return {startedAt,counts:{...counts},capacity:{maxConcurrent,occupied,peak,queued:queued().length,
-        running:[...records.values()].filter(r=>r.status==='running').length,maxRecords,retained:records.size},
+      const {direct,ingress,capacity}=admission.stats([...records.values()].filter(r=>r.status==='running').length);
+      return {startedAt,counts:{...counts},direct,ingress,adapters:telemetry.snapshot(),
+        capacity:{...capacity,queued:queued().length,maxRecords,retained:records.size},
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
-        keyRetentionMs,runTimeoutMs};
+        keyRetentionMs,runTimeoutMs,queueTimeoutMs};
     },
     stop(){
       stopped=true;
+      admission.stop();
       for(const r of queued())finish(r,'failed','shutdown');
     },
   };

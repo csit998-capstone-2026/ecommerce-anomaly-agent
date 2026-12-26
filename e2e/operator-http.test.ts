@@ -111,7 +111,9 @@ test('R4: cancellation is idempotent, tombstones survive eviction and late succe
   let seen:AbortSignal|undefined,started=0;
   const {call,submit,finished}=await start(t,{maxRecords:3,maxConcurrent:1,diagnose:async(c,tools,o)=>{
     started++;seen=o?.signal;await gate.promise;
-    return diagnoseWithTools(c,tools);
+    // This runner deliberately ignores cancellation, but it still retains
+    // the submitted provenance, trace observer and budget configuration.
+    return diagnoseWithTools(c,tools,{...o,signal:undefined});
   }});
   const [a,b,c]=[await submit('a'),await submit('b'),await submit('c')].map(r=>r.data);
   assert.equal((await call(c.statusUrl)).data.queuePosition,2);
@@ -261,4 +263,164 @@ test('business brief is immutable, comes only from completed snapshots and never
   const again=await submit('second',input);
   assert.equal(again.status,202);
   assert.equal((await call(path+'/brief')).status,404);
+});
+
+test('R8: synchronous imports and built-in report endpoints cannot bypass the job limit',async t=>{
+  const release=Promise.withResolvers<void>(),entered=Promise.withResolvers<void>();
+  let calls=0;
+  const {call,submit,example,finished}=await start(t,{
+    maxConcurrent:1,diagnose:async(...args)=>{
+      if(++calls===1){entered.resolve();await release.promise;}
+      return diagnoseWithTools(...args);
+    }
+  });
+  try{
+    const task=(await submit('occupy')).data;
+    await entered.promise;
+    const responses=await Promise.all([call('/api/diagnose-dataset',example),call('/api/dashboard'),call('/api/diagnose')]);
+    assert.deepEqual(responses.map(x=>x.status),[429,429,429]);
+    assert.ok(responses.every(x=>x.headers.get('retry-after')==='1'));
+    assert.equal((await call('/api/health')).status,200);
+    assert.equal((await submit('occupy')).data.replayed,true);
+    release.resolve();
+    assert.equal((await finished(task.statusUrl)).status,'completed');
+    const r=await call('/api/diagnose-dataset',example,{'X-Input-Version':task.inputVersion});
+    assert.equal(r.status,200);
+    assert.equal(r.data.inputVersion,task.inputVersion);
+    assert.equal((await call('/api/diagnose-dataset',example,{'X-Input-Version':'old'})).status,412);
+    assert.equal((await call('/api/diagnose-dataset',example,{'Idempotency-Key':'unsupported'})).status,400);
+    assert.equal(calls,2);
+    assert.equal((await call('/api/runs')).data.count,1);
+    const ops=(await call('/api/operations')).data;
+    assert.equal(ops.direct.rejected,3);
+    assert.equal(ops.direct.completed,1);
+    assert.equal(ops.capacity.peak,1);
+    assert.equal(ops.capacity.occupied,0);
+  }finally{release.resolve();}
+});
+
+test('R8/R9: a late synchronous runner keeps its slot until it actually exits, then queued work is admitted',async t=>{
+  const release=Promise.withResolvers<void>();
+  let oldSignal:AbortSignal|undefined;
+  let calls=0;
+  const {call,example,submit,finished}=await start(t,{maxConcurrent:1,runTimeoutMs:380,queueTimeoutMs:5000,
+    diagnose:async (c,tools,options)=>{
+      if(++calls===1){
+        oldSignal=options?.signal;
+        await release.promise;
+      }
+      return diagnoseWithTools(c,tools,options);
+    }});
+  try{
+    const response=await call('/api/diagnose-dataset',example);
+    assert.equal(response.status,504);
+    assert.ok(oldSignal?.aborted);
+    assert.equal(response.data.report,undefined);
+    const task=(await submit('waiter')).data;
+    const during=(await call('/api/operations')).data;
+    assert.equal(during.capacity.queued,1);
+    assert.equal(during.capacity.draining,1);
+    assert.equal(during.direct.timedOut,1);
+    assert.equal(during.direct.active,0);
+    assert.equal(during.capacity.occupied,1);
+    assert.equal((await call('/api/dashboard')).status,429);
+    release.resolve();
+    assert.equal((await finished(task.statusUrl)).status,'completed');
+    assert.equal(calls,2);
+    const after=(await call('/api/operations')).data;
+    assert.equal(after.capacity.occupied,0);
+    assert.equal(after.capacity.draining,0);
+    assert.equal(after.direct.failed,1);
+    assert.equal(after.direct.completed,0);
+  }finally{release.resolve();}
+});
+
+test('R9: client disconnect cancels a one-shot request, while queued submissions survive disconnect',async t=>{
+  const started=Promise.withResolvers<void>();
+  const stopped=Promise.withResolvers<void>();
+  const {base,call,example}=await start(t,{runTimeoutMs:5000,maxConcurrent:1,diagnose:async(c,tools,o)=>{
+    started.resolve();
+    await new Promise<void>(resolve=>o!.signal!.addEventListener('abort',()=>{stopped.resolve();resolve()},{once:true}));
+    return diagnoseWithTools(c,tools,o);
+  }});
+  const controller=new AbortController();
+  const pending=fetch(base+'/api/diagnose-dataset',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify(example),signal:controller.signal});
+  await Promise.race([started.promise,wait(1000,undefined,{ref:false})]);
+  controller.abort();
+  await assert.rejects(pending);
+  assert.ok(await Promise.race([stopped.promise.then(()=>true),wait(1500,false,{ref:false})]));
+  const ops=(await call('/api/operations')).data;
+  assert.equal(ops.direct.disconnected,1);
+  assert.equal(ops.capacity.occupied,0);
+  assert.equal(ops.counts.accepted,0);
+});
+
+test('R10: imported synchronous report undergoes the same snapshot and evidence checks',async t=>{
+  const {call,example}=await start(t,{diagnose:async(...args)=>{
+    const report=await diagnoseWithTools(...args);
+    report.context.items[0].text='misbound-confidential-content';
+    return report;
+  }});
+  const r=await call('/api/diagnose-dataset',example);
+  assert.equal(r.status,500);
+  assert.equal(r.data.code,'INCONSISTENT_REPORT');
+  assert.doesNotMatch(JSON.stringify(r.data),/misbound|confidential/);
+  assert.equal((await call('/api/runs')).data.count,0);
+});
+
+test('R12: a stalled upload has bounded capacity and cannot block health, cancellation polling or a later valid upload',async t=>{
+  const {base,call,example}=await start(t,{maxBodyReads:1});
+  const {request}=await import('node:http');
+  const partial=request(base+'/api/runs',{method:'POST',headers:{'Content-Type':'application/json'}});
+  partial.on('error',()=>{});
+  partial.write('{"observations":');
+  try{
+    for(let i=0;i<30;i++){
+      if((await call('/api/operations')).data.ingress?.active===1)break;
+      await wait(10);
+    }
+    const refused=await call('/api/datasets/validate',example);
+    assert.equal(refused.status,429);
+    assert.equal(refused.data.code,'UPLOAD_CAPACITY');
+    assert.equal((await call('/api/health')).status,200);
+    assert.equal((await call('/api/runs')).data.count,0);
+  }finally{partial.destroy();}
+  for(let i=0;i<30;i++){
+    if((await call('/api/operations')).data.ingress.active===0)break;
+    await wait(10);
+  }
+  const invalid=Buffer.concat([Buffer.from('{"message":"'),Buffer.from([0x80]),Buffer.from('"}')]);
+  const bad=await fetch(base+'/api/assistant/messages',{method:'POST',headers:{'content-type':'application/json'},body:invalid});
+  assert.equal(bad.status,400);
+  assert.equal((await call('/api/datasets/validate',example)).status,200);
+  const ops=(await call('/api/operations')).data;
+  assert.equal(ops.ingress.active,0);
+  assert.equal(ops.ingress.peak,1);
+  assert.equal(ops.ingress.rejected,1);
+  assert.equal(ops.ingress.failed,2);
+  assert.equal(ops.ingress.accepted,3);
+});
+
+test('R11: adapter timing and fixed metric counts reflect an idempotent run and a distinct synchronous invocation',async t=>{
+  const {call,example,submit,finished}=await start(t);
+  const receipt=(await submit('secret-key')).data;
+  const record=await finished(receipt.statusUrl);
+  await submit('secret-key');
+  const once=(await call('/api/operations')).data;
+  assert.ok(once.adapters);
+  assert.equal(once.adapters.calls,record.report.queriedMetrics.length);
+  assert.equal(once.adapters.calls,once.adapters.routes.index);
+  assert.equal(once.adapters.active,0);
+  const rows=record.report.observations.filter((r:any)=>r.metric==='visitors');
+  assert.equal(once.adapters.metrics.visitors.rows,rows.length);
+  assert.equal((await call('/api/diagnose-dataset',example)).status,200);
+  const next=(await call('/api/operations')).data;
+  assert.equal(next.adapters.calls,once.adapters.calls*2);
+  assert.equal(next.counts.reads,once.counts.reads);
+  assert.equal(next.direct.completed,1);
+  for(const key of [receipt.runId,'secret-key',receipt.storeId,receipt.skuId,receipt.inputVersion,
+    rows[0].source,rows[0].observationId]){
+    assert.ok(!JSON.stringify(next).includes(key),key);
+  }
 });

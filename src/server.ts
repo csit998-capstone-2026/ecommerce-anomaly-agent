@@ -4,9 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { getFixture, makeCorpus } from './data/fixtures.ts';
-import { diagnoseFixture, diagnoseWithTools, type DiagnosisReport } from './agent/diagnose.ts';
+import { diagnoseFixture, type DiagnosisReport } from './agent/diagnose.ts';
 import { validateBusinessDataset, type BusinessDataset } from './data/json-tools.ts';
-import { createSnapshotReadTools } from './data/snapshot-tools.ts';
 import { businessOutcome, importReadiness } from './runtime/business-state.ts';
 import { briefPolicy, renderBrief } from './runtime/brief.ts';
 import { METRIC_UNITS, type DateWindow, type Metric, type Observation } from './domain/contracts.ts';
@@ -14,7 +13,7 @@ import { answerFromReport, describeDataGaps } from './assistant/local-report.ts'
 import { dailyProjection, operatorFigures } from './runtime/measurements.ts';
 import { dailyDisagreement, predatesObservedDay } from './algorithms/daily-observations.ts';
 
-import { createRunStore, declarationOf, type RunStoreOptions } from './runtime/run-store.ts';
+import { createRunStore, type RunStoreOptions } from './runtime/run-store.ts';
 import { HttpRequestError, versionOf } from './runtime/requests.ts';
 export type { RunStoreOptions } from './runtime/run-store.ts';
 
@@ -253,7 +252,7 @@ export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Prom
       if (contentLength !== undefined && bytes !== Number(contentLength)) {
         return finish(new HttpRequestError(400, 'Content-Length does not match request body'));
       }
-      try { finish(undefined, JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      try { finish(undefined, JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))); }
       catch { finish(new HttpRequestError(400, 'Invalid JSON request body')); }
     }
     function onError(): void { finish(new HttpRequestError(400, 'Request body could not be read')); }
@@ -337,6 +336,15 @@ async function serveFile(requestPath: string, response: ServerResponse): Promise
   }
 }
 
+async function withClient<T>(response:ServerResponse,read:(signal:AbortSignal)=>Promise<T>){
+  const controller=new AbortController();
+  const closed=()=>{if(!response.writableEnded)controller.abort();};
+  response.once?.('close',closed);
+  if(response.destroyed)closed();
+  try{return await read(controller.signal);}
+  finally{response.off?.('close',closed);}
+}
+
 export async function handleAppRequest(request: IncomingMessage, response: ServerResponse,
   runStore: RunStore = standaloneRunStore, contextTokenCounter?: (text:string)=>number): Promise<void> {
   try {
@@ -360,7 +368,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Assistant endpoint does not accept query parameters');
-      const { runId, message } = await readAssistantMessage(request);
+      const { runId, message } = await runStore.receive(()=>readAssistantMessage(request));
       if (!runId) {
         return sendJson(response, 200, assistantGuide(message));
       }
@@ -411,26 +419,18 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Validation endpoint does not accept query parameters');
-      const dataset = await readBusinessDataset(request);
+      const dataset = await runStore.receive(()=>readBusinessDataset(request));
       return sendJson(response, 200, {...buildDatasetValidationSummary(dataset), inputVersion:versionOf(dataset)});
     }
     if (url.pathname === '/api/diagnose-dataset') {
       if (request.method !== 'POST') throw new HttpRequestError(405, 'Method not allowed', 'POST');
       requireSameOriginForPost(request, localHost);
       if (url.searchParams.size) throw new HttpRequestError(400, 'Import endpoint does not accept query parameters');
-      const dataset = await readBusinessDataset(request);
-      const report = await diagnoseWithTools(
-        dataset.diagnosisCase, createSnapshotReadTools(dataset,versionOf(dataset)), {
-          contextTokenCounter,
-          synthetic: dataset.synthetic,
-          provenance: dataset.provenance ?? 'unverified-user-json',
-        });
-      const sourceDeclaration = declarationOf(dataset);
-      return sendJson(response, 200, {
-        dashboard: { ...buildDashboard(report), sourceDeclaration },
-        report: { ...report, outcome:businessOutcome(report), figures:operatorFigures(report), sourceDeclaration },
-        sourceDeclaration,
-      });
+      const dataset = await runStore.receive(()=>readBusinessDataset(request));
+      if(request.headers['idempotency-key']!==undefined)
+        throw new HttpRequestError(400,'Use /api/runs for idempotent submissions',undefined,'KEY_REQUIRES_JOB');
+      const data=await withClient(response,signal=>runStore.diagnoseNow(dataset,request.headers['x-input-version'],signal));
+      return sendJson(response,200,data);
     }
     if (url.pathname === '/api/operations') {
       if (request.method !== 'GET') throw new HttpRequestError(405,'Method not allowed','GET');
@@ -441,7 +441,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
     if (cancel) {
       if (request.method !== 'POST') throw new HttpRequestError(405,'Method not allowed','POST');
       requireSameOriginForPost(request,localHost);
-      const intent=await readJsonBody(request);
+      const intent=await runStore.receive(()=>readJsonBody(request));
       if(url.searchParams.size||!intent||typeof intent!=='object'||Array.isArray(intent)||Object.keys(intent).length) {
         throw new HttpRequestError(400,'Cancellation expects an empty JSON object');
       }
@@ -451,7 +451,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if (request.method === 'POST') {
         requireSameOriginForPost(request, localHost);
         if (url.searchParams.size) throw new HttpRequestError(400, 'Run creation does not accept query parameters');
-        const dataset = await readBusinessDataset(request);
+        const dataset = await runStore.receive(()=>readBusinessDataset(request));
         const accepted = runStore.submit(dataset, request.headers['idempotency-key'], request.headers['x-input-version']);
         return sendJson(response, 202, accepted, { location: accepted.statusUrl });
       }
@@ -592,11 +592,13 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       const caseId = supplied[0] ?? makeCorpus()[0]!.diagnosisCase.caseId;
       const fixture = getFixture(caseId);
       if (!fixture) return sendJson(response, 404, { error: 'Unknown synthetic case' });
-      const report = await diagnoseFixture(fixture, {contextTokenCounter});
+      const report=await withClient(response,signal=>runStore.immediate(
+        active=>diagnoseFixture(fixture,{contextTokenCounter,signal:active}),signal));
       return sendJson(response, 200, url.pathname === '/api/dashboard' ? buildDashboard(report) : report);
     }
     return serveFile(url.pathname, response);
   } catch (error) {
+    if(response.destroyed||response.writableEnded)return;
     if (error instanceof HttpRequestError) return sendJson(response, error.status,
       { error:error.message, ...(error.code ? {code:error.code} : {}) },
       error.allow ? {allow:error.allow} : error.status===429 ? {'retry-after':'1'} : {});

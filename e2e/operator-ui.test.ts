@@ -423,3 +423,23 @@ test('a CSV can be dropped or chosen from the keyboard. Invalid drops never repl
   assert.equal(await page.isVisible('#csv-drop-error'),false);
   assert.doesNotMatch(await page.innerText('#csv-file-name'),/每日销量/);
 });
+
+test('operations detail explains per-metric reads without putting business identifiers or raw labels in telemetry',async t=>{
+  const {page}=await workbench(t);
+  await page.click('#demo-run');
+  await page.waitForSelector('#result-overview:visible');
+  await page.locator('#operations>summary').click();
+  await page.locator('#operations-tools').filter({hasText:/可售库存/}).waitFor();
+  await page.locator('#operations-tools summary').click();
+  await page.locator('#operations-tools tbody').waitFor();
+  assert.equal(await page.locator('#operations-tools tbody tr').count(),3);
+  assert.match(await page.innerText('#operations-tools'),/访客/);
+  assert.match(await page.innerText('#operations-tools'),/P95/);
+  assert.doesNotMatch(await page.innerText('#operations'),/p-6e73ee6e|run-[a-z0-9-]+|stock_on_hand/);
+  await page.setViewportSize({width:360,height:800});
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.route('**/api/operations',r=>r.abort('failed'),{times:1});
+  await page.click('#operations-refresh');
+  await page.locator('#operations-stamp').filter({hasText:/无法读取/}).waitFor();
+  assert.equal(await page.locator('#operations-tools tbody tr').count(),0);
+});

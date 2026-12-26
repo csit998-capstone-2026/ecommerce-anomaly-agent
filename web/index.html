@@ -98,6 +98,18 @@
               <summary>运行状况</summary>
               <div class="operations-detail">
                 <dl id="operations-stats" aria-label="本次服务运行状态"></dl>
+                <p id="operations-load"></p>
+                <details id="operations-tools">
+                  <summary>指标读取详情</summary>
+                  <div class="table-scroll">
+                    <table><caption class="sr-only">本次本地服务的实际指标读取统计</caption>
+                      <thead><tr><th scope="col">指标</th><th scope="col">读取</th><th scope="col">返回行数</th>
+                      <th scope="col">读取失败</th><th scope="col">中止</th><th scope="col">P50</th><th scope="col">P95</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p id="operations-routes"></p>
+                </details>
                 <div><p id="operations-stamp" role="status"></p><button class="secondary-button" type="button" id="operations-refresh">刷新状态</button></div>
               </div>
             </details>
