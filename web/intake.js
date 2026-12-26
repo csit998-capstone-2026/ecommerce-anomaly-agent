@@ -1,5 +1,28 @@
 import { preflightNote } from './business-view.js';
 
+// Match the version protocol in src/runtime/requests.ts. Only object keys are sorted.
+function normalized(value,depth=0){
+  if(depth>32||typeof value==='number'&&!Number.isFinite(value))throw new Error('Invalid dataset structure');
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  if(Array.isArray(value))return '['+value.map(v=>normalized(v,depth+1)).join(',')+']';
+  return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+normalized(value[k],depth+1)).join(',')+'}';
+}
+export async function browserVersion(data){
+  const bytes=new TextEncoder().encode(normalized(data));
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function preflightMatches(data,validation){
+  const expected=data.diagnosisCase,actual=validation?.scope;
+  if(!actual||!expected||validation.valid!==true||validation.observationCount!==data.observations.length)return false;
+  if(actual.storeId!==expected.storeId||actual.skuId!==expected.skuId)return false;
+  for(const period of ['baselineWindow','anomalyWindow']){
+    if(!actual[period]||!expected[period]||actual[period].start!==expected[period].start||
+       actual[period].end!==expected[period].end)return false;
+  }
+  return await browserVersion(data)===validation.inputVersion;
+}
+
 const how={
   structure:'请提供完整的诊断信息和记录数组。', version:'请使用 schemaVersion 1。',
   required:'标识与来源必填，请检查空字符串。',declaration:'来源说明应为文本，合成标记应为布尔值。',

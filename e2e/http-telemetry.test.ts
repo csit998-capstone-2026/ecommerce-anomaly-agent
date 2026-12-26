@@ -88,6 +88,9 @@ test('R43: operator sees matching reference and remedy after an actual preflight
   await page.locator('#validation-summary').filter({hasText:id}).waitFor({state:'attached'});
   assert.match(await page.textContent('#validation-summary'),/记录|第 2/);
   await page.locator('#operations>summary').press('Enter');
+  // The nested disclosure is inserted after a network round trip. press() alone
+  // can send Enter to the still-focused parent, closing it before data arrives.
+  await page.locator('#operations-http>summary').waitFor({state:'visible'});
   await page.locator('#operations-http>summary').press('Enter');
   await page.waitForSelector('#operations-issues li');
   const box=await page.innerText('#operations-http');

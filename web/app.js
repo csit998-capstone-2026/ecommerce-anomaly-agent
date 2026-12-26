@@ -1,5 +1,5 @@
 import { createReviewPanel } from './supplements.js';
-import { showIntake, intakeMessage } from './intake.js';
+import { showIntake, intakeMessage, preflightMatches } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
 import { requestKey, closeRequest, releaseRequest, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
@@ -64,7 +64,7 @@ const currentView = {
   validation: null, activeRunId: null, activeRunFromHistory: false,
   completedRunId: null, assistantBusy: false, pollTimer: null, apiAvailable: false,
   activeVersion: null, historyEpoch: 0, pollEpoch: 0, chatEpoch: 0, preflightEpoch: 0,
-  history: null, submitting:false, activeStatus:null, demoRunId: null, csvRevision: 0, runSelection: 0,
+  history: null, submitting:false, activeStatus:null, demoRunId: null, validatedBody:null, sourceRevision: 0, runSelection: 0,
 };
 
 function isDashboardPayload(value) {
@@ -1217,6 +1217,35 @@ function datasetDeclaration(dataset) {
   return `来源：${dataset?.provenance || '未声明'}；合成数据：${synthetic}。系统不验证来源真实性。`;
 }
 
+function showSubmissionScope(){
+  const box=$('#submit-scope');
+  box.replaceChildren();
+  const {validation,dataset,activeRunFromHistory,activeVersion}=currentView;
+  box.hidden=!validation;
+  if(!validation)return;
+  const scope=validation.scope;
+  function add(tag,content,cls=''){
+    const item=document.createElement(tag);
+    item.className=cls;item.textContent=content;box.append(item);
+  }
+  const origin=publicSnapshot(validation)?'UCI 公开汇总':dataset.synthetic===true?'合成数据':
+    dataset.synthetic===false?'自述业务数据，未核验':'来源性质未声明';
+  add('strong','已预检 · 门店 '+scope.storeId+' · 商品 '+scope.skuId);
+  const range=w=>w.start+' 至 '+w.end;
+  add('span','对照期 '+range(scope.baselineWindow)+'  /  异常期 '+range(scope.anomalyWindow));
+  add('span',origin+' · '+validation.observationCount+' 条观测 · 版本 '+validation.inputVersion.slice(0,10));
+  if(activeRunFromHistory&&activeVersion!==validation.inputVersion){
+    add('span','正在查看另一份历史任务。再次启动会分析上方已预检的数据。','history-warning');
+  }
+}
+
+function clearApproval(){
+  currentView.validation=null;
+  currentView.validatedBody=null;
+  $('#run-button').disabled=true;
+  showSubmissionScope();
+}
+
 function resetResult() {
   renderReview(null);
   currentView.revisionJump=null;
@@ -1238,6 +1267,7 @@ function resetResult() {
   currentView.importedFile = null;
   currentView.activeRunId = null;
   currentView.activeRunFromHistory = false;
+  showSubmissionScope();
   clearTimeout(currentView.pollTimer);
   setChatContext(null);
   $('#result-overview').hidden = true;
@@ -1262,6 +1292,7 @@ function openHistoryRun(runId,version,jump=false) {
   currentView.activeRunId = runId;
   currentView.activeRunFromHistory = true;
   currentView.activeVersion=version??currentView.history?.runs.find(row=>row.runId===runId)?.inputVersion??null;
+  showSubmissionScope();
   $('#run-status').textContent = '正在读取任务 ' + runId + '……';
   $('#run-progress').replaceChildren();
   $('#run-refresh').hidden = false;
@@ -1282,7 +1313,7 @@ function setDataset(dataset, name, isExample = false, kind = 'json') {
   currentView.datasetName = name;
   currentView.datasetKind = isExample ? 'example' : kind;
   currentView.datasetVersion++;
-  currentView.validation = null;
+  clearApproval();
   $('#dataset-summary').className = 'dataset-summary';
   $('#dataset-summary').innerHTML = `<strong>${escapeHtml(name)}</strong><span>${escapeHtml(number(dataset.observations.length))} 条观测记录 · 门店 ${escapeHtml(dataset.diagnosisCase.storeId)} · SKU ${escapeHtml(dataset.diagnosisCase.skuId)}</span>${isExample ? '<span class="data-badge demo">内置合成示例 · 非真实业务</span>' : kind === 'csv' ? '<span class="data-badge demo">CSV 来源由上传者声明，未核验</span>' : ''}`;
   $('#dataset-declaration').textContent = datasetDeclaration(dataset);
@@ -1310,7 +1341,8 @@ function renderValidation(data) {
 async function validateDataset(version = currentView.datasetVersion) {
   if (!currentView.datasetBody) return;
   const epoch=++currentView.preflightEpoch;
-  currentView.validation = null;
+  clearApproval();
+  const body=currentView.datasetBody;
   showStep(2);
   $('#validate-button').disabled = true;
   $('#run-button').disabled = true;
@@ -1325,8 +1357,21 @@ async function validateDataset(version = currentView.datasetVersion) {
       setImportStatus('公开样例版本不匹配，无法作为内置样例运行。','error');
       return;
     }
-    currentView.validation = result;
+    const consistent=await preflightMatches(JSON.parse(body),result);
+    if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch || currentView.datasetBody!==body) return;
+    if(!consistent){
+      const warning='预检范围或输入版本不一致，已停止提交。请重新预检。';
+      $('#validation-summary').className='validation-summary error';
+      $('#validation-summary').textContent=warning;
+      $('#validation-metrics').replaceChildren();
+      setImportStatus(warning,'error');
+      if(currentView.datasetKind==='csv')setCsvStatus(warning,'error');
+      return;
+    }
     renderValidation(result);
+    currentView.validation=result;
+    currentView.validatedBody=body;
+    showSubmissionScope();
     showStep(3);
     $('#run-button').disabled = currentView.submitting || ['queued','running'].includes(currentView.activeStatus);
     if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
@@ -1335,7 +1380,7 @@ async function validateDataset(version = currentView.datasetVersion) {
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
   } catch (error) {
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
-    currentView.validation = null;
+    clearApproval();
     $('#validation-summary').className = 'validation-summary error';
     $('#validation-summary').textContent = '预检失败。'+intakeMessage(error)+requestReference(error);
     $('#validation-metrics').innerHTML = '';
@@ -1460,6 +1505,7 @@ async function pollRun(runId) {
       return;
     }
     currentView.activeVersion=run.inputVersion;
+    showSubmissionScope();
     renderRunState(run);
     if (run.status === 'queued' || run.status === 'running') {
       currentView.pollTimer = setTimeout(() => { void pollRun(runId); }, 1200);
@@ -1493,6 +1539,12 @@ async function pollRun(runId) {
 
 async function submitRun(isDemo = false) {
   if (currentView.submitting || !currentView.validation || !currentView.datasetBody) return;
+  if(currentView.validatedBody!==currentView.datasetBody){
+    clearApproval();
+    $('#validation-summary').textContent='数据已更改，请重新预检。';
+    $('#validation-metrics').replaceChildren();
+    return;
+  }
   const version=currentView.validation.inputVersion;
   const key=requestKey(version);
   if(!key){
@@ -1539,7 +1591,7 @@ async function submitRun(isDemo = false) {
     const code=error?.status;
     if([400,403,409,410,412,413,415,422,428].includes(code))closeRequest(version,key);
     if(code===412){
-      currentView.validation=null;
+      clearApproval();
       $('#validation-summary').textContent='预检结果与提交的内容不一致，请重新预检。';
       $('#validation-summary').className='validation-summary error';
       $('#validation-metrics').replaceChildren();
@@ -1654,27 +1706,33 @@ function enableCsvDrop(){
   });
 }
 
-function onCsvEdit() {
-  currentView.csvRevision++;
+function beginInput(kind) {
+  // Even a parse error is a new intent. No earlier file or demo may reclaim the form.
+  const revision=++currentView.sourceRevision;
   launchError='';
-  if (currentView.datasetKind !== 'csv') return;
-  // A preflight result only applies to the exact submitted file and metadata.
+  if(kind!=='demo'&&$('#demo-run').disabled)$('#demo-feedback').textContent='已切换到新的输入。';
+  if(!currentView.datasetBody)return revision;
   currentView.datasetVersion++;
-  currentView.dataset = currentView.datasetBody = currentView.datasetName = currentView.datasetKind = null;
-  currentView.validation = null;
-  resetResult();
-  const message = 'CSV 表单已修改，请重新点击“载入 CSV 并预检”。';
-  setCsvStatus(message);
-  setImportStatus('上次 CSV 预检已失效。');
-  $('#dataset-summary').textContent = '等待载入修改后的 CSV。';
-  $('#dataset-declaration').textContent = '';
-  $('#validation-summary').className = 'validation-summary empty-state';
-  $('#validation-summary').textContent = message;
+  currentView.preflightEpoch++;
+  const wasCsv=currentView.datasetKind==='csv';
+  currentView.dataset=currentView.datasetBody=currentView.datasetName=currentView.datasetKind=null;
+  clearApproval();
+  if(wasCsv&&!currentView.activeRunFromHistory)resetResult();
+  else showStep(1);
+  const message=kind==='csv'?'CSV 表单已修改，请重新点击“载入 CSV 并预检”。':'已切换数据，请先完成新数据的预检。';
+  if(kind==='csv'||wasCsv)setCsvStatus(kind==='csv'?message:'已切换数据，需重新载入 CSV 才能诊断这份报表。');
+  setImportStatus('上一份数据的预检已失效。');
+  $('#dataset-summary').className='dataset-summary empty-state';
+  $('#dataset-summary').textContent=kind==='csv'?'等待载入修改后的 CSV。':'尚未载入新数据。';
+  $('#dataset-declaration').textContent='';
+  $('#validation-summary').className='validation-summary empty-state';
+  $('#validation-summary').textContent=message;
   $('#validation-metrics').replaceChildren();
-  $('#validate-button').disabled = true;
-  $('#run-button').disabled = true;
-  $('#run-button').textContent = '开始诊断';
+  $('#validate-button').disabled=true;
+  $('#run-button').textContent='开始诊断';
+  return revision;
 }
+function onCsvEdit(){beginInput('csv')}
 
 function localInputToIso(value, label) {
   if (!value) throw new Error(`请填写${label}，不能用当前时间代替。`);
@@ -1693,17 +1751,16 @@ async function handleCsvSubmit(event) {
   const file = $('#csv-file').files?.[0];
   if (!file) { setCsvStatus('请选择按日 CSV 文件。', 'error'); return; }
   const button = $('#csv-submit');
-  const { csvRevision, runSelection } = currentView;
+  if(button.disabled)return;
+  const sourceRevision=beginInput('csv');
+  const {runSelection}=currentView;
   button.disabled = true;
   button.textContent = '正在转换…';
   setCsvStatus('正在检查 CSV 格式与报表元数据……');
   try {
     if(csvFileError(file))throw new Error(csvFileError(file));
     const {csvText,scope} = await selectedCsv(file);
-    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) {
-      setCsvStatus('输入或任务已切换，如需使用此 CSV，请重新点击“载入 CSV 并预检”。');
-      return;
-    }
+    if (sourceRevision !== currentView.sourceRevision || runSelection !== currentView.runSelection) return;
     const sourceName = $('#csv-source').value.trim();
     const storeId = $('#csv-store-id').value.trim();
     const skuId = $('#csv-sku-id').value.trim();
@@ -1721,7 +1778,7 @@ async function handleCsvSubmit(event) {
       anomalyWindow: { start: $('#csv-anomaly-start').value, end: $('#csv-anomaly-end').value },
     };
     const caseId = await dailyCaseId(csvText,storeId,skuId,scope,selectedDatesOnly?windows:null);
-    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) return;
+    if (sourceRevision !== currentView.sourceRevision || runSelection !== currentView.runSelection) return;
     const dataset = buildDatasetFromDailyCsv({
       csvText, scope, storeId, skuId, allowMissingMetrics:$('#csv-partial').checked,
       selectedDatesOnly, ...windows,
@@ -1733,7 +1790,7 @@ async function handleCsvSubmit(event) {
     setDataset(dataset, file.name, false, 'csv');
     setCsvStatus(`${file.name} 已转换为单店单 SKU 数据，正在进行服务端预检。来源和数据性质仅为你的声明，尚未经核验。`, 'success');
   } catch (error) {
-    if (csvRevision !== currentView.csvRevision || runSelection !== currentView.runSelection) return;
+    if (sourceRevision !== currentView.sourceRevision || runSelection !== currentView.runSelection) return;
     setCsvStatus(`CSV 导入失败：${error?.message || '请检查文件和表单。'}${currentView.datasetName ? ` 当前仍使用 ${currentView.datasetName}。` : ' 当前未载入数据。'}`, 'error');
   } finally {
     button.disabled = false;
@@ -1759,6 +1816,7 @@ async function handleDatasetFileChange(event) {
   const input = event.target;
   const file = input.files?.[0];
   if (!file) return;
+  const revision=beginInput('json');
   const selection = currentView.runSelection;
   input.disabled = true;
   try {
@@ -1766,9 +1824,10 @@ async function handleDatasetFileChange(event) {
     let dataset;
     try { dataset = JSON.parse(await file.text()); }
     catch { throw new Error('JSON 格式无效，请检查文件内容。'); }
-    if (selection !== currentView.runSelection) return;
+    if (selection !== currentView.runSelection||revision!==currentView.sourceRevision) return;
     setDataset(dataset, file.name);
   } catch (error) {
+    if (selection !== currentView.runSelection||revision!==currentView.sourceRevision) return;
     setImportStatus(`无法载入文件：${error?.message || '读取失败。'}${currentView.datasetName ? ` 当前仍使用 ${currentView.datasetName}。` : ' 当前未载入数据。'}`, 'error');
   } finally {
     input.value = '';
@@ -1793,8 +1852,8 @@ async function runDemo(publicSku=null) {
   const button = $('#demo-run');
   const selector = $('#demo-sample');
   const feedback = $('#demo-feedback');
+  const draftRevision=beginInput('demo');
   const selection = currentView.runSelection;
-  const draftRevision=currentView.csvRevision;
   const id = selector.value;
   button.disabled = selector.disabled = true;
   feedback.textContent = '正在读取经营报表…';
@@ -1804,7 +1863,7 @@ async function runDemo(publicSku=null) {
       '/api/datasets/basket-example' : ['steady','joint','gap','timing'].includes(id)
         ? '/api/datasets/examples/'+id : '/api/datasets/samples/' + encodeURIComponent(id);
     const dataset = await fetchJson(exampleUrl);
-    if (currentView.runSelection !== selection||draftRevision!==currentView.csvRevision) return;
+    if (currentView.runSelection !== selection||draftRevision!==currentView.sourceRevision) return;
     if(publicSku&&(dataset.diagnosisCase?.skuId!==publicSku||hasDraft()||
         [...document.querySelectorAll('#review-panel input')].some(el=>el.value)))throw Error('Changed selection');
     if (dataset.synthetic !== !isPublic) throw new Error('示例来源与选择不符，已停止。');
@@ -1813,7 +1872,7 @@ async function runDemo(publicSku=null) {
     const demoSelection = currentView.runSelection;
     feedback.textContent = '正在预检示例数据…';
     await validation;
-    if (currentView.runSelection !== demoSelection||draftRevision!==currentView.csvRevision) return;
+    if (currentView.runSelection !== demoSelection||draftRevision!==currentView.sourceRevision) return;
     if (!currentView.validation) {
       feedback.textContent = $('#validation-summary').textContent;
       return;
@@ -1823,6 +1882,7 @@ async function runDemo(publicSku=null) {
       feedback.textContent = $('#run-error').textContent || '任务未提交，请重试。';
     }
   } catch (error) {
+    if (draftRevision!==currentView.sourceRevision) return;
     feedback.textContent = '示例载入失败，请检查本地服务后重试。';
   } finally {
     button.disabled = selector.disabled = false;
@@ -1831,15 +1891,17 @@ async function runDemo(publicSku=null) {
 
 async function loadExampleDataset() {
   const button = $('#load-example');
+  const revision=beginInput('example');
   const selection = currentView.runSelection;
   button.disabled = true;
   button.textContent = '正在载入…';
   try {
     const dataset = await fetchJson('/api/datasets/example');
-    if (selection !== currentView.runSelection) return;
+    if (selection !== currentView.runSelection||revision!==currentView.sourceRevision) return;
     if (dataset?.synthetic !== true) throw new Error('示例接口未标明 synthetic=true，已拒绝载入。');
     setDataset(dataset, '内置合成示例', true);
   } catch (error) {
+    if (selection !== currentView.runSelection||revision!==currentView.sourceRevision) return;
     setImportStatus(`合成示例载入失败：${error?.message || '服务不可用。'}`, 'error');
   } finally {
     button.disabled = false;
