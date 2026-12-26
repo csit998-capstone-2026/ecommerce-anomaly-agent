@@ -85,12 +85,77 @@ function showAdapters(details,stats){
     '包括同步与后台导入，累计行数包含重查。仅统计读取耗时，每项保留最近 '+stats.window+' 次样本，μs 表示微秒。';
 }
 
+const operationNames={validate:'数据预检',submit:'提交诊断',progress:'查询任务',preview:'预览补查',
+  revise:'提交复核',cancel:'取消任务',export:'下载报告',diagnose:'即时诊断',assistant:'报告问答',
+  dataset:'读取样例',evaluation:'实验结果',other:'其他请求'};
+const remedies={
+  interrupted:'连接提前断开。先到近期任务确认是否已受理，再重试同一份数据。',
+  version:'数据或报告版本有变化，请重新预检或打开最新报告。',
+  duplicate:'该提交与已受理的任务存在冲突，请先在近期任务确认版本。',
+  busy:'当前请求较多，请稍后重试。',
+  gone:'记录或资源已不存在，请刷新页面核对。',
+  access:'请在本机服务页面发起请求。',
+  input:'请检查输入格式、文件大小及必填信息。',
+  timeout:'请求超时，请先确认任务状态，必要时重试。',
+  service:'服务暂不可用，恢复后请刷新状态。',
+  state:'状态已经变化，请刷新查询。若实验数据未就绪，可继续使用经营诊断。',
+  internal:'服务处理异常，请保留请求编号并核对当前版本。',
+  integrity:'数据与预期版本不一致，已停止返回结果。请重新核对数据来源。',
+};
+export function requestReference(error){
+  return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(error?.requestId)?' 请求编号 '+error.requestId:'';
+}
+
+function showRequests(host,http){
+  const output=host.querySelector('#operations-requests');
+  const info=host.querySelector('#operations-guide');
+  const history=host.querySelector('#operations-issues');
+  const rows=host.querySelector('tbody');
+  rows.replaceChildren();
+  output.textContent=info.textContent='';
+  history.replaceChildren();
+  host.hidden=!http?.counts;
+  if(host.hidden)return;
+  const counts=http.counts;
+  const problems=counts.rejected+counts.failed+counts.disconnected;
+  host.querySelector('summary').textContent='请求排查'+(problems?' · '+problems+' 次未正常返回':'');
+  output.textContent='收到 '+counts.total+' 次 · 处理中 '+counts.active+' · 正常响应 '+counts.responded+
+    ' · 请求被拒 '+counts.rejected+' · 服务异常 '+counts.failed+' · 断开 '+counts.disconnected;
+  for(const {operation,counts:n,latency} of http.operations){
+    const tr=document.createElement('tr');
+    for(const value of [operationNames[operation]||'其他',n.total,n.rejected,n.failed,n.disconnected,
+      duration(latency.p50),duration(latency.p95)]){
+      const cell=document.createElement(tr.cells.length?'td':'th');
+      if(!tr.cells.length)cell.scope='row';
+      cell.textContent=String(value);
+      tr.append(cell);
+    }
+    rows.append(tr);
+  }
+  const count=http.issues.length;
+  info.textContent='HTTP 回执与任务结果分开统计。每项耗时取最近 '+http.window+
+    ' 次有响应的请求。健康检查和本页刷新不计入。'+(count?'以下为最近 '+count+' 条异常记录，最多保留 '+http.issueLimit+' 条。':'暂无异常请求。');
+  for(const entry of http.issues){
+    const li=document.createElement('li');
+    const title=document.createElement('strong');
+    title.textContent=(operationNames[entry.operation]||'其他请求')+' · '+(entry.status?'HTTP '+entry.status:'连接断开')+
+      ' · '+new Date(entry.at).toLocaleTimeString('zh-CN',{hour12:false})+' · '+duration(entry.elapsedMs);
+    const action=document.createElement('span');
+    action.textContent=remedies[entry.reason]||'请核对相应环节。';
+    const code=document.createElement('code');
+    code.textContent='请求编号 '+entry.id;
+    li.append(title,action,code);
+    history.append(li);
+  }
+}
+
 export function operationsPanel(fetchJson) {
   const box=document.querySelector('#operations');
   const output=document.querySelector('#operations-stats');
   const stamp=document.querySelector('#operations-stamp');
   const details=document.querySelector('#operations-tools');
   const load=document.querySelector('#operations-load');
+  const requests=document.querySelector('#operations-http');
   let epoch=0;
   async function refresh() {
     if (!box.open) return;
@@ -116,6 +181,7 @@ export function operationsPanel(fetchJson) {
         label.textContent=name;item.textContent=value;group.append(label,item);return group;
       }));
       showAdapters(details,data.adapters);
+      showRequests(requests,data.http);
       const direct=data.direct;
       const ingress=data.ingress;
       const limits=direct&&ingress?[
@@ -132,6 +198,7 @@ export function operationsPanel(fetchJson) {
       if(turn!==epoch)return;
       output.replaceChildren();
       showAdapters(details);
+      showRequests(requests);
       load.textContent='';
       stamp.textContent='暂时无法读取运行状态，请检查本地服务后刷新。';
     }

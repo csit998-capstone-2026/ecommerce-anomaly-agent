@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createRequestMetrics, requestId, recordIssue } from './runtime/http-telemetry.ts';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -35,10 +35,11 @@ function isMissingFile(error: unknown): boolean {
 
 function sendJson(response: ServerResponse, status: number, value: unknown,
   extraHeaders: Record<string, string> = {}): void {
+  if(status>=400&&value&&typeof value==='object'&&Object.hasOwn(value,'code'))recordIssue(response,(value as {code:unknown}).code);
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     ...RESPONSE_HEADERS,
-    'x-request-id':randomUUID(),
+    'x-request-id':requestId(response),
     ...extraHeaders,
     ...(status >= 400 ? { connection: 'close' } : {}),
   });
@@ -137,6 +138,7 @@ export function buildDashboard(report: DiagnosisReport) {
 
 type RunStore = ReturnType<typeof createRunStore>;
 const standaloneRunStore = createRunStore(buildDashboard);
+const standaloneMetrics = createRequestMetrics();
 
 export function readJsonBody(request: IncomingMessage, timeoutMs = 10_000): Promise<unknown> {
   const contentType = request.headers['content-type'];
@@ -275,7 +277,9 @@ async function withClient<T>(response:ServerResponse,read:(signal:AbortSignal)=>
 }
 
 export async function handleAppRequest(request: IncomingMessage, response: ServerResponse,
-  runStore: RunStore = standaloneRunStore, contextTokenCounter?: (text:string)=>number): Promise<void> {
+  runStore: RunStore = standaloneRunStore, contextTokenCounter?: (text:string)=>number,
+  metrics=standaloneMetrics): Promise<void> {
+  metrics.begin(response,request.method,request.url);
   try {
     const localHost = requireLocalHost(request);
     const target = request.url ?? '/';
@@ -381,7 +385,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
     if (url.pathname === '/api/operations') {
       if (request.method !== 'GET') throw new HttpRequestError(405,'Method not allowed','GET');
       if (url.searchParams.size) throw new HttpRequestError(400,'No query parameters allowed');
-      return sendJson(response,200,runStore.operations());
+      return sendJson(response,200,{...runStore.operations(),http:metrics.snapshot()});
     }
     const correction=/^\/api\/runs\/(run-[0-9a-f-]{36})\/supplements(\/preview)?$/.exec(url.pathname);
     if(correction){
@@ -429,7 +433,7 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
       if(download[2]==='brief'){
         const body=renderBrief(run.report);
         response.writeHead(200,{...RESPONSE_HEADERS,'content-type':'text/html; charset=utf-8',
-          'content-security-policy':briefPolicy,'x-request-id':randomUUID(),
+          'content-security-policy':briefPolicy,'x-request-id':requestId(response),
           'content-disposition':'attachment; filename="diagnosis-brief-'+runId+'.html"'});
         return response.end(body);
       }
@@ -576,8 +580,9 @@ export async function handleAppRequest(request: IncomingMessage, response: Serve
 
 export function createAppRequestHandler(options: RunStoreOptions = {}) {
   const runStore = createRunStore(buildDashboard, options);
+  const metrics = createRequestMetrics();
   const handler = (request: IncomingMessage, response: ServerResponse) =>
-    handleAppRequest(request, response, runStore, options.contextTokenCounter);
+    handleAppRequest(request, response, runStore, options.contextTokenCounter, metrics);
   return Object.assign(handler, { stop: () => runStore.stop() });
 }
 

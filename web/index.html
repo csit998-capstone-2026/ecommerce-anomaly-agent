@@ -112,6 +112,20 @@
                   </div>
                   <p id="operations-routes"></p>
                 </details>
+                <details id="operations-http" hidden>
+                  <summary>请求排查</summary>
+                  <p id="operations-requests"></p>
+                  <div class="table-scroll" role="region" aria-label="各类请求统计，可横向滚动" tabindex="0">
+                    <table><caption class="sr-only">自本机服务启动以来的请求及最近响应耗时</caption>
+                      <thead><tr><th scope="col">请求环节</th><th scope="col">收到</th>
+                      <th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">断开</th>
+                      <th scope="col">P50</th><th scope="col">P95</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p id="operations-guide"></p>
+                  <ol id="operations-issues" aria-label="最近的异常请求"></ol>
+                </details>
                 <div><p id="operations-stamp" role="status"></p><button class="secondary-button" type="button" id="operations-refresh">刷新状态</button></div>
               </div>
             </details>

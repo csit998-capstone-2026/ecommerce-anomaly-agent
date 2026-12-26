@@ -1,7 +1,7 @@
 import { createReviewPanel } from './supplements.js';
 import { showIntake, intakeMessage } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
-import { requestKey, closeRequest, matchesRun, publicSnapshot, renderTiming, operationsPanel } from './runtime-ui.js';
+import { requestKey, closeRequest, matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId, previewDailyCsv } from './daily-csv.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -381,7 +381,7 @@ async function sendAssistantMessage(rawMessage) {
     if (chatEpoch!==currentView.chatEpoch || runId !== currentView.completedRunId) return;
     $('#assistant-input').value = message;
     $('#assistant-feedback').className = 'error';
-    $('#assistant-feedback').textContent = `问答失败：${error?.name === 'AbortError' ? '请求超时' : error?.message || '服务不可用'}。问题已保留，可重试。`;
+    $('#assistant-feedback').textContent = `问答失败：${error?.name === 'AbortError' ? '请求超时' : error?.message || '服务不可用'}。问题已保留，可重试。`+requestReference(error);
   } finally {
     if(chatEpoch===currentView.chatEpoch) {
       setAssistantBusy(false);
@@ -1324,7 +1324,7 @@ async function validateDataset(version = currentView.datasetVersion) {
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
     currentView.validation = null;
     $('#validation-summary').className = 'validation-summary error';
-    $('#validation-summary').textContent = '预检失败。'+intakeMessage(error);
+    $('#validation-summary').textContent = '预检失败。'+intakeMessage(error)+requestReference(error);
     $('#validation-metrics').innerHTML = '';
     setImportStatus('数据尚未通过预检，诊断按钮保持禁用。修正文件或点击“重新预检”。', 'error');
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检失败。'+intakeMessage(error), 'error');
@@ -1469,7 +1469,7 @@ async function pollRun(runId) {
       return;
     }
     $('#run-error').hidden = false;
-    $('#run-error').textContent = `暂时无法刷新任务状态：${error?.name === 'AbortError' ? '请求超时' : error?.message || '连接失败'}。可点击“刷新任务状态”重试；任务可能仍在服务端执行。`;
+    $('#run-error').textContent = `暂时无法刷新任务状态：${error?.name === 'AbortError' ? '请求超时' : error?.message || '连接失败'}。可点击“刷新任务状态”重试；任务可能仍在服务端执行。`+requestReference(error);
     if (currentView.demoRunId === runId) $('#demo-feedback').textContent = $('#run-error').textContent;
   } finally { if(epoch===currentView.pollEpoch)renderAssistantEntry(); }
 }
@@ -1528,7 +1528,7 @@ async function submitRun(isDemo = false) {
       400:'数据未通过校验，请检查输入。',503:'服务正在关闭，请稍后重试。'})[code] ||
       '尚未确认提交结果。点击“重试提交”可取回同一次任务。';
     $('#run-error').hidden=false;
-    $('#run-error').textContent=hint+(error?.requestId?' 请求编号 '+error.requestId:'');
+    $('#run-error').textContent=hint+requestReference(error);
     $('#run-status').textContent='未取得本次提交的报告。';
     $('#run-button').disabled=!currentView.validation;
     $('#run-button').textContent=[409,410,412,400].includes(code)?'开始诊断':'重试提交';
@@ -1552,7 +1552,7 @@ async function cancelActive() {
     if([409,404].includes(error?.status))await pollRun(id);
     else{
       $('#run-error').hidden=false;
-      $('#run-error').textContent='取消未确认。请刷新任务状态，必要时再次取消。';
+      $('#run-error').textContent='取消未确认。请刷新任务状态，必要时再次取消。'+requestReference(error);
     }
   } finally {
     if(selection===currentView.runSelection)$('#run-cancel').disabled=false;

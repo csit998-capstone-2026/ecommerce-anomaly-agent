@@ -1,4 +1,4 @@
-import { requestKey, closeRequest, publicSnapshot } from './runtime-ui.js';
+import { requestKey, closeRequest, publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 
 const units={units_sold:'件',paid_orders:'单',visitors:'人',stock_on_hand:'件',price:'元',promotion_active:'0 否 / 1 是'};
@@ -164,7 +164,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         announce('确认后将新建报告，请核对日期和数值。');
         proposal.hidden=false;
       }catch(error){
-        if(live()&&epoch===ticket)announce(errorMessage(error,false),'error');
+        if(live()&&epoch===ticket)announce(errorMessage(error,false)+requestReference(error),'error');
       }finally{if(live()&&epoch===ticket)preview.disabled=false}
     });
     async function publish(){
@@ -185,7 +185,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh}){
         if(live())open(child.runId,inputVersion);
       }catch(error){
         if([409,410,412].includes(error.status))closeRequest(intentVersion,key);
-        if(live())announce(errorMessage(error,true),'error');
+        if(live())announce(errorMessage(error,true)+requestReference(error),'error');
       }finally{if(live()){submitting=false;components.forEach(el=>el.disabled=false)}}
     }
   }
