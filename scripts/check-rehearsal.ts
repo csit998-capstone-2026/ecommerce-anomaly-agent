@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {hash} from 'node:crypto';
+import {loadReference} from './operator-roundtrip-reference.ts';
 import {sourceSnapshot} from '../eval/source-snapshot.ts';
 import {applicationHash, rehearsalPlan} from './browser-rehearsal.ts';
 
@@ -54,8 +56,8 @@ export function checkBrowser(result:BrowserRun,expectedHash:string) {
 }
 
 type ReplayRun={startHash:string;finishHash:string;planned:number;step:number;passed:number;matchedReference:number;
-  failures:unknown[];events:{id:string;decision:string;matchedReference:boolean;reads:number;at:string;ms:number}[]};
-type Stored={label:{caseId:string;primary:string};default:{decision:string;reads:string[]}};
+  failures:unknown[];events:{id:string;decision:string;matchedReference:boolean;reads:number;at:string;ms:number;predictionDigest?:string}[]};
+type Stored={digest?:string;label:{caseId:string;primary:string};default:{decision:string;reads:string[]}};
 export function checkRoundTrip(result:ReplayRun,archive:Stored[],expectedHash:string) {
   assert.equal(result.startHash,expectedHash);
   assert.equal(result.finishHash,expectedHash);
@@ -69,6 +71,7 @@ export function checkRoundTrip(result:ReplayRun,archive:Stored[],expectedHash:st
     const row=remaining.get(item.id);
     assert.ok(row,'Unknown or duplicate replay input');
     assert.equal(item.decision,row.default.decision);
+    if(row.digest)assert.equal(item.predictionDigest,row.digest,'Prediction contents differ');
     assert.equal(item.reads,row.default.reads.length);
     assert.equal(item.matchedReference,item.decision===row.label.primary);
     if(item.matchedReference)correct++;
@@ -81,9 +84,26 @@ export function checkRoundTrip(result:ReplayRun,archive:Stored[],expectedHash:st
 }
 
 if(import.meta.main) {
-  const load=async (name:string)=>JSON.parse(await readFile(new URL('../eval/results/'+name+'.json',import.meta.url),'utf8'));
-  const http=checkHttp(await load('endurance-release'),(await sourceSnapshot()).sourceSha256);
-  const browser=checkBrowser(await load('browser-rehearsal-release'),await applicationHash());
-  const roundTrip=checkRoundTrip(await load('roundtrip-release'),(await load('confirmation-first')).rows,await applicationHash());
-  console.log(JSON.stringify({http,browser,roundTrip,unit:'milliseconds per complete local batch or UI round'},null,2));
+  const historical=process.argv[2]==='--historical';
+  if(process.argv[2]&&!historical)throw Error('Supported options: --historical');
+  const locked:Record<string,string>={
+    'confirmation-first':'c49a16fbd9d780d7a7f4ae4c0b60742974b9da5687376ec72bc9cbbf0c26482f',
+    'endurance-release':'9ee204bdaa73c5f5b068bc709c6884e3f20a9a6436b74a249c6928e46a420ab7',
+    'browser-rehearsal-release':'8259d6579fb75d56e2ff7c51b977e6ef284e6f8139f80178f649e23b6a255f25',
+    'roundtrip-release':'20df1152d67da02098b57c915bc5a85484acbf2528bbb10d91a7e1116aaba23d',
+  };
+  const load=async (name:string)=>{
+    const bytes=await readFile(new URL('../eval/results/'+name+'.json',import.meta.url));
+    if(historical)assert.equal(hash('sha256',bytes),locked[name]);
+    return JSON.parse(bytes.toString());
+  };
+  const tag=historical?'release':'operator';
+  const source=historical?'3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80':(await sourceSnapshot()).sourceSha256;
+  const application=historical?'555f08e671960c4dfc21c3d1a0a7f6c8eed97f5bdfff4bdf18229f6cefadf589':await applicationHash();
+  const reference=historical?await load('confirmation-first'):await loadReference();
+  const http=checkHttp(await load('endurance-'+tag),source);
+  const browser=checkBrowser(await load('browser-rehearsal-'+tag),application);
+  const roundTrip=checkRoundTrip(await load('roundtrip-'+tag),reference.rows,application);
+  console.log(JSON.stringify({historical,http,browser,roundTrip,unit:'milliseconds per complete local batch or UI round'},null,2));
+
 }

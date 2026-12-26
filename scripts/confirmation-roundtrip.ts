@@ -6,16 +6,17 @@ import {chromium} from 'playwright-core';
 import {createAppServer} from '../src/server.ts';
 import {localTokenizer} from '../src/experiments/replay.ts';
 import {applicationHash} from './browser-rehearsal.ts';
-import {confirmationData,decisionFor,scenarios as catalog} from './confirmation.ts';
+import {confirmationData,scenarios as catalog} from './confirmation.ts';
+import {loadReference,predictionOf,predictionDigest} from './operator-roundtrip-reference.ts';
 import {renderReview} from './confirmation-view.ts';
 
 type Options={profiles:number; step:number; scenarios?: Array<typeof catalog[number]>; saveTo?:string};
 type Event={id:string;scenario:string;profile:number;decision:string;matchedReference:boolean;
-  reads:number;at:string;ms:number};
+  reads:number;at:string;ms:number;predictionDigest:string};
 export async function roundTrip({profiles,step,scenarios=[...catalog],saveTo}:Options) {
   assert.ok(Number.isInteger(profiles)&&profiles>0&&profiles<=24);
   assert.ok(Number.isInteger(step)&&step>=0&&step<=60000);
-  const archive=JSON.parse(await readFile(new URL('../eval/results/confirmation-first.json',import.meta.url),'utf8'));
+  const archive=await loadReference();
   const data=confirmationData();
   const html=await renderReview();
   const browser=await chromium.launch();
@@ -29,7 +30,7 @@ export async function roundTrip({profiles,step,scenarios=[...catalog],saveTo}:Op
   const address=service.address();
   if (!address||typeof address==='string') throw Error('No local port');
   const origin='http://127.0.0.1:'+address.port;
-  const result={purpose:'Reproduce archived decisions including errors. No new cases or labels.',synthetic:true,
+  const result={purpose:'Recheck the approved operator decisions using files exported by the historical viewer. These are known regression cases.',synthetic:true,
     planned:profiles*scenarios.length,step,node:process.version,browser:browser.version(),
     startHash:await applicationHash(),finishHash:'',passed:0,matchedReference:0,
     events:[] as Event[],failures:[] as {id:string;message:string}[]};
@@ -76,11 +77,13 @@ export async function roundTrip({profiles,step,scenarios=[...catalog],saveTo}:Op
           assert.equal(response.status(),200);
           const report=await response.json();
           assert.deepEqual(report.diagnosisCase,input.diagnosisCase);
-          const v=report.verification;
-          const decision=decisionFor(v.status,report.ranking[0].cause);
-          const prediction={decision,status:v.status,reason:v.reason,reads:report.queriedMetrics,
-            initial:v.initialCause??null,later:v.laterCause??null};
-          assert.deepEqual(prediction,archive.rows[index].default);
+          const prediction=predictionOf(report);
+          const {decision}=prediction;
+          assert.equal(archive.rows[index]!.label.caseId,id);
+          assert.equal(report.runId,runId);
+          assert.equal(report.inputVersion,(await pre.json()).inputVersion);
+          assert.deepEqual(prediction,archive.rows[index]!.default);
+          assert.equal(predictionDigest(prediction),archive.rows[index]!.digest);
           await site.click('#result-ask');
           const [chat]=await Promise.all([site.waitForResponse(origin+'/api/assistant/messages'),
             site.click('[data-question="主要证据有哪些？"]')]);
@@ -92,7 +95,7 @@ export async function roundTrip({profiles,step,scenarios=[...catalog],saveTo}:Op
           await site.click('[data-view="workbench"]');
           assert.deepEqual(errors.splice(0),[]);
           const matchedReference=decision===data.labels[index].primary;
-          result.events.push({id,scenario,profile,decision,matchedReference,reads:prediction.reads.length,
+          result.events.push({id,scenario,profile,decision,matchedReference,reads:prediction.reads.length,predictionDigest:predictionDigest(prediction),
             at,ms:Math.round(performance.now()-begin)});
           result.passed++;
           if(matchedReference)result.matchedReference++;

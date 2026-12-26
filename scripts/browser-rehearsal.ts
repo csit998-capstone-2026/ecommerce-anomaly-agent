@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
 import {once} from 'node:events';
-import {writeFile,readFile} from 'node:fs/promises';
+import {glob,writeFile,readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {chromium} from 'playwright-core';
 import {createAppServer} from '../src/server.ts';
@@ -16,10 +17,20 @@ export function rehearsalPlan() {
     return {sample:samples[i%samples.length],module:1+i%5,width,height};
   });
 }
+const baseDir=new URL('../',import.meta.url);
+export async function applicationFiles(){
+  const paths=['web/**/*.{html,js,css,json}','data/rehearsal/*.json','data/uci-replay/example.json',
+    'data/mock-v1/files/examples/*.json','docs/confirmation-view/template.html',
+    'scripts/{operator-roundtrip-reference,confirmation,confirmation-view,confirmation-roundtrip,browser-rehearsal,endurance,check-rehearsal}.ts',
+    'eval/results/{operator-reference,operator-regression,operator-index,confirmation-first}.json','package-lock.json'];
+  const files=(await Array.fromAsync(glob(paths,{cwd:fileURLToPath(baseDir)}))).map(f=>f.replaceAll('\\','/'));
+  assert.ok(files.includes('web/index.html')&&files.includes('eval/results/operator-reference.json'));
+  return [...new Set(files)].sort();
+}
 export async function applicationHash() {
-  const files = await Promise.all(['index.html','app.js','daily-csv.js','styles.css','operator.css','runtime-ui.js','business-view.js'].map(n=>
-    readFile(new URL('../web/'+n,import.meta.url))));
-  return hash('sha256',Buffer.concat([...files,Buffer.from((await sourceSnapshot()).sourceSha256)]));
+  const paths=await applicationFiles();
+  const files=await Promise.all(paths.map(async name=>[name,hash('sha256',await readFile(new URL(name,baseDir)))]));
+  return hash('sha256',JSON.stringify([(await sourceSnapshot()).sourceSha256,files]));
 }
 
 async function exercise(rounds:number,intervalMs:number,record?:string) {
