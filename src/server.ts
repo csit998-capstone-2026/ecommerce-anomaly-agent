@@ -620,16 +620,34 @@ export function createAppRequestHandler(options: RunStoreOptions = {}) {
   const metrics = createRequestMetrics();
   const handler = (request: IncomingMessage, response: ServerResponse) =>
     handleAppRequest(request, response, runStore, options.contextTokenCounter, metrics);
-  return Object.assign(handler, { stop: () => runStore.stop() });
+  return Object.assign(handler, { stop:runStore.stop,shutdown:runStore.shutdown });
 }
 
 export function createAppServer(options: RunStoreOptions = {}) {
   const handler = createAppRequestHandler(options);
-  const server = createServer((request, response) => { void handler(request, response); });
+  const pending=new Set<ServerResponse>();
+  const server = createServer((request,response)=>{
+    if(closing)return sendJson(response,503,{error:'Service is stopping',code:'SHUTDOWN'});
+    pending.add(response);
+    response.once('close',()=>pending.delete(response));
+    void handler(request,response);
+  });
   server.on('close', handler.stop);
   server.requestTimeout = 15_000;
   server.headersTimeout = 10_000;
-  return server;
+  let closing:ReturnType<typeof handler.shutdown>|undefined;
+  function shutdown(graceMs=5000){
+    if(closing)return closing;
+    const drain=handler.shutdown(graceMs);
+    if(!server.listening)return closing=drain;
+    for(const response of pending)if(!response.headersSent)response.setHeader('Connection','close');
+    const closed=new Promise<void>(resolve=>server.close(()=>resolve()));
+    // Give a pending one-shot call a short window to return its final HTTP
+    // status. A client holding a partial request cannot keep the socket forever.
+    const cutoff=setTimeout(()=>server.closeAllConnections(),graceMs+500);
+    return closing=Promise.all([drain,closed]).then(([state])=>state).finally(()=>clearTimeout(cutoff));
+  }
+  return Object.assign(server,{shutdown});
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -642,6 +660,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     catch { throw Error('无法加载本地分词器，请在项目根目录执行 npm ci。'); }
   }
   const server = createAppServer(options);
+  const stop=()=>{
+    process.off('SIGINT',stop);
+    process.off('SIGTERM',stop);
+    void server.shutdown().then(state=>{
+      const detail=state.drained?'所有在途诊断均已结束。':
+        '已停止等待。尚有 '+state.pendingTasks+' 个执行名额、'+state.pendingReads+' 次读取、'+state.pendingUploads+' 次上传未退出。';
+      process.stdout.write('诊断服务已停止接单。'+detail+'\n');
+    });
+  };
+  process.once('SIGINT',stop);
+  process.once('SIGTERM',stop);
   server.listen(port, '127.0.0.1', () => {
     const address = server.address();
     if (address && typeof address === 'object') {

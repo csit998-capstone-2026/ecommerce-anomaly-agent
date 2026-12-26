@@ -75,7 +75,7 @@ const failureMessages:Record<FailureCode,string> = {
   tool_deadline:'指标读取超时，未生成诊断报告。请核对数据源，在运行状态中确认读取已退出后重试。',
   deadline:'任务超时，已停止等待。请检查数据源后重新诊断。',
   execution:'诊断任务失败，请检查数据或稍后重试。',
-  shutdown:'服务已关闭，任务未执行。',
+  shutdown:'服务已关闭，任务未完成。重启后请重新导入数据。',
   inconsistent:'报告与提交的数据范围不一致，结果已隔离。请重新提交正确的数据。'
 };
 const round = (ms:number) => Math.max(0, Math.round(ms));
@@ -167,7 +167,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(parent?.successorRunId===r.runId)parent.successorRunId=undefined;
     }
     // Seal the transition before the adapter's abort callback can run.
-    if(status==='cancelled'||code==='deadline') r.controller?.abort();
+    if(status==='cancelled'||code==='deadline'||code==='shutdown') r.controller?.abort();
   }
 
   function prepareViews(result:DiagnosisReport,inputVersion:string,sourceDeclaration:RunRecord['sourceDeclaration']){
@@ -474,6 +474,29 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     },disconnected,release=>lifetime?lifetime.close(release):release());
   }
 
+  function stop(){
+    stopped=true;
+    admission.stop();
+    for(const r of queued())finish(r,'failed','shutdown');
+  }
+  async function drain(graceMs:number){
+    const drained=await admission.drain(graceMs);
+    const {capacity,ingress}=admission.stats(0);
+    const result=Object.freeze({drained,pendingTasks:capacity.occupied,
+      pendingUploads:ingress.active,pendingReads:telemetry.snapshot().active});
+    if(!drained){
+      for(const r of records.values())if(r.status==='running')finish(r,'failed','shutdown');
+      admission.interrupt();
+    }
+    return result;
+  }
+  let closing:ReturnType<typeof drain>|undefined;
+  function shutdown(graceMs=5000){
+    if(!Number.isInteger(graceMs)||graceMs<0||graceMs>60000)throw RangeError('Invalid shutdown grace period');
+    stop();
+    return closing??=drain(graceMs);
+  }
+
   return {
     submit,preview,supplement,findReceipt,diagnoseNow,receive:admission.receive,immediate:admission.immediate,
     list:()=>({runs:[...records.values()].reverse().map(summarize),count:records.size,maxRecords,...retention}),
@@ -504,10 +527,6 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
         latency:{unit:'ms',window:200,queue:latency(times.map(t=>t.queue)),run:latency(times.map(t=>t.run))},
         keyRetentionMs,runTimeoutMs,queueTimeoutMs};
     },
-    stop(){
-      stopped=true;
-      admission.stop();
-      for(const r of queued())finish(r,'failed','shutdown');
-    },
+    stop,shutdown,
   };
 }
