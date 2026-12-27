@@ -26,7 +26,7 @@ function close(db?:DatabaseSync){
   try{if(db?.isOpen)db.close()}catch{/* Already revoked. Do not reuse this connection. */}
 }
 
-function medium(directory:string){
+function medium(directory:string,counts:{journalChecks:number}){
   const folder=resolve(directory),file=join(folder,'followup.sqlite');
   const dirId=()=>{
     const d=lstatSync(folder,{bigint:true});
@@ -45,9 +45,19 @@ function medium(directory:string){
     try{
       if(dirId()!==dir)throw changed();
       for(const postfix of ['','-journal','-wal','-shm']){
-        const f=lstatSync(file+postfix,{bigint:true,throwIfNoEntry:false});
-        if(!f){if(!postfix)throw offline();continue}
-        if(!f.isFile()||f.nlink!==1n||(f.mode&0o077n)||(!postfix&&id(f)!==mark))throw changed();
+        for(let attempt=0;;attempt++){
+          const f=lstatSync(file+postfix,{bigint:true,throwIfNoEntry:false});
+          if(!f){if(!postfix)throw offline();break}
+          if(!f.isFile()||(f.mode&0o077n))throw changed();
+          // A concurrent SQLite COMMIT can unlink a sidecar during lstat.
+          // Re-check that name once, never the database or the transaction.
+          if(postfix&&f.nlink===0n){
+            if(attempt)throw new Problem(503,'LEDGER_BUSY');
+            counts.journalChecks++;continue;
+          }
+          if(f.nlink!==1n||(!postfix&&id(f)!==mark))throw changed();
+          break;
+        }
       }
     }catch(e){throw problem(e)}
   }
@@ -90,7 +100,7 @@ function structure(db:DatabaseSync,initial:boolean){
 // Each callback and its observation of the last event share one SQLite transaction.
 export function connectLedger<T>(folder:string,prepare:(db:DatabaseSync)=>T,
     make:OpenFile=uri=>new DatabaseSync(uri)){
-  const counts={reopened:0,retriedReads:0,uncertain:0};
+  const counts={reopened:0,retriedReads:0,uncertain:0,journalChecks:0};
   let stopped=false,point:Point|null=null;
   let file:ReturnType<typeof medium>;
   function open(initial:boolean){
@@ -112,7 +122,7 @@ export function connectLedger<T>(folder:string,prepare:(db:DatabaseSync)=>T,
     }catch(e){close(db);throw e}
   }
   let active:ReturnType<typeof open>|undefined;
-  try{file=medium(folder);active=open(true)}
+  try{file=medium(folder,counts);active=open(true)}
   catch(e){const p=problem(e);throw p.code==='LEDGER_CHANGED'?offline():p}
   function drop(){const old=active;active=undefined;close(old?.db)}
   function run<R>(write:boolean,action:(views:T)=>R):R{
