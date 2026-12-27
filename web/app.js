@@ -2,7 +2,7 @@ import { evidenceIndex, mountReader } from './evidence-reader.js';
 import { createReviewPanel, linkReviewSlot } from './supplements.js';
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
-import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
+import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
 import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
@@ -542,6 +542,7 @@ function renderDashboard(data, fallback, observations) {
   $('#result-overview').dataset.outcome=run.outcome||'uncertain';
   renderKpis(data);
   renderSensitivity($('#sensitivity'),run.sensitivity,run.weekdays,$('#weekday-warning'));
+  renderOnsetReview($('#onset-review'),data);
   renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id),observations);
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
@@ -1440,6 +1441,7 @@ function resetResult() {
   clearTimeout(currentView.pollTimer);
   setChatContext(null);
   $('#result-overview').hidden = true;
+  renderOnsetReview($('#onset-review'),null);
   delete $('#result-overview').dataset.outcome;
   $('#diagnosis').hidden = true;
   $('#sources').hidden = true;

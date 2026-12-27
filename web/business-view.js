@@ -82,6 +82,112 @@ function addWeekdays(panel,warning,w,show){
   show('p','这里仅检查星期构成是否影响门槛判断。漏记的高销量日期仍可能改变结果，需核对原始记录。',readings);
 }
 
+// An influence check of the timing signal, separate from the two-period 10% screen.
+// It only uses the already authorized daily sales series. It cannot change the report.
+const dayStamp=date=>{
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return NaN;
+  const value=Date.parse(date+'T00:00:00Z');
+  return Number.isFinite(value)&&new Date(value).toISOString().slice(0,10)===date?value/86400000:NaN;
+};
+export function onsetSensitivity(baseline,anomaly,series){
+  const start=dayStamp(baseline?.start),end=dayStamp(baseline?.end);
+  const recent=dayStamp(anomaly?.start),last=dayStamp(anomaly?.end);
+  if(!Array.isArray(series)||!(start+13<=end&&end<recent&&recent<=last)||
+      series.length!==end-start+1+last-recent+1)return null;
+  const past=[],current=[],seen=new Set();
+  const sums=Array(7).fill(0n),counts=Array(7).fill(0);
+  let total=0n;
+  for(const row of series){
+    const day=dayStamp(row?.date),value=row?.units_sold;
+    if(!Number.isSafeInteger(value)||value<0||row?.metricStates?.units_sold!=='ok'||seen.has(day))return null;
+    seen.add(day);
+    const week=((day%7)+7)%7;
+    const entry={date:row.date,week,value};
+    if(start<=day&&day<=end){
+      past.push(entry);sums[week]+=BigInt(value);counts[week]++;total+=BigInt(value);
+    }else if(recent<=day&&day<=last)current.push(entry);
+    else return null;
+  }
+  const byDate=(a,b)=>a.date===b.date?0:a.date<b.date?-1:1;
+  past.sort(byDate);current.sort(byDate);
+  let comparisons=0,building=0;
+  const lows=Array.from({length:7},()=>[]);
+  // A later observation no lower than an earlier one cannot be the first crossing.
+  for(const row of current){
+    const list=lows[row.week];
+    if(list.length)building++;
+    if(!list.length||row.value<list.at(-1).value)list.push(row);
+  }
+  // Largest whole number for which 20 * sales * days < 17 * total.
+  const limit=(sum,n)=>sum===0n?-1:Number((17n*sum-1n)/(20n*BigInt(n)));
+  const overall=limit(total,past.length);
+  const weekdayLimits=sums.map((sum,w)=>limit(sum,counts[w]));
+  function first(excluded){
+    const global=excluded?limit(total-BigInt(excluded.value),past.length-1):overall;
+    const thresholds=weekdayLimits.slice();
+    if(excluded){
+      const w=excluded.week;
+      thresholds[w]=limit(sums[w]-BigInt(excluded.value),counts[w]-1);
+    }
+    let hit=null;
+    for(const [w,list] of lows.entries()){
+      const boundary=thresholds[w]=Math.min(global,thresholds[w]);
+      let left=0,right=list.length;
+      while(left<right){
+        const mid=Math.floor((left+right)/2);
+        comparisons++;
+        if(list[mid].value<=boundary)right=mid;
+        else left=mid+1;
+      }
+      const row=list[left];
+      if(row&&(!hit||row.date<hit.date))hit=row;
+    }
+    return {hit,thresholds};
+  }
+  const original=first(),changes=[];
+  const average=past.reduce((n,r)=>n+r.value,0)/past.length;
+  const sumsFloat=Array(7).fill(0);
+  for(const row of past)sumsFloat[row.week]+=row.value;
+  const reference=current.find(r=>r.value<.85*Math.min(average,sumsFloat[r.week]/counts[r.week]));
+  for(const row of past){
+    const next=first(row);
+    if(next.hit?.date===original.hit?.date)continue;
+    const tested=!next.hit||original.hit&&original.hit.date<next.hit.date?original.hit:next.hit;
+    changes.push({excluded:row.date,count:row.value,after:next.hit?.date??null,tested:tested.date,sold:tested.value,
+      beforeLimit:original.thresholds[tested.week],afterLimit:next.thresholds[tested.week]});
+  }
+  return {original:original.hit?.date??null,compatible:reference?.date===original.hit?.date,
+    checked:past.length,changes,comparisons,building};
+}
+
+export function renderOnsetReview(panel,dashboard){
+  panel.hidden=true;panel.open=false;panel.replaceChildren();
+  const run=dashboard?.run;
+  if(!run?.sensitivity?.triggered||!['investigate','uncertain','joint'].includes(run.outcome))return;
+  const result=onsetSensitivity(run.baselineWindow,run.anomalyWindow,dashboard.series);
+  if(!result?.compatible||!result.changes.length)return;
+  const add=(tag,text,parent=panel)=>{
+    const node=document.createElement(tag);
+    node.textContent=text;parent.append(node);return node;
+  };
+  const day=value=>value??'没有日期越过单日门槛';
+  const bound=n=>n<0?'无可触发的非负件数':n+' 件';
+  add('summary','初跌日期复核 · '+result.changes.length+' 个对照日会影响判断');
+  add('p','原始单日筛查结果为'+(result.original?' '+result.original:'没有日期越过门槛')+
+    '。对照期共 '+result.checked+' 天，每次只排除一天，以下记录会改变最早命中日。');
+  const list=add('ul','');
+  list.setAttribute('aria-label','影响初跌日期的历史记录');list.tabIndex=0;
+  for(const item of result.changes){
+    const li=add('li','',list);
+    add('strong','假设不计 '+item.excluded+' 的 '+item.count+' 件',li);
+    add('span',item.tested+' 实销 '+item.sold+' 件。单日可触发的最大销量由 '+bound(item.beforeLimit)+
+      ' 变为 '+bound(item.afterLimit)+'。',li);
+    add('span','复算结果为 '+day(item.after)+'。',li);
+  }
+  add('p','判断初跌日时，销量相对对照期日均和同星期均值的降幅都需超过 15%。这与整段日均销量下降 10% 的筛查不同。请核对上列日期的成交和活动记录，原始报告与数据保持不变。');
+  panel.hidden=false;
+}
+
 export function renderSensitivity(panel,review,weekday,warning){
   if(warning){warning.hidden=true;warning.replaceChildren()}
   panel.hidden=true;
