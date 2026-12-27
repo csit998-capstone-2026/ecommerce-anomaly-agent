@@ -11,6 +11,8 @@
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
     "repeat:copies": "node scripts/copy-study.ts --repeat",
+    "check:stock": "node scripts/stock-report.ts --check",
+    "reproduce:stock": "node scripts/stock-study.ts --reproduce && npm run check:stock",
     "check:revisions": "node scripts/revision-study.ts --check",
     "reproduce:revisions": "node scripts/revision-study.ts --reproduce && node scripts/revision-study.ts --check",
     "check:compact": "node scripts/compact-study.ts --check",
