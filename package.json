@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=2 test/*.test.ts",
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
+    "demo:api": "node examples/diagnosis-flow.ts",
     "demo:offline": "node scripts/export-walkthrough.ts",
     "demo:review": "node scripts/confirmation-view.ts",
     "check:operator": "node scripts/check-operator.ts --check",

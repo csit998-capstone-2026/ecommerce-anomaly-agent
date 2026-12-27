@@ -1,20 +1,20 @@
-# 中文实验工作台
+# 使用中文工作台
 
-零依赖的静态 HTML/CSS/JavaScript 页面。项目 HTTP 服务把 `web/` 作为静态目录，并提供下列接口：
+在项目根目录运行 `npm ci` 与 `npm run demo`，保持终端运行，打开 [智能问答](http://127.0.0.1:4173/#assistant)。前端由项目的 Node.js 服务提供，同时加载共享的输入校验模块 `/input-format.js` 和本机接口。直接打开 index.html 或仅托管 web 目录无法完成这套流程。
 
-- `GET /api/dashboard`：单店、单 SKU 诊断运行。期望 `{ provenance, synthetic, run, series, causes, evidence, sources, trace }`。`run` 至少提供 `storeId`、`skuId`、`baselineWindow`、`anomalyWindow`、`verification`、`recommendation`。`series` 每行用 `date`、`units_sold`、`visitors`，可选 `stock_on_hand`、`price`、`promotion_active`。若序列中有缺失值，前端不会把它作为 0 绘制。
-- `GET /api/evaluations/latest`：最近一次五模块评测。期望 `{ provenance, synthetic, generatedAt, dataset, modules, cases, stress }`。`dataset` 可为名称或 `{total, development, holdout}`。每个模块的 `metrics[0]` 是表格主指标，字段为 `{ name, unit, better: "higher" | "lower", baseline, full }`，消融值可放在该指标的 `ablation` 字段或当前评测脚本的 `module.ablations` 对象中；如果缺少消融值，页面会显示“未提供”。百分数默认用 0–100 数值，`unit: "ratio"` 会按 0–1 比例显示成百分数。案例表兼容实验脚本的 `{gold: Cause[], fullCause, fullStatus, fullCorrect, fullQueries}`。`stress` 为固定手工压力检查 `{sampleCount, passRate, cases}`，与业务准确率分开展示。
-- `GET /api/evaluations/cases.csv`：下载生成的合成评测案例明细。仅当评测接口提供非演示案例时，页面显示下载入口；服务端尚未运行评测则返回 404。
-- `POST /api/diagnose-dataset`：浏览器导入单店单 SKU 的 JSON 数据。请求正文为 `{diagnosisCase, observations, synthetic?, provenance?}`，返回 `{dashboard, report}`；页面仅使用 `dashboard` 更新诊断视图，保留当前评测视图。文件和请求正文均限 1 MiB，服务端验证案例、观察值和 ID 范围；诊断只读且不保存导入文件。可从仓库的 [`examples/synthetic-stockout.json`](../examples/synthetic-stockout.json) 开始试用。
+## 做一次经营诊断
 
-当接口不可用或返回格式不完整时，页面按接口分别回退到 [`data/demo.json`](./data/demo.json)，顶部和实验区域均会标明“界面演示数据 · 非实验结果”。接口若返回 `synthetic: true`，页面会标出合成数据；带 `generatedAt` 的评测接口会标为“合成测试集 · 程序评测结果”，与本地演示值区分。压力检查通过率只表示固定边界探针的通过比例，不是诊断准确率。导入文件的 `provenance` 和 `synthetic` 均为上传者声明，页面会明确标识其未经独立核验。
+1. 在[数据与诊断](http://127.0.0.1:4173/#workbench)选择「02 · 销量与访客同步变化」，点击「运行示例」。看两段日期的日均件数，沿首次下跌日核对访客数和库存。点开引用，确认每条记录属于当前商品和日期。
+2. 在结果页进入智能问答，询问「有哪些反对证据？」。问答读取当前报告，正文预算与可引用证据有限。下载 JSON 可查看完整记录。下载简报可打印、交接。
+3. 再试「关键日期缺少价格」。先看哪天缺数据，载入演示价格，预览后确认。核对新报告的排查方向，再在近期诊断任务中找回原报告。对自己的文件，填写核实过的价格、来源和实际时间。
+4. 多商品日报可先试[示例 CSV](data/multi-product.csv)。文件在浏览器内分组，优先清单按少售件数排序。只会将选定范围转换为单商品 JSON 送往本机。改过日期、来源或选择后需重新预检。口径与限制见[数据契约](../docs/data-contract.md)。
 
-运行完整服务请在仓库根目录执行 `npm run dev`，访问服务输出的本地地址。独立查看界面可运行 `python3 -m http.server 8765 --directory web` 并访问 `http://127.0.0.1:8765/`；此时 API 不存在，页面会明确显示本地演示数据，文件导入也会提示接口错误。页面无外部 CDN、远程字体或第三方前端代码依赖。
+**断线时**　若有待核对的提交，先查回执，再查看任务历史。当前标签页仅暂存恢复信息，禁用浏览器存储时刷新后可能无法恢复。服务使用进程内任务记录，重启后清空。下载报告可能包含经营数值和来源明细，请妥善保管。
 
-图表的销量与访客曲线各自按本窗口最大值缩放，纵轴表示相对强度；悬停或键盘聚焦数据点可查看实际数值。原因排序的分数仅用于候选原因比较，不是因果概率。页面显示的“实验复核清单”不表示这些条件已经通过验证。
+**排查慢请求**　在「运行状况」中查看排队、进行中、等待退出的读取、任务复用和失败情况。可勾选每 5 秒刷新。遇到服务端拒绝，凭错误提示中的请求编号对照最近异常，按建议处理。请求编号、任务编号和幂等键作用不同，详见[接口和恢复说明](../docs/diagnosis-api.md)。
 
-## 中期演示路径
+## 复核算法
 
-默认推荐 `npm ci` 后执行 `npm run demo`，在 [工作台](http://127.0.0.1:4173/#workbench) 的「快速体验」运行合成样例、件单量反例和 UCI 公开汇总。当前导入与快速体验走 `POST /api/datasets/validate` 和 `POST /api/runs` 异步任务，原同步接口仍可单独调用。改过 CSV 范围或声明后需重新载入文件。切换任务时清理问答和下载链接。
+[算法实验](http://127.0.0.1:4173/#experiments)与个人诊断分开。先选 M1 至 M5 的某一行，再运行对照，核对输入、预算、分母和输出。主表、深入对照、早期回归使用不同数据。实验区不会用个人报告扩充成绩。旧版回归接口加载失败时，带演示标识的数据仅用于界面预览。配对实验核验失败需检查匹配的文件及版本。
 
-[算法实验](http://127.0.0.1:4173/#experiments) 主表来自 mock-v1。直接点模块行选择对照，再点「运行对照」。展开「进一步验证」查看更强基线和反例。原有 latest 和 cases.csv 仅对应下方早期回归。完整接口见[接口文档](../docs/diagnosis-api.md)，完整复现见[复现说明](../docs/reproduction.md)。
+没有服务时，可另行下载[实测操作截图](../offline/diagnosis-current.html)或[五模块复核页](../offline/defense-board.html)，在本机双击浏览。两份材料都不会发起新的经营诊断。
