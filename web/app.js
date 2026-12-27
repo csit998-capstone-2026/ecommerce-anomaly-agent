@@ -4,7 +4,7 @@ import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.j
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
-import { matchesRun, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
+import { matchesRun, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
 
@@ -765,7 +765,56 @@ function renderEvidence(evidence, observations = [], run, series) {
   }
 }
 
-function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, contextBudgetTokens, tokenAccounting, synthetic }) {
+function showBudgetLinks(host,rows){
+  if(!rows?.length||!currentView.completedRunId)return;
+  const note=document.createElement('p');
+  note.textContent='原报告有 '+rows.length+' 项证据。未纳入问答正文的证据仍可查看，点击任一条可核对原始记录。';
+  const list=document.createElement('ul');
+  list.className='budget-links';
+  for(const {fact,id,mode,cost} of rows){
+    const row=document.createElement('li');
+    const item=document.createElement('a');
+    item.href='#'+evidenceTarget(currentView.completedRunId,id);
+    const desc=document.createElement('span');
+    desc.textContent=causeName(fact.cause)+' · '+(fact.polarity==='contradicts'?'反对':'支持');
+    const tag=document.createElement('strong');
+    tag.textContent=mode+(cost===null?'':' · '+cost+' Token');
+    if(cost===null)item.className='omitted';
+    const code=document.createElement('small');
+    code.textContent=id;
+    item.append(desc,tag,code);
+    row.append(item);list.append(row);
+  }
+  host.append(note,list);
+}
+
+$('#back-to-tools').addEventListener('click',()=>{
+  const target=$('#module-path')?.children[2];
+  if(!target||$('#result-overview').hidden)return;
+  target.click();
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start',behavior:'instant'});
+});
+
+function jumpToReadTrail(host){
+  const trail=$('#read-trail');
+  if(trail.hidden)return;
+  const button=document.createElement('button');
+  button.type='button';button.className='secondary-button';
+  button.setAttribute('aria-controls','read-trail');
+  button.textContent='核对每次读取';
+  button.addEventListener('click',()=>{
+    if(trail.hidden)return;
+    $('#back-to-tools').hidden=false;
+    trail.open=true;
+    trail.querySelector('summary').focus({preventScroll:true});
+    trail.scrollIntoView({block:'start',behavior:'instant'});
+  });
+  host.append(button);
+}
+
+function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, contextBudgetTokens, tokenAccounting, synthetic, evidence }) {
+  const selected=budgetDetails({context,contextBudgetTokens,evidence});
   const verdict = run.verification;
   const banner = $('#demo-verdict');
   banner.className = verdict?.status === 'supported' ? 'supported' : 'needs-review';
@@ -794,21 +843,22 @@ function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, co
   const firstCheck = checks[0]?.detail?.replace(/^\w+:\s*/, '');
   const reruns = events('repair');
   const order = causes.map(item => causeName(item.cause)).join('、');
-  const items = context?.items || [];
+  const items = selected?context.items:[];
   const summary = items.filter(item => item.mode === 'summary').length;
-  const routes=actions.filter(e=>e.route);
+  const routes=actions.filter(e=>e.route&&e.decision==='execute');
   const switches=routes.filter(e=>e.route.fallback).length;
-  const access=routes.length?' 同一快照读取 '+routes.length+' 次，其中切换路径 '+switches+' 次。':'';
+  const access=routes.length?' 工具选择备用路径 '+switches+' 次。放行后还需要核对返回内容。':'';
   const modules = [
     ['任务调度', `${events('schedule').length} 批调度`,
       events('schedule').map(e => e.detail.replace(/^调度任务：/, '')
         .replace(/sales/g, '销量').replace(/traffic/g, '访客').replace(/rank/g, '原因排序').replace(/verify/g, '核验')).join(' → ')
         + '。' + (reruns.length ? reruns.map(r => r.detail).join(' ') : '本轮无局部重跑。')],
-    ['上下文预算', `${number(context?.estimatedTokens)} / ${number(contextBudgetTokens)} Token`,
+    ['上下文预算', selected?`${number(context?.estimatedTokens)} / ${number(contextBudgetTokens)} Token`:'明细不可用',
+      !selected?'当前报告的问答预算无法核对，请刷新任务状态。':
       `问答保留 ${items.length - summary} 项全文、${summary} 项摘要，省略 ${context?.omittedIds?.length ?? 0} 项。` +
       (tokenAccounting === 'provided-counter' ? '本地分词器逐条统计正文，不含消息格式开销。' : 'Token 用量由本地算法估算。')],
     ['调用决策', `放行 ${count('execute')} 次`,
-      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。成功读取的指标按返回顺序为${metrics.join('、') || '无'}。放行不保证源数据完整。`+access],
+      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。已核对的指标为${metrics.join('、') || '无'}。`+access],
     ['原因排序', `${causes.length} 个候选`,
       `共排序 ${events('rank').length} 次。候选顺序为${order || '暂无'}。下方列出得分和证据，排序分数不代表因果概率。`],
     ['核验补查', `${checks.length} 次核验`,
@@ -817,6 +867,9 @@ function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, co
       (checks.length>1?'已按新证据重新排序。':'本次未追加查询。')],
   ];
   const group = $('#module-path');
+  const prior=group.dataset.owner===currentView.completedRunId?
+    [...group.children].findIndex(item=>item.getAttribute('aria-pressed')==='true'):-1;
+  group.dataset.owner=currentView.completedRunId||'';
   group.replaceChildren();
   for (const [index, [title, subtitle, detail]] of modules.entries()) {
     const button = document.createElement('button');
@@ -825,11 +878,14 @@ function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, co
     button.innerHTML = `<strong>M${index + 1} · ${title}</strong><span>${escapeHtml(subtitle)}</span>`;
     button.addEventListener('click', () => {
       for (const other of group.children) other.setAttribute('aria-pressed', String(other === button));
-      $('#path-detail').textContent = title + '　' + subtitle + '。' + detail;
+      const panel=$('#path-detail');
+      panel.textContent = title + '　' + subtitle + '。' + detail;
+      if(index===1)showBudgetLinks(panel,selected);
+      if(index===2)jumpToReadTrail(panel);
     });
     group.appendChild(button);
   }
-  group.lastElementChild.click();
+  (group.children[prior]||group.lastElementChild).click();
 }
 
 function renderTrace(trace, recommendation) {
@@ -1420,6 +1476,10 @@ function followUpload(){
   }
 }
 function resetResult() {
+  renderReadTrail($('#read-trail'),null);
+  $('#path-detail').replaceChildren();
+  $('#module-path').replaceChildren();
+  delete $('#module-path').dataset.owner;
   renderSalesMix($('#sales-mix'),null);
   stopFollowing();
   $('#run-identity').hidden=true;
@@ -1594,6 +1654,7 @@ function runStatusLabel(status) {
 }
 
 function renderRunState(run) {
+  renderReadTrail($('#read-trail'),run);
   renderSalesMix($('#sales-mix'),isDashboardPayload(run?.dashboard)?run:null);
   const status = run?.status;
   const label = runStatusLabel(status);
@@ -1620,7 +1681,18 @@ function renderRunState(run) {
   $('#run-identity').hidden=false;
   $('#run-identity-id').textContent=run.runId;
   $('#run-identity-version').textContent=run.inputVersion;
-  $('#run-progress').innerHTML = `<li class="done">数据已提交</li><li class="${status === 'queued' || status === 'running' ? 'current' : status === 'failed' ? 'failed' : 'done'}">${status === 'queued' ? '等待执行' : status === 'running' ? '读取数据并分析' : status === 'failed' ? '任务中断' : status==='cancelled'?'已取消':'分析完成'}</li><li class="${status === 'completed' ? 'done' : ''}">${status === 'completed' ? '结果可复核' : '等待结论'}</li>`;
+  const progress=[
+    ['done','数据已提交'],
+    status==='queued'?['current','等待执行']:status==='running'?['current','读取数据并分析']:
+      status==='failed'?['failed','任务中断']:status==='cancelled'?['','已取消']:['done','分析完成'],
+    status==='completed'?['done','结果可复核']:['',busy?'等待结论':'未生成报告'],
+  ];
+  $('#run-progress').replaceChildren(...progress.map(([kind,detail])=>{
+    const item=document.createElement('li');
+    item.className=kind;item.textContent=detail;
+    if(kind==='current')item.setAttribute('aria-current','step');
+    return item;
+  }));
   $('#run-refresh').hidden = false;
   $('#run-error').hidden = status !== 'failed';
   if(status==='cancelled'){
@@ -1628,7 +1700,7 @@ function renderRunState(run) {
     currentView.demoRunId=null;
   }
   if (status === 'failed') {
-    $('#run-error').textContent = run.error || '诊断失败，请检查数据后重新提交。';
+    $('#run-error').textContent = taskError(run);
     if (currentView.demoRunId === run.runId) {
       $('#demo-feedback').textContent = $('#run-error').textContent;
       currentView.demoRunId = null;
@@ -1642,7 +1714,7 @@ function renderRunState(run) {
     $('#sources').hidden = true;
     $('#result-empty').hidden = false;
     $('#result-empty').querySelector('p').textContent = status==='cancelled'?'已取消本次任务。未生成报告。':status === 'failed'
-      ? '本次任务未生成诊断结论。请检查预检结果和任务错误后重试。'
+      ? '本次任务未生成诊断结论。请先查看诊断任务中的提示。'
       : '任务仍在执行。完成后将显示趋势、原因、证据和建议。';
     $('#jump-result').hidden = true;
     $('#report-link').hidden = true;

@@ -60,6 +60,9 @@ export function matchesRun(id,run,version,parent=null) {
   if(!sameDeclaration(report.sourceDeclaration,run.sourceDeclaration)||
       !sameDeclaration(run.dashboard.sourceDeclaration,run.sourceDeclaration))return false;
   if(run.outcome!==report.outcome||view.outcome!==report.outcome)return false;
+  for(const field of ['context','contextBudgetTokens','tokenAccounting','evidence','trace']){
+    if(JSON.stringify(run.dashboard[field])!==JSON.stringify(report[field]))return false;
+  }
   for (const key of ['storeId','caseId','skuId']) {
     if (!scope[key]||scope[key]!==run[key]||scope[key]!==view[key]) return false;
   }
@@ -83,6 +86,115 @@ export function renderTiming(run) {
 const names={units_sold:'销量',visitors:'访客',stock_on_hand:'可售库存',paid_orders:'支付订单',
   price:'商品价格',promotion_active:'促销状态'};
 const readTime=us=>!Number.isFinite(us)?'—':us>=1000?(us/1000).toFixed(2)+' ms':us+' μs';
+const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key);
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const routeLabels={index:'本地索引',scan:'逐行扫描',adapter:'数据工具'};
+const stateLabels={verified:'核对通过',mismatch:'核对不符',error:'工具失败',aborted:'已中断',
+  approval:'需审批 · 未执行',blocked:'已阻止 · 未执行',running:'读取中',unfinished:'结束时未返回'};
+const failureHelp={
+  inconsistent:'返回数据与原始快照不一致，报告已隔离。请保留原文件，先核对数据源版本和读取权限。',
+  tool_deadline:'指标读取超时，未生成报告。请检查数据源，在运行状态中确认读取已退出后重试。',
+  deadline:'任务已超时，请确认数据源可用后重试。',
+  queue_deadline:'排队超时，任务尚未执行。请在运行状态中查看当前负载后重试。',
+  shutdown:'服务关闭，任务未完成。服务重启后请重新导入数据。',
+  execution:'任务未完成。请核对数据和读取状态后再试。',
+};
+export const taskError=run=>known(failureHelp,run?.failureCode)?failureHelp[run.failureCode]:failureHelp.execution;
+
+// Cross-check the terminal projection, not the global counters which include other requests.
+export function readDetails(run){
+  const {runId,inputVersion,progress:p,integrity:a,readTrail:trail,status}=run||{};
+  if(typeof runId!=='string'||!runKey.test(runId)||typeof inputVersion!=='string'||!/^[a-f0-9]{64}$/.test(inputVersion)||
+    !['running','failed','completed','cancelled'].includes(status)||!p||!a||!trail)return null;
+  const {entries,omitted}=trail;
+  if(!Array.isArray(entries)||!entries.length||entries.length>32||
+    ![p.reads,p.blocked,a.checked,a.verified,a.rejected,a.recovered,a.unresolved,omitted].every(natural)||
+    !natural(p.reads+p.blocked)||entries.length+omitted!==p.reads+p.blocked||(omitted&&entries.length!==32)||
+    a.checked!==a.verified+a.rejected||a.checked>p.reads||a.recovered+a.unresolved>a.rejected||
+    a.recovered>a.verified||(status==='completed'&&a.unresolved))return null;
+  const rows=[],unresolved=new Set();
+  let holds=0,rejected=0,verified=0,recovered=0;
+  for(const [i,e] of entries.entries()){
+    if(!e||Object.keys(e).length!==5||e.n!==i+1||!known(names,e.metric)||!known(stateLabels,e.state))return null;
+    const hold=e.state==='approval'||e.state==='blocked';
+    const pending=e.state==='running'||e.state==='unfinished';
+    if(hold?e.route!==null:!known(routeLabels,e.route))return null;
+    if(pending||hold?e.us!==null:!natural(e.us))return null;
+    if(pending&&((e.state==='running')!==(status==='running')||status==='completed'))return null;
+    if(hold)holds++;
+    if(e.state==='mismatch'){rejected++;unresolved.add(e.metric)}
+    if(e.state==='verified'){verified++;if(unresolved.delete(e.metric))recovered++}
+    rows.push({n:e.n,metric:names[e.metric],route:hold?'':routeLabels[e.route],
+      state:stateLabels[e.state],tone:hold||e.state==='mismatch'||e.state==='error'?'warning':'normal',
+      duration:e.us===null?'':readTime(e.us)});
+  }
+  if(holds>p.blocked||rows.length-holds>p.reads||rejected>a.rejected||verified>a.verified||recovered>a.recovered||
+    a.checked-verified-rejected>omitted-(p.blocked-holds))return null;
+  if(!omitted&&(holds!==p.blocked||rejected!==a.rejected||verified!==a.verified||
+    recovered!==a.recovered||unresolved.size!==a.unresolved))return null;
+  const notes=[];
+  if(omitted)notes.push('仅保留前 32 条，另有 '+omitted+' 条未展开。');
+  if(a.recovered)notes.push(a.recovered+' 项已恢复。');
+  if(a.unresolved)notes.push(a.unresolved+' 项尚未核对通过。'+(status==='running'?'等待处理。':'报告未发布。'));
+  if(a.verified)notes.push('核对通过表示与本次输入一致，仍可能缺少业务记录。');
+  if(p.reads)notes.push('按请求发起顺序排列。耗时含批次核对，并行读取的耗时不能相加。μs 表示微秒。');
+  return {rows,heading:'读取明细 · '+p.reads+' 次'+(p.blocked?' · '+p.blocked+' 次未执行':''),note:notes.join('')};
+}
+
+const previousTrail=new WeakMap();
+export function renderReadTrail(host,run){
+  const data=readDetails(run);
+  const previous=previousTrail.get(host);
+  const keep=previous&&run&&previous.id===run.runId&&previous.version===run.inputVersion;
+  if(!data||!keep){
+    host.open=false;
+    host.querySelector('#back-to-tools').hidden=true;
+  }
+  host.hidden=!data;
+  const heading=host.querySelector('summary'),list=host.querySelector('ol'),note=host.querySelector('p');
+  if(!data){
+    heading.textContent='';note.textContent='';list.replaceChildren();previousTrail.delete(host);
+    return;
+  }
+  previousTrail.set(host,{id:run.runId,version:run.inputVersion});
+  heading.textContent=data.heading;
+  note.textContent=data.note;
+  list.replaceChildren(...data.rows.map(x=>{
+    const row=document.createElement('li');
+    row.dataset.tone=x.tone;
+    for(const [tag,value] of [['strong',x.n+'. '+x.metric],['span',x.route],['b',x.state],['small',x.duration]]){
+      const part=document.createElement(tag);part.textContent=value;row.append(part);
+    }
+    return row;
+  }));
+}
+
+export function budgetDetails(data){
+  const {context:c,contextBudgetTokens:limit,evidence}=data||{};
+  if(!Array.isArray(evidence)||!Array.isArray(c?.items)||!Array.isArray(c.omittedIds)||
+    !natural(c.estimatedTokens)||!natural(limit)||c.estimatedTokens>limit||
+    evidence.length!==c.omittedIds.length+c.items.length)return null;
+  const pending=new Map();
+  for(const fact of evidence){
+    if(typeof fact?.evidenceId!=='string'||!fact.evidenceId||pending.has(fact.evidenceId))return null;
+    pending.set(fact.evidenceId,fact);
+  }
+  const rows=[];
+  let used=0;
+  for(const item of c.items){
+    if(!pending.has(item?.id)||!['full','summary'].includes(item.mode)||!natural(item.estimatedTokens)||
+      typeof item.text!=='string'||!item.text.trim())return null;
+    rows.push({id:item.id,fact:pending.get(item.id),mode:item.mode==='full'?'全文':'摘要',cost:item.estimatedTokens});
+    pending.delete(item.id);used+=item.estimatedTokens;
+  }
+  if(used!==c.estimatedTokens)return null;
+  for(const id of c.omittedIds){
+    if(!pending.has(id))return null;
+    rows.push({id,fact:pending.get(id),mode:'未纳入',cost:null});pending.delete(id);
+  }
+  return rows;
+}
+
 function showAdapters(details,stats){
   const rows=details.querySelector('tbody');
   const note=details.querySelector('#operations-routes');

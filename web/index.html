@@ -269,6 +269,12 @@
               </div>
               <ol id="run-progress" class="run-progress" aria-label="任务进度"><li>等待提交</li><li>排队与执行</li><li>复核结论</li></ol>
               <div id="run-error" class="run-error" role="alert" hidden></div>
+              <details id="read-trail" hidden>
+                <summary></summary>
+                <ol aria-label="指标读取和未执行的申请"></ol>
+                <p></p>
+                <button id="back-to-tools" type="button" class="secondary-button" aria-controls="module-path" hidden>返回调用决策</button>
+              </details>
               <div class="run-actions"><button type="button" class="secondary-button" id="run-cancel" hidden>取消任务</button><button id="revision-recover" class="secondary-button" type="button" hidden>返回原报告，恢复补查草稿</button><button id="run-refresh" class="secondary-button" type="button" hidden>刷新任务状态</button><a id="report-link" class="export-link" href="#" download hidden>下载诊断报告 JSON</a></div>
             </article>
             <article id="history" class="panel run-history-panel" tabindex="-1">

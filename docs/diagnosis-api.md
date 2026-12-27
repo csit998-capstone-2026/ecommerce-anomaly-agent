@@ -102,6 +102,17 @@ curl -sS -H 'Content-Type: application/json' -H "Idempotency-Key: $key" \
 
 **运行状况**　`counts` 统计后台任务，`receipts` 统计对账，`sharing` 区分加入和复用，`adapters` 反映读取，`capacity` 说明排队和占用。任务最近 200 个样本按毫秒显示，适配器计时单位为微秒。HTTP 延迟窗口为最近 128 个已响应请求，最近异常保留 12 条。健康检查和运行状况本身不计入 HTTP 统计。HTTP 202 表示受理成功，诊断是否完成要看任务终态。
 
+**单任务读取**　查询 `GET /api/runs/:id` 时，`readTrail.entries` 按开始顺序列出最近任务的前 32 次尝试或审批决定。`omitted` 单独计数超出的事件。每条仅含序号 `n`、指标 `metric`、路径 `route`、核对状态 `state` 和本次耗时 `us`。该字段不进入列表、任务回执、直接诊断、下载报告、问答或全局计数。
+
+| 返回状态 | 应怎样理解 |
+| --- | --- |
+| `running`、`unfinished` | 进行中，或任务结束时工具尚未退出。无耗时。晚到结果不能改写终态，实际资源占用看 `/api/operations` |
+| `verified`、`mismatch` | 返回内容与输入快照核对通过或不符。通过仍可能是空记录。已隔离时先核对来源与权限，保留原文件 |
+| `error`、`aborted` | 工具失败或中断，不能作为已验证数据使用 |
+| `approval`、`blocked` | 需要审批或已阻止，不发生读取。路径、耗时均为空 |
+
+耗时从工具启动到批次核对结束，按微秒记录，不含排队及后续排名，不要把并行读取相加。路径为本地索引 `index`、逐行扫描 `scan` 或通用工具 `adapter`。同名指标的第二条不能单凭出现次数判断换路。若 `integrity.recovered` 有恢复但 `unresolved` 仍非零，不能据此发布。对应实测见[工具读取与问答](chain.md)。
+
 预检仅返回概要。诊断报告含原始观测和证据，下载前确认存储位置。
 
 `sourceDeclaration.synthetic` 仅记录提供者的 `true` / `false` / `null` 声明，`authenticated` 始终为 `false`。输出原因分数用于优先排查，不是经实验确认的因果概率。当前不含店铺平台接入、账号体系、长期存储或自动经营操作。

@@ -70,6 +70,9 @@ test('R4/R5: cancel a running diagnosis, keep downloads hidden and inspect aggre
   await page.waitForSelector('#run-cancel:visible');
   await page.click('#run-cancel');
   await page.locator('#run-status').filter({hasText:'已取消'}).waitFor();
+  assert.match(await page.innerText('#run-progress'),/已取消.*未生成报告/s);
+  assert.doesNotMatch(await page.innerText('#run-progress'),/等待|分析完成/);
+  assert.equal(await page.locator('#run-progress .done').count(),1);
   assert.equal(await page.isVisible('#report-link'),false);
   assert.equal(await page.isVisible('#run-cancel'),false);
   assert.equal(await page.isEnabled('#run-button'),true);
