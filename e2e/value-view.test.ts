@@ -40,10 +40,12 @@ test('R609: self contained numeric review separates a budget gap from an absent 
   assert.match(await text('#empty'),/不足/);
   assert.equal(await page.locator('#facts button,tbody tr').count(),0);
   assert.equal(await page.locator('#raw').isVisible(),false);
+  assert.equal(await page.locator('#fit').isVisible(),false);
   await page.selectOption('#limit','1024');
   await page.selectOption('#choice','explanation');
   assert.match(await text('#empty'),/拦截/);
-  await page.selectOption('#choice','joint');
+  await page.locator('#fit').press('Space');
+  assert.equal(await page.locator('#choice').inputValue(),'joint');
   for(const width of [950,768,390,320]){
     await page.setViewportSize({width,height:830});
     await page.locator('#facts button[data-id="ev-traffic_decline-4"]').click();
@@ -61,4 +63,52 @@ test('R609: self contained numeric review separates a budget gap from an absent 
     assert.ok(await page.locator('#facts button').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().height>=44)));
   }
   assert.deepEqual(traffic,[]);assert.deepEqual(errors,[]);
+});
+
+test('R627: offline source comparison keeps the question and values stable through every control',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:1160,height:840},reducedMotion:'reduce'});
+  const address=pathToFileURL(resolve('offline/source-review.html')).href;
+  const errors:string[]=[];
+  p.on('request',r=>{if(r.url()!==address)errors.push(r.url())});
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(3800);
+  await p.goto(address);
+  assert.equal(await p.locator('#origin').inputValue(),'alternate');
+  assert.match(await p.innerText('h1'),/访客.*转化/);
+  assert.match(await p.innerText('#kind'),/合成/);
+  assert.match(await p.innerText('#consumed'),/570/);
+  assert.match(await p.innerText('#used'),/循环/);
+  const info=()=>p.locator('#body').textContent().then(body=>JSON.parse(body!));
+  const initial=await info();
+  await p.selectOption('#choice','daily');
+  assert.match(await p.innerText('#consumed'),/658/);
+  assert.deepEqual((await info()).facts,initial.facts);
+  await p.selectOption('#choice','old');
+  assert.match(await p.innerText('#coverage'),/未放入/);
+  await p.selectOption('#limit','768');
+  assert.match(await p.innerText('#empty'),/不足/);
+  assert.match(await p.innerText('#fit'),/当前上限.*2 项/);
+  await p.locator('#fit').press('Enter');
+  assert.equal(await p.locator('#limit').inputValue(),'768');
+  assert.equal(await p.evaluate(()=>document.activeElement?.id),'choice');
+  assert.equal(await p.locator('#fit').isVisible(),false);
+  assert.equal(await p.locator('#choice').inputValue(),'cycle');
+  assert.equal(await p.locator('#facts button').count(),2);
+  await p.selectOption('#limit','1024');
+  for(const [key,active] of [['original','runs'],['irregular','daily'],['alternate','cycle']]){
+    await p.selectOption('#origin',key!);
+    assert.equal((await info()).layout,active);
+    assert.deepEqual((await info()).facts,initial.facts);
+  }
+  for(const width of [995,740,354,320]){
+    await p.setViewportSize({width,height:790});
+    for(const v of ['weekday','switch','alternate']){
+      await p.selectOption('#origin',v);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.equal(await p.locator('#facts button').count(),2);
+    }
+  }
+  assert.deepEqual(errors,[]);
 });

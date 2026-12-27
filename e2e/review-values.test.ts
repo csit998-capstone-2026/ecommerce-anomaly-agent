@@ -9,6 +9,11 @@ import {getEncoding} from 'js-tiktoken';
 import {start} from './operator-service.ts';
 import {localTokenizer} from '../src/experiments/replay.ts';
 import {digestOf} from '../src/runtime/requests.ts';
+import {pathToFileURL} from 'node:url';
+import {chromium} from 'playwright-core';
+import {casesFor} from '../scripts/market/generate.ts';
+import {rotate} from '../scripts/source-sequence/study.ts';
+import {inspect} from '../scripts/source-sequence/codec.ts';
 import {tape} from '../scripts/value-prompt/format.ts';
 import {auditText} from '../scripts/value-prompt/read.ts';
 
@@ -116,4 +121,45 @@ test('R593: screening and an empty cause record have distinct no-export guidance
   await put('原始报告.json',empty);
   await reject(pack,/没有可引用证据/);
   assert.deepEqual(await readdir(dir),['原始报告.json']);
+});
+
+test('R617/R626: actual export, adaptive source format, read-only browser and wrong-source refusal',async t=>{
+  const {put,get,path,run,read,reject}=await setup(t,true);
+  const raw=casesFor('confirmation',0).find(o=>o.truth.scenario==='visits')!.input;
+  const report=await get('alternating',rotate(raw,0,'alternate'));
+  await put('原始报告.json',report);
+  await run(...pack,'1');await run(...verify);
+  const old=JSON.parse(await read('材料.json'));
+  const command=['adapt','原始报告.json','更新.json','1'];
+  await run(...command);await reject(command,/已存在/);
+  const next=JSON.parse(await read('更新.json'));
+  assert.equal(next.format,'value-review-v2');assert.equal(JSON.parse(next.body).layout,'cycle');
+  assert.equal(next.tokens,570);assert.equal(next.retained,2);
+  assert.equal(old.retained,1);assert.equal(next.reportDigest,old.reportDigest);
+  const q=tape(report,0);
+  assert.equal(inspect(q,next.body).points.length,next.rows);
+  const args=['verify','原始报告.json','更新.json'];
+  await run(...args,'双项.html');
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const p=await browser.newPage();
+  const address=pathToFileURL(path('双项.html')).href;
+  const errors:string[]=[];
+  p.on('request',r=>{if(r.url()!==address)errors.push(r.url())});
+  p.on('pageerror',r=>errors.push(r.message));
+  await p.goto(address);
+  assert.equal(await p.locator('#filters').isVisible(),false);
+  assert.equal(await p.locator('#origin').isVisible(),false);
+  assert.equal(await p.locator('#facts button').count(),2);
+  assert.match(await p.locator('#used').innerText(),/循环/);
+  assert.equal(await p.locator('#body').textContent(),next.body);
+  assert.deepEqual(errors,[]);
+  const {checksum,...contents}=next;
+  const body=JSON.parse(next.body);body.values[0][2][0]=44;
+  const wrong={...contents,body:JSON.stringify(body)};
+  for(const delta of [{format:'value-review-v1'},{...wrong,checksum:digestOf(wrong)},{extra:'private_field'}]){
+    await put('更新.json',{...next,...delta});
+    await reject(args,/不一致/);
+  }
+  await run(...verify);
 });

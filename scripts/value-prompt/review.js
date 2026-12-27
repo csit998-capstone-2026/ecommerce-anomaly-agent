@@ -1,7 +1,17 @@
 'use strict';
 const el=selector=>document.querySelector(selector);
-const data=JSON.parse(el('#embedded').textContent);
-const methods={joint:'整体择优',runs:'共享分段',copies:'独立分段',rows:'共享逐行',
+const content=JSON.parse(el('#embedded').textContent);
+const variants=content.sources;
+let data=variants?variants.alternate:content;
+const layouts={rows:'逐行表',copies:'独立分段',runs:'共享分段',daily:'逐日来源表',cycle:'循环来源表'};
+const modes={alternate:'每天轮换',original:'固定不变',weekday:'周末换源',switch:'中途换一次',irregular:'不规则换源'};
+if(variants){
+  document.title='轮换来源复核 · 电商经营异常诊断系统';
+  el('#source-option').hidden=false;
+  for(const [key,name] of Object.entries(modes))el('#origin').add(new Option(name,key));
+  el('#origin').addEventListener('change',()=>{data=variants[el('#origin').value];draw()});
+}
+const methods={cycle:'允许循环来源',daily:'允许逐日来源',old:'原版',joint:'整体择优',runs:'共享分段',copies:'独立分段',rows:'共享逐行',
   greedy:'逐步加入',separate:'分开估算',explanation:'只估解释'};
 const units={stock_on_hand:['可售库存','件'],units_sold:['销量','件'],visitors:['访客','人'],
   paid_orders:['支付订单','单'],price:['售价','元'],promotion_active:['促销','']};
@@ -14,8 +24,8 @@ function add(target,tag,text){
 }
 const money=n=>n.toLocaleString('zh-CN');
 const filter=el('#choice'),selector=el('#limit');
-set('#kind',data.demo?'合成示例 02':data.synthetic?'合成报告':'本地报告');
-set('h1',data.demo?'访客下降和缺货，证据够吗？':data.question);
+set('#kind',variants?'合成来源对照':data.demo?'合成示例 02':data.synthetic?'合成报告':'本地报告');
+set('h1',variants?'来源切换后，访客与支付转化还能一起核对吗？':data.demo?'访客下降和缺货，证据够吗？':data.question);
 add(el('#dates'),'span','基准期 '+data.baseline.join(' 至 '));
 add(el('#dates'),'span','观察期 '+data.observed.join(' 至 '));
 el('#to-detail').addEventListener('click',()=>el('#row-title').focus());
@@ -35,8 +45,17 @@ function draw(){
   const left=limit-data.reserved-(card.cost||0);
   el('#data').hidden=el('#raw').hidden=!packet;
   el('#empty').hidden=!!packet;
-  set('#empty',packet?'':card.blocked?'估算时选中的材料实际超限，已拦截。可切换到整体择优查看能放下的证据。':
-    '正文额度不足以容纳一条完整证据。请调高总上限。');
+  const alternative=variants?'cycle':'joint';
+  const other=data.views[limit][alternative];
+  const next=!packet&&other?.body?JSON.parse(other.body):null;
+  set('#reason',packet?'':(card.blocked?'估算时选中的材料实际超限，已拦截。':
+    '用当前写法时，额度不足以容纳一条完整证据。')+(next?'':'请调高总上限。'));
+  const fit=el('#fit');
+  fit.hidden=!next;
+  set('#fit',next?'保留当前上限，用「'+methods[alternative]+'」查看 '+new Set(next.facts.map(f=>f.topic)).size+' 项':'');
+  fit.onclick=next?()=>{filter.value=alternative;draw();filter.focus()}:null;
+  el('#used').hidden=!packet;
+  set('#used',packet?(variants?'同一商品、同一组逐日值，仅更换来源。':'')+'本次正文采用'+layouts[packet.layout]+'。':'');
   set('#consumed',packet?'正文 '+money(card.cost)+' Token':'未生成正文');
   set('#breakdown','预留 '+money(data.reserved)+' · 剩余 '+money(left)+' · 上限 '+money(limit));
   set('#unit',data.tokenizer+' 计量 · 仅含完整正文，不含外层文件或消息模板');
@@ -59,7 +78,14 @@ function draw(){
   set('#body',card.body||'');set('#lines','');set('#timing','');
   if(!packet)return;
   set('#retained',list.length+' / '+eligible+' 条');
-  if(data.demo){
+  if(variants){
+    const line=data.views[limit];
+    const describe=(key)=>{
+      const v=line[key];
+      return methods[key]+'　'+(v.body?new Set(JSON.parse(v.body).facts.map(f=>f.topic)).size+' 项，'+v.cost+' Token':'放不下完整证据');
+    };
+    set('#meaning',['old','daily','cycle'].map(describe).join('。')+'。允许新写法时，仍可以沿用更省的旧写法。');
+  }else if(data.demo){
     const same=data.views[limit].rows,compare=data.views[limit].joint;
     const total=value=>value.body?new Set(JSON.parse(value.body).facts.map(f=>f.topic)).size:0;
     set('#meaning','同一上限下，逐行表覆盖 '+total(same)+' 项，整体择优覆盖 '+total(compare)+

@@ -8,12 +8,13 @@ import {acceptBusinessInput} from '../src/runtime/intake.ts';
 import {versionOf,digestOf} from '../src/runtime/requests.ts';
 import {LocalError,privateFile,readLocal,verifiedReport} from './local-report-file.ts';
 import {tape,type Tape} from './value-prompt/format.ts';
-import {auditText} from './value-prompt/read.ts';
+import {inspect} from './source-sequence/codec.ts';
+import {plan} from './source-sequence/choose.ts';
 import {prepare} from './value-prompt/select.ts';
 import {limits,reserve} from './value-prompt/grade.ts';
 import {model,renderView} from './value-prompt/presentation.ts';
 
-const guide='参数格式为 pack 报告.json 材料.json [题号 1–6] [总上限] [预留] [cl100k_base 或 o200k_base]，或 verify 报告.json 材料.json [复核.html]。';
+const guide='参数格式为 pack 或 adapt 报告.json 材料.json [题号 1–6] [总上限] [预留] [cl100k_base 或 o200k_base]，或 verify 报告.json 材料.json [复核.html]。';
 type Vocabulary='cl100k_base'|'o200k_base';
 type Policy={question:number;limit:number;reserved:number;tokenizer:Vocabulary};
 function policy({question,limit,reserved,tokenizer}:Policy){
@@ -42,19 +43,20 @@ async function example(){
 export async function demonstration(){
   return renderView(await example());
 }
-function select(q:Tape,p:Policy){
+function select(q:Tape,p:Policy,adaptive:boolean){
   if(q.screened)throw new LocalError('该报告未进入原因判断，不生成归因材料。');
   if(!q.facts.length)throw new LocalError('这两项没有可引用证据。请在原报告检查读取范围或换一组问题。');
   const count=counter(p.tokenizer);
-  let comparison;
-  try{comparison=prepare(q,count)(p.limit,p.reserved)}
+  let selected;
+  try{
+    selected=adaptive?plan(q,count)(p.limit,p.reserved).cycle:prepare(q,count)(p.limit,p.reserved).joint.selected;
+  }
   catch{throw new LocalError('材料超过本地复核上限，请缩短报告时间范围。')}
-  const selected=comparison.joint.selected;
   if(!selected)throw new LocalError('剩余预算不足以保留一条完整证据，请增加上限或减少预留。');
   const {body,cost:tokens}=selected;
-  const {ids,points}=auditText(q,body);
+  const {ids,points}=inspect(q,body);
   assert.equal(tokens,count(body));assert.ok(tokens+p.reserved<=p.limit);
-  return {comparison,details:{tokens,rows:points.length,retained:ids.length,omitted:q.facts.length-ids.length,body}};
+  return {comparison:{joint:{selected,blocked:false}},details:{tokens,rows:points.length,retained:ids.length,omitted:q.facts.length-ids.length,body}};
 }
 export async function main([mode,input,file,...args]:string[]){
   if(mode==='--check'||mode==='--demo'){
@@ -71,15 +73,16 @@ export async function main([mode,input,file,...args]:string[]){
     console.log('示例 02 的双项数值材料已核对。');return;
   }
   const verify=mode==='verify';
-  if((!verify&&mode!=='pack')||!input||!file||args.length>(verify?1:4))throw new LocalError(guide);
+  if((!verify&&mode!=='pack'&&mode!=='adapt')||!input||!file||args.length>(verify?1:4))throw new LocalError(guide);
   const saved=verify?await readLocal(file):undefined;
   if(verify&&(!saved||typeof saved!=='object'||Array.isArray(saved)))throw new LocalError('复核文件格式有误。');
   const p=verify?policy(saved):parse(args);
   const {report,reportDigest}=await verifiedReport(input,verify?{digest:saved.reportDigest}:undefined);
   if(report.observations.length>2048)throw new LocalError('报告超过 2048 条已读记录，请缩短报告时间范围。');
   const q=tape(report,p.question-1);
-  const {comparison,details}=select(q,p);
-  const payload={format:'value-review-v1',runId:report.runId,inputVersion:report.inputVersion,reportDigest,...p,...details};
+  const adaptive=verify?saved.format==='value-review-v2':mode==='adapt';
+  const {comparison,details}=select(q,p,adaptive);
+  const payload={format:adaptive?'value-review-v2':'value-review-v1',runId:report.runId,inputVersion:report.inputVersion,reportDigest,...p,...details};
   const packet={...payload,checksum:digestOf(payload)};
   if(verify){
     if(!isDeepStrictEqual(saved,packet))throw new LocalError('复核文件与从原报告重算的内容不一致。');

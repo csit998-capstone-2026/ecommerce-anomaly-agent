@@ -18,6 +18,7 @@
   <p id="dates"></p>
   <section id="budget" aria-label="预算与计量">
     <div id="filters">
+      <label id="source-option" hidden>数据来源<select id="origin"></select></label>
       <label>总上限<select id="limit"></select></label>
       <label>选择方式<select id="choice"></select></label>
     </div>
@@ -27,8 +28,9 @@
       <p id="unit"></p>
     </div>
   </section>
+  <p id="used" hidden></p>
   <div id="coverage" role="status"></div>
-  <p id="empty" hidden></p>
+  <div id="empty" hidden><p id="reason"></p><button type="button" id="fit" hidden></button></div>
   <div class="split" id="data">
     <section aria-label="入选原文">
       <div class="line"><h2>保留的证据</h2><span id="retained"></span></div>
