@@ -15,3 +15,11 @@
 ## 报价判断改动前的实验
 
 `repair-pre-price.json` 和 `focused-pre-price.json` 对应提交 `37fbeb0`。原文件的 SHA-256 分别为 `00839de6541c5cb56a5d2db6b045001f387d2fe15359b9f6f3aa4a6851a5a40c` 和 `b4dc6816197771073061e34d3cccd193f39eb88b7273effa168a61e67320ca47`。在该版本的独立副本中运行 `node scripts/repair-study.ts --check` 和 `node scripts/focused-study.ts --check`。报价判断改动后重新运行两套实验，分别核对完整 JSON。仅 source 中的版本信息改变，其余字段完全一致。
+
+## 运行稳定性第二版中断记录
+
+后端与长测程序版本为 `ddf2293`。文件 `operator-interrupted.ndjson` 以轮次写入，原始 SHA-256 为 `307f5f835817d37bad2fb33d579f382442da71217560c95272ff55297acd981b`。计划 2,270 轮，已写入 373 轮，没有结束标记。未知进程终止原因。另有第 270 轮实际间隔为 29,984 ms，超出原 10 ms 容差。使用以下命令检查，预期退出码为 2。该记录不能纳入通过次数。
+
+```sh
+node scripts/inspect-soak.ts eval/archive/operator-interrupted.ndjson
+```
