@@ -5,7 +5,7 @@ import {readReviewInput} from '../src/experiments/operator-review.ts';
 import {boardData,renderBoard} from '../scripts/defense-board.ts';
 
 test('R236: a damaged source binary or protocol cannot produce a complete board',async()=>{
-  for(const suffix of ['operator-index-v4.json','repair-study.json','completion-study.json','packet-study.json',
+  for(const suffix of ['operator-index-v4.json','operator-index-v5.json','repair-study.json','completion-study.json','packet-study.json',
     'paired-routing-study.json','paired-routing.md','context-packet.ts']){
     await assert.rejects(boardData(async path=>{
       const bytes=await readReviewInput(path);

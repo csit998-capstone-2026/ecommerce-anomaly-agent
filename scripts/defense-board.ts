@@ -16,8 +16,8 @@ type View={
 };
 type Section={id:string;owner:string;name:string;short:string;views:View[]};
 const pinned={
-  'packet-study':'f80cebf6d27595512d241e776b3476c7a07a2bf8dfec6dac3bea0a1c0a4ef6c6',
-  'paired-routing-study':'72485afbd89bcdda505fe76a4a8a0521f63c7425fec93f58f8b7ccf196b9ff8f',
+  'packet-study':'f8a7d2ab764f5f6bc3c367eef532d4d05ba9a1e7680b3717617273924cb955aa',
+  'paired-routing-study':'53cd4f7ff6406cb951eeb7963348ffafc6f36f108bac5ba6b44cf851803613b4',
 };
 const percent=(change:number,total:number)=>(100*change/total).toFixed(2)+'%';
 const difference=(n:number,text:string)=>n===0?'持平':(n>0?'增加 ':'减少 ')+Math.abs(n)+' '+text;
@@ -45,10 +45,10 @@ export async function boardData(read=readReviewInput){
   const packets=await extra('packet-study'),paired=await extra('paired-routing-study');
   const sources:Record<string,string>={};
   for(const key of ['repair-study','dispatch-study','evidence-study','packet-study','routing-study',
-      'paired-routing-study','operator-study-first','completion-study','operator-index-v4']){
+      'paired-routing-study','operator-study-first','completion-study','operator-index-v5']){
     sources[key]=hash('sha256',await result(key));
   }
-  assert.equal(sources['operator-index-v4'],'d8c7c8210b66685f6e801fba1e990cbd4f4175811631a67765709b4fc9382089');
+  assert.equal(sources['operator-index-v5'],'96fbf7050504e93cd86cec6f29ef82849be89309fb19ee7d0b3c2e309a8f66bc');
   const digest=hash('sha256',JSON.stringify(sources));
   const modules:Section[]=[
     {id:'m1',name:'调度与修复',short:'调度',owner:'Yan Zhuo',views:[]},

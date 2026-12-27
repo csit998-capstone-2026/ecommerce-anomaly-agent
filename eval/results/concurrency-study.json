@@ -22,8 +22,10 @@
       "src/agent/task-executor.ts",
       "src/algorithms/context-budget.ts",
       "src/algorithms/context-selection-variant.ts",
+      "src/algorithms/count-ratios.ts",
       "src/algorithms/daily-observations.ts",
       "src/algorithms/funnel-timeline.ts",
+      "src/algorithms/onset-gap.ts",
       "src/algorithms/order-accounting.ts",
       "src/algorithms/price-threshold.ts",
       "src/algorithms/ranking.ts",
@@ -64,7 +66,7 @@
       "src/runtime/weekday-review.ts",
       "src/server.ts"
     ],
-    "digest": "031783100c899079c9597e585a79490dadb0fe7f6a00feed3464f9adea4629ab"
+    "digest": "1e36e0e8ccf41d62568b0ba34c681ab6d5f0c0543aa68c5ab2585da0a975c6d9"
   },
   "protocol": {
     "maxConcurrent": 2,
@@ -220,7 +222,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -606,7 +608,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -880,7 +882,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -1266,7 +1268,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -1540,7 +1542,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -1926,7 +1928,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -2200,7 +2202,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -2586,7 +2588,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -2860,7 +2862,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -3246,7 +3248,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -3520,7 +3522,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -3906,7 +3908,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -4180,7 +4182,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -4566,7 +4568,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -4840,7 +4842,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -5226,7 +5228,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -5500,7 +5502,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -5886,7 +5888,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -6160,7 +6162,7 @@
       "physical": 6,
       "peak": 2,
       "signatures": [
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182",
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae",
         "e5ad3dcf94b924c6a73493a9a72bc2a6a2791e94946cb3735d08d38d12386f6e"
       ],
       "responses": 46,
@@ -6546,7 +6548,7 @@
       "peak": 2,
       "signatures": [
         "22d741beaa3599a6673bdde8769b089989075613b807f6324b77774fadd9d6b4",
-        "11fe06d94478e0cc8080030e867d6267db56211e2eb936dc71a276dc1d667182"
+        "1cb6c06e52cc50e360b39fa155ec5e72517a74542947f9bd4b103fb5101e7aae"
       ],
       "responses": 46,
       "checks": 4,
@@ -6675,7 +6677,7 @@
       "lateResultsHeld": 1
     }
   ],
-  "rowsDigest": "d448a7939f9f827a1f1c0fb854732bdd02acfbfe8a02654faf536464758d7f89",
+  "rowsDigest": "49a753368a1562fb0e4d1fff769b8723c923b123fff19e6e1f74f0706e7af663",
   "summary": {
     "rounds": 120,
     "distinctInputs": 12,
@@ -6697,6 +6699,6 @@
     "drainChecks": 120,
     "lateResultsHeld": 120,
     "reportPairs": 240,
-    "stableDigest": "6a25920392fa6b3ea26ef77af39bd05d1b7a2c6dc12d9a3408a26c9171c055d3"
+    "stableDigest": "b874ad6542e40ca6a1ed46dbca987bebf8f0c9d77e0d98350737f242d82969b9"
   }
 }

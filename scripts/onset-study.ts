@@ -3,7 +3,7 @@ import {hash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {challenge,verifyCorpus} from './operator-corpus.ts';
 import {dailyProjection} from '../src/runtime/measurements.ts';
-import {onsetSensitivity} from '../web/business-view.js';
+import {onsetSensitivity} from './onset-index.js';
 import type {DateWindow} from '../src/domain/contracts.ts';
 import {sourceSnapshot} from '../eval/source-snapshot.ts';
 
@@ -111,7 +111,7 @@ export function knownExample(){
 
 const root=new URL('../',import.meta.url);
 async function stamp(){
-  const paths=['web/business-view.js','scripts/operator-corpus.ts','scripts/onset-study.ts','examples/onset-review.json',
+  const paths=['scripts/onset-index.js','scripts/operator-corpus.ts','scripts/onset-study.ts','examples/onset-review.json',
     'eval/results/operator-corpus.json','specs/002-operator-reliability/onset-sensitivity.md','package-lock.json'];
   const entries=await Promise.all(paths.map(async p=>[p,hash('sha256',await readFile(new URL(p,root)))]));
   return {source:(await sourceSnapshot()).sourceSha256,files:Object.fromEntries(entries)};

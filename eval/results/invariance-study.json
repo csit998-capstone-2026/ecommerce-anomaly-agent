@@ -1,7 +1,7 @@
 {
   "format": "operator-invariance-1",
   "sourceVersion": {
-    "source": "5fbba7f7d081a857b85237a864d52563e1f0ddea6be6de3cf17f55055621a812",
+    "source": "ede6df155b4cc948ef6c161bbeb359fac89dae1d3507db2b62620fe414e65083",
     "files": {
       "scripts/invariance-study.ts": "688f2339d408526cffc35a32fcb918cf79f582349fe0af6c2f5c04db54de9284",
       "scripts/confirmation.ts": "7f097f83493ac9a1db26ab80999bccca54f9cf8b5e8c09102ed5c0f26cce8c76",
