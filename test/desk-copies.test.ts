@@ -181,3 +181,20 @@ test('F99: uncommitted transaction remains invisible and an exclusive lock fails
   const next=await makeCopy(s.root);assert.equal(next.counts.events,6);
   assert.equal((await verifyCopy(s.root,old.id)).counts.events,5);
 });
+
+test('F104–105: callbacks observe only page counts, not customer fields; all data remains committed at one instant',async t=>{
+  const s=await sample(t);
+  const live=openLedger(s.folder);
+  live.save(command({...form,action:'reopen'},randomUUID(),s.id,'"5"'),()=>assert.fail());
+  const next=(n:number)=>command({...form,action:'note',note:'测'.repeat(480)},randomUUID(),s.id,JSON.stringify(String(n)));
+  for(let i=6;i<166;i++)live.save(next(i),()=>assert.fail());
+  const log:(string|number)[]=[];
+  const result=await makeCopy(s.root,(stage,remaining)=>{
+    log.push(stage==='part'?remaining:stage);
+    if(stage==='part'&&log.length===2)live.save(next(166),()=>assert.fail());
+  });
+  assert.equal(live.history(s.id).length,167);live.close();
+  assert.equal(log[0],'begin');assert.equal(log.at(-1),'copied');assert.ok(log.length>=3);
+  assert.ok(log.slice(1,-1).every(v=>typeof v==='number'&&v>0));
+  assert.ok([166,167].includes(result.counts.events));await verifyCopy(s.root,result.id);
+});

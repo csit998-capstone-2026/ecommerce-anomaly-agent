@@ -85,7 +85,8 @@ async function contents(dir:string,want:string[]){
 }
 
 export type Manifest={format:string;id:string;at:string;bytes:number;sha256:string;counts:Counts};
-export async function makeCopy(root:string):Promise<Manifest>{
+type PageObserver=(stage:'begin'|'part'|'copied',remaining:number)=>void;
+export async function makeCopy(root:string,observe?:PageObserver):Promise<Manifest>{
   let work:string|undefined;
   try{
     const source=join(await parent(root,'NO_LEDGER'),'followup');
@@ -100,7 +101,11 @@ export async function makeCopy(root:string):Promise<Manifest>{
     await (await open(target,'wx',0o600)).close();
     await withDatabase(live,async db=>{
       checkSchema(db);
-      await backup(db,target,{rate:64});
+      observe?.('begin',0);
+      await backup(db,target,{rate:64,progress:({remainingPages})=>{
+        if(remainingPages>0)observe?.('part',remainingPages);
+      }});
+      observe?.('copied',0);
     });
     await flush(target);
     await contents(dir,[main]);
