@@ -197,5 +197,12 @@ export function createRoundQueue(input,api,notify=()=>{}){
       return runtime.samePublication(row.completed,task);
     }catch{return false}
   }
-  return {view,start,pause,resume,retry,idle,matches};
+  // Capture a single instant. Never serialize queue entries or pending keys.
+  function snapshot(){
+    const rows=entries.filter(r=>r.phase==='completed').map(r=>({
+      gaps:r.gaps.slice(),report:structuredClone(r.completed.report)
+    }));
+    return rows.length?{selected:entries.length,rows}:null;
+  }
+  return {view,start,pause,resume,retry,idle,matches,snapshot};
 }

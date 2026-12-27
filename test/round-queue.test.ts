@@ -263,3 +263,39 @@ test('S40: a date pair with the largest delta can differ from the one that inval
   const edge=check(Array(7).fill(10),Array(7).fill(9));assert.deepEqual(edge.changes,[]);
   assert.throws(()=>check([],[]));assert.throws(()=>check([1,2],[3,4]));
 });
+
+test('S44–46: take only private completed copies, including while paused and after retention',async t=>{
+  const {queue:q,rows,store,sends}=await setup(t,4);
+  assert.equal(q.snapshot(),null);
+  q.start();q.pause();assert.equal(q.snapshot(),null);await q.idle();
+  const partial=q.snapshot();assert.equal(partial.selected,4);assert.equal(partial.rows.length,2);
+  for(const [i,record] of partial.rows.entries()){
+    assert.deepEqual(Object.keys(record).sort(),['gaps','report']);
+    assert.deepEqual(record.report,JSON.parse(JSON.stringify(store.get(q.view().rows[i].id)!.report)));
+    assert.deepEqual(record.gaps,[]);
+  }
+  const bytes=JSON.stringify(partial);
+  assert.ok(!bytes.includes(rows[3].skuId)&&!bytes.includes(rows[2].skuId));
+  assert.ok(sends().every(l=>!bytes.includes(l.key)));
+  partial.rows[0].report.observations[0].value=999;partial.rows[1].gaps.push('price');
+  assert.equal(JSON.stringify(q.snapshot()),bytes);
+  q.resume();await q.idle();
+  const saved=q.snapshot();assert.equal(saved.rows.length,4);
+  assert.equal(partial.rows.length,2);
+  const full=JSON.stringify(saved);
+  await store.shutdown(300);assert.equal(JSON.stringify(q.snapshot()),full);
+});
+test('S45: unconfirmed and blocked reports are counted but never serialized',async t=>{
+  let miss=true;
+  const {rows,tools}=await setup(t,4,(url,_opt,get)=>{
+    const v=get();if(url==='/api/runs'&&miss){miss=false;throw Error('offline')}return v;
+  });
+  const q=createRoundQueue([rows[0],rows[1],{phase:'blocked',skuId:'自用商品号',reason:'未核实'}],tools);
+  q.start();await q.idle();
+  assert.equal(q.view().unknown,1);
+  const saved=q.snapshot();assert.equal(saved.selected,3);
+  assert.equal(saved.rows.length,1);assert.ok(!JSON.stringify(saved).includes('自用商品号'));
+  assert.ok(!JSON.stringify(saved).includes(rows[0].skuId));assert.ok(!JSON.stringify(saved).includes(rows[0].version));
+  q.retry(0);await q.idle();assert.equal(q.snapshot().rows.length,2);
+  assert.equal(saved.rows.length,1);
+});
