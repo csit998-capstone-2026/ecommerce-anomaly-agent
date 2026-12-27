@@ -1,5 +1,7 @@
 # 中期版本 · 本地验收记录
 
+> **历史资料**　下文保留首版口径和当时的命令。当前演示使用[五分钟操作指南](operator-rehearsal.md)和[当前复现步骤](reproduction.md)。
+
 2026 年 12 月 26 日，北京时间。以下是本机实测。服务只监听回环地址，观察到的本地时长不能估算真实店铺接口的延迟、吞吐或生产可用性。
 
 ## 干净目录验收
@@ -23,6 +25,6 @@
 
 ## 如何复核
 
-安装依赖后执行 `npm run check:rehearsal`。命令比对现有程序和三份运行记录的版本指纹、轮数、任务淘汰、完整组合及逐例结论。浏览器验收需按[复现说明](reproduction.md)安装 Chromium。运行 `npm run verify:full` 重算常规实验与测试。首次留出记录通过 `node scripts/confirmation.ts --check` 单独复核。事后 16 种组合使用 `node scripts/confirmation-factors.ts --check` 逐条重跑，详见[四项业务核验消融](confirmation-factors.md)。
+安装依赖后执行 `npm run check:rehearsal -- --historical`。命令比对首轮程序与归档运行记录的指纹、轮数、任务淘汰、完整组合及逐例结论。浏览器验收需按[复现说明](reproduction.md)安装 Chromium。运行 `npm run verify:full` 重算常规实验与测试。首次留出记录通过 `node scripts/confirmation.ts --check` 单独复核。事后 16 种组合需在对应历史代码版本逐条重跑，详见[四项业务核验消融](confirmation-factors.md)。
 
 [验收数字和主文件指纹](../eval/results/acceptance-summary.json) · [五模块评审](midterm-review.md) · [首次留出实验](confirmation.md) · [五分钟讲稿](midterm-rehearsal.md)
