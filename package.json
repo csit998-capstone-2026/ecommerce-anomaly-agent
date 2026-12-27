@@ -11,6 +11,8 @@
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
     "desk": "node scripts/followup/start.ts",
+    "check:sources": "node scripts/source-study.ts --check && node scripts/source-demo.ts --check",
+    "reproduce:sources": "node scripts/source-study.ts --reproduce",
     "demo:sources": "node scripts/source-demo.ts --demo",
     "review:values": "node scripts/review-values.ts",
     "check:values": "node scripts/value-study.ts --check && node scripts/review-values.ts --check",

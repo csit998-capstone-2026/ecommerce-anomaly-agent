@@ -57,7 +57,7 @@ npm run demo
 
 **证据取舍实验**　打开[离线交接页](offline/question-review.html)，把 32 Token 切换到 64 Token，核对促销变化为何会影响转化判断。[1,209 份报告的配对实验](docs/question-handoff.md)中，新方法保留原有引用，双项覆盖与按题过滤持平，低于短句优先。目前只在交接工具提供。
 
-**核对逐日数值**　打开[逐日复核示例](offline/value-review.html)，选中“缺货记录晚于销量开始下降”，核对两天的库存。把总上限从 1,024 调到 768，观察关键反证为何消失。[完整正文实验](docs/value-prompt.md)中，主条件下共享分段比独立分段多保留 154 份完整对照，与整体择优持平。
+**核对逐日数值**　打开[逐日复核示例](offline/value-review.html)，选中“缺货记录晚于销量开始下降”，核对两天的库存。把总上限从 1,024 调到 768，观察关键反证为何消失。[完整正文实验](docs/value-prompt.md)中，主条件下共享分段比独立分段多保留 154 份完整对照，与整体择优持平。扩展到[每天换源](offline/source-review.html)时，另 69 个商品的 897 份回放中，允许循环来源表比逐日来源表多保留 182 份完整对照。固定与不规则来源下这一步持平。
 
 **故障演示**　运行 `npm run demo:paths`，在同一个商品上比较销量缺行后允许扫描和需要审批的两种结果。用 `npm run check:paths` 重放 1,608 个本机任务。每档预算的 115 对可恢复故障中，76 对减少读取，39 对持平。详见[工具、恢复和追问的联合复核](docs/chain.md)。
 
@@ -103,6 +103,8 @@ npm run verify:full
 | 命令 | 用途 |
 |---|---|
 | `npm run verify` | 快速验收，覆盖单元、常规回归、固定评测、HTTP 和浏览器 |
+| `npm run demo:values` · `npm run demo:sources` | [逐日材料](offline/value-review.html)和[来源轮换](offline/source-review.html)的同题对照，查看两种写法会不会漏掉反证 |
+| `npm run check:values` · `npm run check:sources` | 核对原记录与离线页面。完整重算可用 `npm run reproduce:values` 和 `npm run reproduce:sources` |
 | `npm run review:questions -- 报告.json 交接.html` | 用已下载报告创建只在本机打开的双项复核页，包含经营数据 |
 | `npm run check:visitors` | [访客试算](docs/visitor-recovery.md)的开发与确认重算，核对正常查询下哪些报告可算 |
 | `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |

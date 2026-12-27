@@ -19,6 +19,8 @@ export const checks=[
   ['scripts/question-study.ts','--check'],
   ['scripts/value-study.ts','--check'],
   ['scripts/review-values.ts','--check'],
+  ['scripts/source-study.ts','--check'],
+  ['scripts/source-demo.ts','--check'],
   ['scripts/review-questions.ts','--check'],
   ['scripts/check-rehearsal.ts','--historical'],
   ['scripts/check-rehearsal.ts'],
