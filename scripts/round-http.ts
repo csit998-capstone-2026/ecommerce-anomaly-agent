@@ -39,12 +39,15 @@ function fixture(store:number,kind:Kind){
 
 export const normalizeLedger=(x:Ledger)=>JSON.stringify(x,null,2)+'\n';
 export function confirmLedger(x:Ledger,kind:Kind){
+  const fields=(x:object,labels:string)=>assert.deepEqual(Object.keys(x).sort(),labels.split(' ').sort());
+  fields(x,'rows submitted accepted receipts shared retained evicted reads toolCalls ledger drained');
   const n=x.rows.length;
   assert.ok(n>0&&n<=240&&x.drained===true);
   if(kind==='sample')assert.equal(n,1);
   let count=0,reads=0;
   const seen=new Set<string>();
   for(const [i,row] of x.rows.entries()){
+    fields(row,'store volumeFirst orders hash versions reads actions');
     const {text,orders,volumeFirst}=fixture(i,kind);
     assert.equal(row.store,i);assert.equal(row.volumeFirst,volumeFirst);
     assert.deepEqual(row.orders,orders);assert.equal(row.hash,sha(text));
@@ -61,7 +64,12 @@ export function confirmLedger(x:Ledger,kind:Kind){
   assert.equal(x.accepted,count);assert.equal(x.shared,7*n-count);
   assert.equal(x.retained,Math.min(count,20));assert.equal(x.evicted,count-x.retained);
   assert.equal(x.reads,reads);assert.equal(x.toolCalls,reads);
-  if(n===240)assert.deepEqual([x.accepted,x.submitted,x.shared],[1000,1680,680]);
+  if(n===240){
+    assert.deepEqual([x.accepted,x.submitted,x.shared],[1000,1680,680]);
+    // Only the complete frozen confirmation ledger has a published reference.
+    // A newly computed run must match every version and decision as well as totals.
+    assert.equal(sha(normalizeLedger(x)),'59bd6d5d504410779f9efc0a7bb8ef391771b379bc032f279739cb31e7e68c44');
+  }
 }
 
 async function exercise(kind:Kind,n:number):Promise<Ledger>{

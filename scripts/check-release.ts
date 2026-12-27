@@ -23,6 +23,8 @@ export const checks=[
   ['scripts/source-demo.ts','--check'],
   ['scripts/direction-study.ts','--check'],
   ['scripts/direction-display.ts','--check'],
+  ['scripts/round-study.ts','--check'],
+  ['scripts/round-http.ts','--reproduce'],
   ['scripts/review-questions.ts','--check'],
   ['scripts/check-rehearsal.ts','--historical'],
   ['scripts/check-rehearsal.ts'],
