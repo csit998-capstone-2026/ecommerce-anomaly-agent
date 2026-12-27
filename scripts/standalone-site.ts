@@ -3,6 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
 import {engineBundle} from './standalone/build.ts';
+import {safeWorkerSource,updateBundle} from './local-update/build.ts';
 import {inspectInput} from './standalone/engine.js';
 import {dailyProjection} from '../src/runtime/measurements.ts';
 
@@ -30,11 +31,28 @@ export async function workerSource(){
   new Script(script,{filename:'local-agent-worker.js'});
   return script;
 }
+async function updateTools(script:string){
+  const base=await source('worker.js');
+  assert.ok(script.endsWith(base)&&base.split('agent.createSession(').length===2);
+  const boundary=script.length-base.length;
+  const update=await file('scripts/local-update/session.js');
+  const api=update.replace(/^export function (changeFromForm|createUpdate)\(/gm,'function $1(');
+  const extension='const revisionAPI='+await updateBundle()+';\n'+api+'\n'+
+    base.replace('agent.createSession(','createUpdate(revisionAPI,agent,');
+  safeWorkerSource(script.slice(0,boundary)+extension);
+  const raw=await file('data/rehearsal/gap.json');
+  const {input,inputVersion}=await inspectInput(raw);
+  assert.equal(input.synthetic,true);
+  assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
+  return {extension,boundary,gap:JSON.stringify(input)};
+}
 export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
-  const controller=(await Promise.all(['chart','result','page'].map(k=>source(k+'.js')))).join('\n');
-  const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(await materials())+','+encode(await workerSource())+');';
+  const controller=(await Promise.all(['chart','result','followup','page'].map(k=>source(k+'.js')))).join('\n');
+  const worker=await workerSource();
+  const options={...await materials(),review:await updateTools(worker)};
+  const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';
   new Script(script,{filename:'local-page.js'});
   assert.doesNotMatch(css,/<\/style|@import|url\s*\(/i);
   assert.doesNotMatch(script,/<\/script|\.innerHTML|\.outerHTML|\.insertAdjacentHTML|\beval\s*\(|\bfetch\s*\(|\bimport\s*\(|localStorage|indexedDB|sessionStorage|document\.write/i);

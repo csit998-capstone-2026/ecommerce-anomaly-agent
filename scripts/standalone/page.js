@@ -1,4 +1,4 @@
-function launchLocal({samples,plot},sourceText){
+function launchLocal({samples,plot,review},sourceText){
   const view=key=>byId(key);
   drawSales(view('example-chart'),plot,'2025-05-28');
   const capable=typeof Worker==='function'&&typeof crypto?.randomUUID==='function'&&crypto.subtle&&
@@ -32,8 +32,9 @@ function launchLocal({samples,plot},sourceText){
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>release(key),1500);
   }
-  function channel(){
-    const url=URL.createObjectURL(new Blob([sourceText],{type:'text/javascript'}));
+  function channel(observer){
+    const chunks=observer?[sourceText.slice(0,review.boundary),review.extension]:[sourceText];
+    const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}));
     let worker;
     try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
     const pending=new Map();
@@ -45,7 +46,7 @@ function launchLocal({samples,plot},sourceText){
       pending.clear();
     };
     const fail=()=>{
-      if(current!==api)return;
+      if(current!==api){if(observer?.alive(api))observer.fail();return}
       reset(false);message(Error('本机计算中断。请用最新浏览器重新打开文件，或缩短日期范围。'));
     };
     const api={end,send(action){
@@ -57,8 +58,9 @@ function launchLocal({samples,plot},sourceText){
       });
     }};
     worker.addEventListener('message',({data})=>{
-      if(api!==current)return;
+      if(api!==current&&!observer?.alive(api))return;
       if(data.progress){
+        if(api!==current){observer.progress(data.progress);return}
         const x=data.progress;
         const phase={tool_decision:'核对查询范围',tool_result:'已读取',schedule:'安排任务',repair:'局部重查',
           rank:'比较经营线索',verify:'核对支持与反对证据',context:'选择问答证据',stop:'复算诊断结果'};
@@ -74,6 +76,7 @@ function launchLocal({samples,plot},sourceText){
     return api;
   }
   function reset(reveal=true){
+    changes.clear();
     const prior=current;current=null;prior?.end();
     for(const key of [...urls])release(key);
     report=null;topic=undefined;ready='';matchTurn++;proofTurn++;proofRows=[];proofIndex=0;
@@ -143,7 +146,7 @@ function launchLocal({samples,plot},sourceText){
     if(v.scopes.length===1)void choose();
   }
   function present(r){
-    report=r;paintReport(r,showProof);
+    report=r;paintReport(r,showProof);changes.present(r);
     suggestions(['主要证据有哪些？','有没有反对证据？','还缺哪些数据？','单日会改变判断吗？']);
     view('report').hidden=false;busy(false);focus('report-title');window.scrollTo(0,0);
   }
@@ -166,7 +169,7 @@ function launchLocal({samples,plot},sourceText){
       if(current!==work)return;
       if(example)return execute(work,out.inputVersion);
       busy(false);
-      if(type==='open')present(out);
+      if(type==='open'){changes.archive(file);present(out)}
       else if(type==='csv')sheet(out);
       else approve(out);
     }catch(e){if(current===work){reset(false);message(e)}}
@@ -177,6 +180,7 @@ function launchLocal({samples,plot},sourceText){
       if(f)void take(f);
     });
   }
+  on('example-gap',()=>open(new Blob([review.gap]),'input',true));
   on('open-input',()=>view('input-file').click());
   on('open-saved',()=>view('saved-file').click());
   picker('input-file',f=>open(f,/\.csv$/i.test(f.name)?'csv':'input'));
@@ -202,12 +206,23 @@ function launchLocal({samples,plot},sourceText){
   });
   on('run',()=>execute(current,ready));
   const command=action=>({...action,runId:report.runId,inputVersion:report.inputVersion});
-  for(const which of ['input','report'])on('download-'+which,async()=>{
+  const changes=mountUpdates({
+    current:()=>current,selected:()=>report,channel,command,
+    publish(next,child){
+      reset(false);current=next;
+      show('home',false);show('clear',true);present(child);
+    }
+  });
+  for(const which of ['input','report','previous-input','previous-report'])on(
+    which.startsWith('previous-')?which:'download-'+which,async()=>{
     const work=current;
     if(!work||!report)return;
     try{
       const raw=await work.send(command({type:'export',which}));
-      if(current===work)download('商流-'+(which==='input'?'原始输入':'单品报告')+'-'+report.runId.slice(4,12)+'.json',raw);
+      if(current===work){
+        const owner=which.startsWith('previous-')?report.delta.previous:report;
+        download('商流-'+(which.endsWith('input')?'原始输入':'单品报告')+'-'+owner.runId.slice(4,12)+'.json',raw);
+      }
     }catch(e){if(current===work)message(e)}
   });
   on('print',()=>{if(report)window.print()});
@@ -215,10 +230,12 @@ function launchLocal({samples,plot},sourceText){
   picker('match-file',async file=>{
     const work=current,turn=++matchTurn;
     if(!work||!report)return;
+    changes.match(null);
     const b=view('binding');b.dataset.match='busy';b.textContent='正在核对原件…';
     try{
       await work.send(command({type:'match',file}));
       if(work===current&&turn===matchTurn){
+        changes.match(file);
         b.dataset.match='yes';b.textContent='输入版本和已读取的逐日记录一致。来源未经认证。';
       }
     }catch(e){

@@ -64,6 +64,9 @@ svg text{font-family:inherit;font-size:13px;fill:#526580}
 .annotations b{display:inline-block;min-width:87px;color:#35527d}
 #example2{background:#eff4ff;border-color:#c6d8ff;margin-right:12px}
 #example2:hover{background:#dfeaff}
+.other-examples,.prior-links{display:inline-flex;gap:4px 15px;flex-wrap:wrap;align-items:center}
+.other-examples{font-size:14px}
+.other-examples button,.prior-links button{padding-inline:0}
 #tips{margin:0 22px;border-top:1px solid var(--line);padding-top:5px}
 .guide{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding-top:12px}
 .guide p{margin-top:5px;color:#475b76}
@@ -154,6 +157,38 @@ dialog td:nth-child(2),dialog th:nth-child(2){width:43%}
 dialog small{margin-top:4px;line-height:1.45}
 dialog .row{margin-bottom:10px}
 #pager{margin-top:16px}
+#start-update{padding:0;min-height:36px;font-size:14px}
+#update{padding-top:0;overscroll-behavior:contain}
+#update-head{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:16px 0;z-index:1}
+#update-head h2{font-size:20px}
+#update .muted{font-size:13px}
+#update-note{padding-top:8px}
+#update-note p{margin-bottom:6px}
+#update-slots{display:grid;gap:9px 16px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px auto}
+#update-slots>label{padding:11px 12px;border-radius:9px;background:#eff5fc}
+#update-slots small{display:block;font-size:13px}
+#update-slots>label:only-child{grid-column:1/-1}
+#update .form-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#update .form-pair input{padding-inline:8px;font-size:14px}
+#preview-update,#update-preview,#update-error,#update-busy,#confirm-update{margin-top:15px}
+#update-preview{background:#edf6ff;border-radius:12px;padding:14px}
+#update-details{margin-block:12px}
+#update-details strong{font-weight:650}
+#update-details p{margin:5px 0}
+#update-busy progress{width:100%}
+#delta{padding:13px 17px}
+#delta-body p{margin:4px 0}
+.prior-links{font-size:14px}
+.prior-links .plain{min-height:38px}
+@media(max-width:600px){
+  #update .form-pair,#update-slots{grid-template-columns:minmax(0,1fr)}
+  #update-head{padding-block:10px}
+  #update-head h2{font-size:17px}
+  #update-head button{padding:8px 12px}
+  #update .form-pair input{font-size:15px;width:100%;max-width:100%}
+  #delta{font-size:14px;padding:10px}
+  .other-examples{margin-top:4px}
+}
 #page{font-size:14px}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:1000px){
@@ -226,21 +261,27 @@ dialog .row{margin-bottom:10px}
   .entry button{padding-inline:9px}
 }
 @media print{
-  @page{size:A4;margin:15mm}
+  @page{size:A4;margin:12mm 15mm}
   :root{background:white;color:#102748;font-size:11.5px;print-color-adjust:exact}
   .wrap{width:100%}
-  main{padding:18px 0 0;min-height:0}
-  .top>.row{min-height:44px}
-  button,.tools,input,#chat,#home,#sheet,#confirm,#busy,#error,#proof,#metrics,#ranking,#operations,.result-nav,.foot,#unsupported{display:none!important}
+  main{padding:10px 0 0;min-height:0}
+  .top>.row{min-height:39px}
+  button,.tools,input,#update,#chat,#home,#sheet,#confirm,#busy,#error,#proof,#metrics,#ranking,#operations,.result-nav,.foot,#unsupported{display:none!important}
   .results{display:block;margin-top:14px}
   .panel,.analysis>.panel+.panel{padding:12px 16px;break-inside:avoid;box-shadow:none;border-radius:6px}
   .report-head h1,#verdict h2{font-size:18px}
-  #summary{margin:10px auto}
+  #summary{margin:8px auto}
+  #summary span,.chart-title,.chart-title .muted{font-size:12px}
+  #verdict p,.fact p{line-height:1.45}
+  #verdict p,#origin{margin:5px 0}
   #summary strong{font-size:20px}
-  #trend svg{width:min(365px,100%);max-height:none;margin:auto}
+  #trend svg{width:min(336px,100%);max-height:none;margin:auto}
   #focus-day,#origin,.form-end,.muted,#summary span,.fact p{font-size:11px}
+  #delta{font-size:11px;break-inside:avoid}
+  #delta-body p{margin:0}
+  .prior-links{display:none}
   #evidence h2{font-size:15px}
-  .fact{padding:6px 0;grid-template-columns:auto 1fr}
+  .fact{padding:5px 0;grid-template-columns:auto 1fr}
   .fact .tag{font-size:10px}
   .fact button{display:none}
   .form-end{padding-block:10px;break-inside:avoid}

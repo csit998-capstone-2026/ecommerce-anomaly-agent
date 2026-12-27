@@ -48,7 +48,10 @@
           <p><b>6 月 1 日</b>首次记录到零库存</p>
         </div>
         <button id="example2">运行这个示例 <span aria-hidden="true">→</span></button>
-        <button id="example4" class="plain">试试证据不足的情况</button>
+        <div class="other-examples" aria-label="其他合成示例">
+          <button id="example4" class="plain">证据不足时</button>
+          <button id="example-gap" class="plain">补查一天的价格</button>
+        </div>
       </article>
     </div>
     <details id="tips"><summary>第一次导入，需要准备什么？</summary>
@@ -110,13 +113,17 @@
     </div>
     <p id="origin"></p>
     <div class="attachment" id="match" hidden>
-      <button id="compare" class="plain">用原始输入核对</button><span id="binding" role="status"></span>
+      <button id="compare" class="plain">用原始输入核对</button><span class="muted">匹配后可补查缺报日期。</span><span id="binding" role="status"></span>
     </div>
+    <section id="delta" class="notice" hidden aria-label="本页补查前后"><div id="delta-body"></div>
+      <div class="prior-links"><button id="previous-input" class="plain">下载上版原件</button><button id="previous-report" class="plain">下载上版报告</button></div>
+    </section>
     <div class="row result-nav"><button class="plain" id="to-chat">追问这份报告 ↓</button><button class="plain" id="to-proof">查看证据 ↓</button></div>
     <div class="results">
       <div class="analysis">
         <section class="panel primary-result">
           <div id="verdict"></div>
+          <button id="start-update" class="plain" hidden>核对并补充缺报日期 <span aria-hidden="true">→</span></button>
           <div id="summary"></div>
           <div id="trend"></div>
           <p id="focus-day" class="muted"></p>
@@ -146,6 +153,31 @@
     <footer class="form-end"><span id="identity"></span><p>来源由提供者声明。评分用于排查顺序，无法证明因果。请妥善保管含经营数据的文件。</p></footer>
   </section>
 </main>
+<dialog id="update" aria-labelledby="update-title">
+  <div class="row" id="update-head"><h2 id="update-title" tabindex="-1" autofocus>补充已核实的数据</h2>
+    <button id="cancel-update">取消</button></div>
+  <p id="update-scope" class="muted"></p>
+  <div id="update-note" role="status"></div>
+  <form id="update-form" hidden autocomplete="off">
+    <button type="button" id="fill-update" class="plain" hidden>填入合成示例值 415 元</button>
+    <div id="update-slots"></div>
+    <label>补查来源<input id="update-source" maxlength="128" required placeholder="如门店价格周报"></label>
+    <div class="form-pair">
+      <label>来源最后更新<input id="update-time" type="datetime-local" step="1" required></label>
+      <label>获取时间<input id="update-fetched" type="datetime-local" step="1" required></label>
+    </div>
+    <p id="update-zone" class="muted"></p>
+    <button id="preview-update" type="submit">预览本次补查</button>
+  </form>
+  <p id="update-error" class="problem" role="alert" hidden tabindex="-1"></p>
+  <div id="update-preview" hidden>
+    <h3 tabindex="-1" id="update-confirm-title">确认后重新诊断</h3>
+    <div id="update-details"></div>
+    <p>原报告会保留。新结果只在本页生效，其他窗口不会同步更新。</p>
+    <button id="confirm-update" class="primary">确认并重新诊断</button>
+  </div>
+  <div id="update-busy" hidden><progress aria-label="正在重新诊断"></progress><p id="update-progress" role="status"></p></div>
+</dialog>
 <dialog id="proof" aria-labelledby="proof-title">
   <div class="row"><h2 id="proof-title">核对引用</h2><button id="close-proof">关闭</button></div>
   <p id="proof-text"></p><p id="proof-scope" class="muted"></p>

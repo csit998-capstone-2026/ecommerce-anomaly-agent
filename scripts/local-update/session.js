@@ -26,7 +26,7 @@ function entry(metric,raw){
 }
 function localTime(iso){
   const v=new Date(iso);
-  return new Date(v.getTime()-v.getTimezoneOffset()*60000).toISOString().slice(0,19);
+  return new Date(v.getTime()-v.getTimezoneOffset()*60000).toISOString().slice(0,19).replace(/:00$/,'');
 }
 function example(plan){
   const d=plan.demo;
