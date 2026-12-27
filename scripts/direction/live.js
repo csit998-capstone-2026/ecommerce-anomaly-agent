@@ -31,11 +31,13 @@ export function attachToWorkbench(inspect,compute,display,styleText){
       store:$('#scope-store').textContent,before:dates('#scope-baseline'),after:dates('#scope-anomaly'),
       outcome:section.dataset.outcome};
   }
+  const listeners=new Set();
   let context,controller,complete=false;
   function update(){
     const next=current();
     if(context!==undefined&&JSON.stringify(next)===JSON.stringify(context))return;
     context=next;
+    for(const callback of listeners)callback();
     link.hidden=!next;
     if(next)link.href='/followup#run/'+next.id;
     else link.removeAttribute('href');
@@ -73,4 +75,5 @@ export function attachToWorkbench(inspect,compute,display,styleText){
     changes.observe($(key),{subtree:true,characterData:true,childList:true});
   box.addEventListener('toggle',()=>void read());
   update();
+  return {current,subscribe:fn=>listeners.add(fn)};
 }
