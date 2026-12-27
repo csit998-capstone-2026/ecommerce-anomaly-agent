@@ -52,13 +52,22 @@ for(const width of [320,1280])test('F83–85 offline workload, conflict and cloc
   await see('outcome','只留汇总');
   assert.equal(await p.locator('[data-role=maker]').innerText(),results.repeat.byMethod.warm.maker+' / 120');
   await p.selectOption('#trial','initial');
-  if(!results.day){
-    assert.ok(await p.isHidden('#calendar'));assert.ok(await p.isHidden('#clock-link'));
-  }else for(const k of ['early','before','after','restored']){
+  const original=(await readFile('eval/results/day-change.ndjson','utf8')).trimEnd().split('\n').map(row=>JSON.parse(row));
+  assert.ok(results.day);await p.locator('#calendar summary').press('Enter');await see('day-counts',results.day.target);
+  for(const k of ['early','before','after','restored']){
     await p.selectOption('#clock-phase',k);
     await see('clock-view','上海');
     await see('clock-view','UTC');
-    assert.equal(await p.locator('#clock-view article').count(),3);
+    const cards=p.locator('#clock-view article');
+    assert.equal(await cards.count(),3);
+    for(const [index,v] of original.find(r=>r.stage===k).views.entries()){
+      const card=cards.nth(index);
+      assert.ok((await card.innerText()).includes(v.day));
+      const text=await card.locator('dd').allTextContents();
+      assert.deepEqual(text,[v.only===1?'甲':v.only===2?'乙':'请核对',
+        ...v.counts.map((n:number)=>n+' 项'),v.connection?'读取异常':'无异常提示']);
+      assert.equal((await card.innerText()).includes('均保留'),v.editor&&v.filter&&v.focus&&v.visible);
+    }
     await fits();
   }
   await p.emulateMedia({media:'print'});await p.setViewportSize({width:760,height:1050});await fits();

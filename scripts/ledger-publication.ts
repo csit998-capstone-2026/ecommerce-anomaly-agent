@@ -12,6 +12,7 @@ const sha=(s:string)=>hash('sha256',s);
 const sri=(s:string)=>hash('sha256',s,'base64');
 type Batch='capacity'|'repeat'|'contention'|'day'|'long';
 const pin:Partial<Record<Batch,string>>={
+  day:'00e9b2654cd3b7c736f77d47548fbc169d09de0ef3671441e9a9eea62b4b034c',
   repeat:'be5cbc923ab8e9baeddcf99762f15e3b1a919d9ad29ffbfa42629d05d95efac7',
   contention:'1f25a2383fe9bf7e8fe6a8c4b0a7fe1dd4940bb9ae82d5c26050962b80d64acb',
   capacity:'2f43aa4a70624e51c7002a0e85627b25324feff083a263f3f6ed6a480d8f24d2',

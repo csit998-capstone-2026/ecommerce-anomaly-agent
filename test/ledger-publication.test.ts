@@ -70,3 +70,16 @@ test('F82: distinguish the second summary from a second full trace, do not allow
     const v=structuredClone(result);edit(v);assert.throws(()=>repeatView(v,result.signature));
   }
 });
+
+test('F59/F85: the natural observation is visible and agrees with all 12 snapshots and counters',async()=>{
+  const raw=await read('day-change');
+  const logs=raw.trimEnd().split('\n').map(x=>JSON.parse(x));
+  const published=JSON.parse(await readFile('eval/results/ledger-review.json','utf8'));
+  const proof=dayView(raw,await signature());
+  assert.equal(published.input.day,hash('sha256',raw));
+  assert.deepEqual(proof.samples,logs.slice(1,-1));
+  assert.deepEqual(published.day,{...proof.summary,unchanged:logs.at(-1).unchanged});
+  assert.equal(logs[0].mode,'natural');
+  assert.equal(published.day.requests.length,3);
+  assert.equal(proof.samples.flatMap(x=>x.views).length,12);
+});
