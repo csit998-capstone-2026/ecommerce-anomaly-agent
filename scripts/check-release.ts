@@ -10,6 +10,8 @@ export const checks=[
   ['scripts/runtime-comparison.ts','--check'],
   ['scripts/barrier-study.ts','--check'],
   ['scripts/chain-study.ts','--check'],
+  ['scripts/question-study.ts','--check'],
+  ['scripts/review-questions.ts','--check'],
   ['scripts/check-rehearsal.ts','--historical'],
   ['scripts/operator-roundtrip-reference.ts','--reproduce'],
   ...['confirmation','check-operator','export-walkthrough','defense-board',

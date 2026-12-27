@@ -10,6 +10,8 @@
     "test": "node --test --test-concurrency=2 test/*.test.ts",
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
+    "review:questions": "node scripts/review-questions.ts",
+    "check:questions": "node scripts/question-study.ts --check",
     "review:cases": "node scripts/reviewers.ts",
     "demo:api": "node examples/diagnosis-flow.ts",
     "demo:paths": "node scripts/chain-study.ts --demo",

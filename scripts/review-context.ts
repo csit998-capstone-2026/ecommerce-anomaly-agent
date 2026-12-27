@@ -1,44 +1,9 @@
-import {open,writeFile} from 'node:fs/promises';
+import {LocalError,privateFile,readLocal,verifiedReport} from './local-report-file.ts';
 import {isDeepStrictEqual} from 'node:util';
-import {rankCauses} from '../src/algorithms/ranking.ts';
-import {validateBusinessDataset} from '../src/data/json-tools.ts';
-import {localTokenizer} from '../src/experiments/replay.ts';
-import {parseUniqueJson} from '../src/runtime/input-format.ts';
-import {sameSnapshot} from '../src/runtime/publication.ts';
-import {digestOf} from '../src/runtime/requests.ts';
 import {packetBook,readPacket,selectPacket,type Style} from './context-packet.ts';
 
-const maximum=16*1024*1024;
 const usage='参数格式：pack 报告.json 复核.json [512] [mixed|range|ordinal|raw] 或 verify 报告.json 复核.json [引用.json]';
-class LocalError extends Error {}
-
-async function read(path:string){
-  const source=await open(path,'r');
-  try{
-    const info=await source.stat();
-    if(!info.isFile()||info.size>maximum)throw new LocalError('请使用不超过 16 MiB 的本地 JSON 文件。');
-    const bytes=Buffer.alloc(info.size+1);
-    let filled=0;
-    while(filled<bytes.length){
-      const part=await source.read(bytes,filled,bytes.length-filled,null);
-      if(!part.bytesRead)break;
-      filled+=part.bytesRead;
-    }
-    if(filled!==info.size)throw new LocalError('读取期间文件发生变化，请重新选择。');
-    const content=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,filled));
-    return parseUniqueJson(content);
-  }finally{await source.close()}
-}
-
-async function save(path:string,value:unknown){
-  const json=JSON.stringify(value,null,2)+'\n';
-  if(Buffer.byteLength(json)>maximum)throw new LocalError('输出文件超过 16 MiB，请减少正文预算。');
-  try{await writeFile(path,json,{mode:0o600,flag:'wx'})}
-  catch(error){
-    if((error as NodeJS.ErrnoException).code==='EEXIST')throw new LocalError('目标文件已存在，请换用新文件名。');
-    throw new LocalError('无法写入目标文件，请检查可用空间、目录和写入权限。');
-  }
-}
+const save=(path:string,value:unknown)=>privateFile(path,JSON.stringify(value,null,2)+'\n');
 
 function checkPolicy(budget:unknown,style:unknown){
   if(typeof budget!=='number'||!Number.isSafeInteger(budget)||budget<1||budget>65536)
@@ -52,24 +17,10 @@ async function main(args:string[]){
   if(!input||!output||!(mode==='pack'&&args.length<=5||mode==='verify'&&args.length<=4))
     throw new LocalError(usage);
   if(mode==='pack'&&additional!==undefined&&!/^[1-9]\d{0,4}$/.test(additional))throw new LocalError(usage);
-  const saved=mode==='verify'?await read(output):null;
+  const saved=mode==='verify'?await readLocal(output):null;
   const {budget,style}=mode==='verify'?checkPolicy(saved?.budget,saved?.style):checkPolicy(Number(additional??512),encoding);
-  const report=await read(input);
-  if(typeof report?.runId!=='string'||!/^run-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(report.runId)||
-      typeof report.inputVersion!=='string'||!/^[a-f0-9]{64}$/.test(report.inputVersion)||
-      !Array.isArray(report.evidence)||report.evidence.length>32||!report.verification||!Array.isArray(report.ranking))
-    throw new LocalError('请下载已完成任务的完整 JSON 报告。');
-  const reportDigest=digestOf(report);
-  if(mode==='verify'&&saved.reportDigest!==reportDigest)throw new LocalError('报告与复核文件的来源不符，请使用同一任务下载的原始报告。');
-  const {diagnosisCase,observations,synthetic,provenance}=report;
-  const dataset=validateBusinessDataset({diagnosisCase,observations,synthetic:synthetic??undefined,provenance});
-  const count=await localTokenizer();
-  // JSON omits optional fields whose in-memory value is undefined (e.g. temporalRole).
-  // Compare the actual wire values before supplying the typed evidence to the publication check.
-  const {evidence}=rankCauses(diagnosisCase,observations);
-  if(!isDeepStrictEqual(JSON.parse(JSON.stringify(evidence)),report.evidence)||
-      !sameSnapshot(dataset,{...report,evidence},report.tokenAccounting==='provided-counter'?count:undefined))
-    throw new LocalError('无法从报告中的观测复算诊断，请检查文件及版本。');
+  const {report,reportDigest,count}=await verifiedReport(input,
+    mode==='verify'?{digest:saved.reportDigest}:undefined);
   const book=packetBook(report);
   if(!book.facts.length)throw new LocalError('当前报告没有可引用证据，暂不生成正文。');
   const selected=selectPacket(book,style,[budget],count)[0];

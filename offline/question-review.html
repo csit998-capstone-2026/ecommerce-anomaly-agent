@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UiiLU7eb4dFhRvU6NiuuW679bh95F3/VDISlX2VtVGQ='; style-src 'sha256-AbUomQr9nHrMne2TgFOu4s3Hgi3q/NnlEovwEfKMdLw='; base-uri 'none'; form-action 'none'">
+<title>交接前核对证据 · 电商经营异常诊断系统</title>
+<style>*{box-sizing:border-box}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#182c35;background:#f6f8f8;line-height:1.65;--ink:#142e39;--text:#4e6571;--accent:#08695f;--line:#d5e0e3;--warn:#8d410e;--surface:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body{margin:0}main{max-width:1000px;margin:auto;padding:0 34px 36px}
+header,header div,.controls,.overview,#headline,.tags,h2{display:flex;align-items:center}
+header{justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:20px 0}
+header div{font-weight:650;gap:10px;flex-wrap:wrap}
+header svg{color:var(--accent)}
+header span{color:var(--text);font-weight:450}
+header #source{color:var(--accent);background:#e1f2ee;border-radius:5px;font-size:13px;padding:2px 8px}
+h1{font-size:clamp(25px,3.6vw,34px);letter-spacing:.01em;line-height:1.25;margin:32px 0 10px;color:var(--ink)}
+p{margin:0 0 10px}
+#identity,#decision,.aux p,.small,footer,.empty{font-size:14px;color:var(--text)}
+#identity{margin:0 0 3px}#decision{color:var(--ink)}
+button,select{background:#fff;border:1px solid #b8c9ce;min-height:44px;padding:7px 14px;font:inherit;font-size:15px;line-height:1.5;border-radius:8px;cursor:pointer;color:var(--ink)}
+button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
+summary:focus-visible,button:focus-visible,select:focus-visible,.raw:focus-visible{outline:3px solid #216eb9;outline-offset:3px}
+#next{background:var(--accent);color:white;border-color:var(--accent);font-weight:570;flex:none}
+#next:hover{background:#04534c}
+#paper{display:none}
+.controls{gap:18px;margin:25px 0 16px}
+.controls label{display:grid;gap:6px;font-size:14px;font-weight:580;color:var(--text);width:27%;min-width:0}
+.controls label:first-child{flex:1}
+select{width:100%;font-weight:480;max-width:100%;text-overflow:ellipsis}
+.overview{gap:12px;justify-content:space-between;border-radius:12px;background:#e5f3ef;border:1px solid #c4e2d9;padding:16px 20px;margin-bottom:16px}
+#headline{gap:14px;font-size:14px;flex-wrap:wrap;line-height:1.45}
+#headline strong{font-size:21px;letter-spacing:.02em;color:#095950}
+#notice{font-size:15px;margin-top:3px}
+#notice.warn,#caution,.attention{color:var(--warn)}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-bottom:14px}
+.subject{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 20px;min-width:0}
+h2{margin:0;border-bottom:1px solid var(--line);padding:14px 0;justify-content:space-between;font-size:18px;letter-spacing:.02em}
+h2 span{color:var(--text);font-size:13px;font-weight:450;letter-spacing:0}
+article,.empty{padding:16px 0 6px}
+article+article{border-top:1px solid var(--line)}
+.tags{gap:10px;flex-wrap:wrap;color:var(--text);font-size:13px;margin-bottom:10px}
+.tags span:last-child{margin-left:auto}
+.against,.support{padding:3px 9px;border-radius:5px;font-weight:600}
+.against,.attention{color:var(--warn);background:#fff1e2}
+.attention{border-radius:6px;padding:9px 12px;margin-bottom:16px;font-size:14px}
+.support{background:#e4f3f0;color:#076459}
+article p{margin-bottom:4px}
+summary{cursor:pointer;min-height:44px;line-height:1.6;color:var(--accent);padding:11px 0;font-size:14px;font-weight:560}
+summary:hover{text-decoration:underline;text-underline-offset:4px}
+.raw{margin:0 0 12px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.raw p{padding:8px;font-size:13px}
+table{width:100%;font-size:14px;border-collapse:separate;border-spacing:0}
+th,td{padding:9px 7px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:#edf2f4;color:#364c57;font-size:13px;font-weight:560}
+.raw table{font-size:13px}
+.raw th{position:sticky;top:0}
+.raw td:nth-child(2){white-space:nowrap}
+.aux{border-bottom:1px solid var(--line);padding:3px 0}
+.aux summary{font-size:15px;color:var(--ink)}
+.aux p{white-space:pre-line;max-width:800px;margin-bottom:12px}
+#prompt{font-weight:600}#message{color:var(--ink);font-size:16px}
+#table{margin:6px 0 12px}
+#table tr:last-child td{font-weight:600;color:#08584f;background:#e7f5ef}
+footer{font-size:13px;margin:18px 0 0}
+[hidden]{display:none!important}
+@media(max-width:740px){
+  main{padding:0 16px 30px}header{font-size:14px;gap:6px;padding:13px 0}header div{gap:6px}
+  header button{padding:6px 9px;font-size:14px;flex:none}
+  h1{margin-top:24px}
+  .overview{flex-wrap:wrap;padding:15px}
+  #headline{gap:4px 14px}#headline strong{width:100%}
+  #cards{grid-template-columns:minmax(0,1fr);gap:12px}
+  .controls{gap:10px}.controls label{width:34%}
+  .subject{padding:0 14px}
+}
+@media(max-width:530px){
+  .controls{display:grid;grid-template-columns:minmax(0,1fr);margin:17px 0 12px}
+  .controls label{width:100%}select{font-size:16px;padding:7px 9px}
+  header div{max-width:190px}header svg{width:23px;height:23px}
+  .aux th,.aux td,.raw th,.raw td{padding:7px 3px;font-size:12px}
+  .aux th:first-child{width:35%}h2{font-size:17px}
+  #cards{margin-bottom:8px}#next{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@page{size:A4;margin:14mm}
+@media print{
+  :root{color:#172832;background:white;font-size:10pt}
+  main{padding:0}header{padding:0 0 10px}
+  button,.controls,details{display:none!important}
+  #paper{display:block;font-weight:650}
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .overview,.subject,article{break-inside:avoid}h1{margin:16px 0 10px;font-size:20pt}
+  article{padding:10px 0}h2{font-size:13pt}
+  .subject{padding:0 12px}
+  .overview{background:white;border-color:#92a7a8}
+  .attention,.support,.against{background:transparent;border:1px solid #b7c4c6}
+}</style>
+</head>
+<body>
+<main>
+  <header><div><svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8" fill="currentColor"/><path d="M8 19V11m7 12V7m7 10v-4" stroke="#fff" stroke-linecap="round" stroke-width="3"/></svg>经营诊断<span>／</span>交接复核<span id="source"></span></div>
+    <button id="print" type="button">打印当前问题</button></header>
+  <noscript>请允许此本地页面运行内置脚本，再核对报告。无需联网。</noscript>
+  <h1>核对两项诊断证据</h1>
+  <p id="identity"></p>
+  <p id="decision"></p>
+  <div class="controls">
+    <label>对照问题<select id="query"></select></label>
+    <label>证据正文上限<select id="budget"></select></label>
+  </div>
+  <p id="paper"></p>
+  <section class="overview" aria-label="当前选择与限制" aria-live="polite" aria-atomic="true">
+    <div><div id="headline"></div><div id="notice"></div></div>
+    <button type="button" id="next" hidden></button>
+  </section>
+  <div id="cards"></div>
+  <details id="reply" class="aux">
+    <summary>查看这组引用对应的问答</summary>
+    <p id="prompt"></p><p id="message"></p><p id="caution"></p>
+  </details>
+  <details id="methods" class="aux">
+    <summary>比较五种证据选择方法</summary>
+    <div id="table"></div><p id="bound"></p>
+    <p>“漏引”统计同一上限下，整份报告优先方法已在本题引用、当前方法未引用的编号数。方向覆盖只说明能找到记录，反证也计入覆盖。正文用 cl100k_base 对原摘要逐条计数，未计入问题、答复、编号和界面。</p>
+  </details>
+  <details id="about" class="aux">
+    <summary>核对来源及使用限制</summary>
+    <p id="reference"></p>
+    <p>页面在本机生成，未重新查询店铺。仅复核选句和报告内的证据对应关系。输入版本与店铺信息来自文件声明，未核实数据真实性。调高篇幅会按新上限重选，原引用可能变化。</p>
+  </details>
+  <footer>页面含商品信息和六组问题可引用的经营记录，请妥善保管。打印前请核对问题、篇幅与遗漏提示。</footer>
+</main>
+<script>'use strict';
+const doc={"task":null,"version":"a1e25a713dddde2e72b54f58564554050b40aa33934332bc13a6efb089d7bee3","example":true,"synthetic":true,"screened":false,"decision":"原报告建议优先核对价格或促销变化。","sku":"p-1d88af3bb79b1f3a460b","store":"b-77a9f9d5bc6d5efd6f58","before":{"start":"2023-11-14","end":"2023-11-27"},"after":{"start":"2023-11-28","end":"2023-12-11"},"topics":{"traffic_decline":"访客下降","conversion_decline":"支付转化下降","stockout":"缺货","price_or_promotion_change":"价格或促销变化"},"cards":[{"topics":["traffic_decline","conversion_decline"],"text":"比较访客下降和支付转化下降，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":40,"extra":24,"minimum":24,"refs":[],"added":[],"tokens":0,"answer":"关于访客流量下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。","opposition":["traffic_decline","conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":24,"extra":8,"minimum":8,"refs":["ev-traffic_decline-2"],"added":["ev-traffic_decline-2"],"tokens":11,"answer":"有一项反证。访客流量未明显下降。\n关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":16,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"短句优先","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"按题选句","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":11,"directions":1,"counter":1,"lost":0}]},{"budget":32,"counterExtra":21,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-conversion_decline-3"],"added":["ev-conversion_decline-3"],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n同口径支付转化表现下降。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":27,"directions":1,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":24,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":1,"lost":0}]},{"budget":48,"counterExtra":5,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-conversion_decline-3"],"added":[],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n同口径支付转化表现下降。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":40,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":40,"directions":2,"counter":2,"lost":1},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":1,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-conversion_decline-3","ev-conversion_decline-5"],"added":["ev-conversion_decline-5"],"tokens":53,"answer":"有一项反证。访客流量未明显下降。\n同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":53,"directions":2,"counter":2,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-conversion_decline-3","ev-conversion_decline-5"],"added":[],"tokens":53,"answer":"有一项反证。访客流量未明显下降。\n同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":2,"lost":0},{"label":"先过滤再排序","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":53,"directions":2,"counter":2,"lost":0}]}],"unread":[[],[]]},{"topics":["traffic_decline","stockout"],"text":"比较访客下降和缺货，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":24,"extra":24,"minimum":24,"refs":[],"added":[],"tokens":0,"answer":"关于访客流量下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于缺货，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。","opposition":["traffic_decline","stockout"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":8,"extra":8,"minimum":8,"refs":["ev-traffic_decline-2"],"added":["ev-traffic_decline-2"],"tokens":11,"answer":"有一项反证。访客流量未明显下降。\n关于缺货，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。","opposition":["stockout"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":16,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"短句优先","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"按题选句","tokens":11,"directions":1,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":11,"directions":1,"counter":1,"lost":0}]},{"budget":32,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-stockout-1"],"added":["ev-stockout-1"],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":27,"directions":1,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":2,"lost":0}]},{"budget":48,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-stockout-1"],"added":["ev-stockout-1"],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":40,"directions":1,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":2,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-stockout-1"],"added":[],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":2,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":2,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-stockout-1"],"added":[],"tokens":24,"answer":"有一项反证。访客流量未明显下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":2,"lost":0},{"label":"先过滤再排序","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":24,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":24,"directions":2,"counter":2,"lost":0}]}],"unread":[[],[]]},{"topics":["conversion_decline","stockout"],"text":"比较支付转化下降和缺货，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":42,"extra":26,"minimum":26,"refs":[],"added":[],"tokens":0,"answer":"关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于缺货，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。","opposition":["conversion_decline","stockout"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":26,"extra":10,"minimum":10,"refs":["ev-stockout-1"],"added":["ev-stockout-1"],"tokens":13,"answer":"关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n有一项反证。已查库存记录不支持缺货解释。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":16,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":13,"directions":1,"counter":1,"lost":0},{"label":"短句优先","tokens":13,"directions":1,"counter":1,"lost":0},{"label":"按题选句","tokens":13,"directions":1,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":13,"directions":1,"counter":1,"lost":0}]},{"budget":32,"counterExtra":23,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-stockout-1"],"added":["ev-conversion_decline-3","ev-stockout-1"],"tokens":26,"answer":"同口径支付转化表现下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":27,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":26,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":26,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":26,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":26,"directions":2,"counter":1,"lost":0}]},{"budget":48,"counterExtra":7,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-stockout-1"],"added":["ev-stockout-1"],"tokens":26,"answer":"同口径支付转化表现下降。\n有一项反证。已查库存记录不支持缺货解释。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":40,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":26,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":26,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":42,"directions":2,"counter":2,"lost":1},{"label":"按题保留原引用","tokens":26,"directions":2,"counter":1,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-conversion_decline-5","ev-stockout-1"],"added":["ev-conversion_decline-5"],"tokens":55,"answer":"同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":55,"directions":2,"counter":2,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-conversion_decline-5","ev-stockout-1"],"added":[],"tokens":55,"answer":"同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。\n有一项反证。已查库存记录不支持缺货解释。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":2,"lost":0},{"label":"先过滤再排序","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"短句优先","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"按题选句","tokens":55,"directions":2,"counter":2,"lost":0},{"label":"按题保留原引用","tokens":55,"directions":2,"counter":2,"lost":0}]}],"unread":[[],[]]},{"topics":["traffic_decline","price_or_promotion_change"],"text":"比较访客下降和价格或促销变化，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":11,"extra":27,"minimum":27,"refs":[],"added":[],"tokens":0,"answer":"关于访客流量下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于价格或促销变化，本次未查询商品价格，请先核对相应报表。","opposition":["traffic_decline"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":11,"extra":11,"minimum":11,"refs":["ev-price_or_promotion_change-4"],"added":[],"tokens":16,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n关于访客流量下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n异常期促销状态较基线期发生变化。","opposition":["traffic_decline"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"短句优先","tokens":11,"directions":1,"counter":1,"lost":1},{"label":"按题选句","tokens":11,"directions":1,"counter":1,"lost":1},{"label":"按题保留原引用","tokens":16,"directions":1,"counter":0,"lost":0}]},{"budget":32,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-price_or_promotion_change-4"],"added":[],"tokens":27,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。访客流量未明显下降。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":27,"directions":2,"counter":1,"lost":0}]},{"budget":48,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-price_or_promotion_change-4"],"added":[],"tokens":27,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。访客流量未明显下降。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":40,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":27,"directions":2,"counter":1,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-price_or_promotion_change-4"],"added":[],"tokens":27,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。访客流量未明显下降。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":27,"directions":2,"counter":1,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-traffic_decline-2","ev-price_or_promotion_change-4"],"added":[],"tokens":27,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。访客流量未明显下降。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":27,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":27,"directions":2,"counter":1,"lost":0}]}],"unread":[[],["售价"]]},{"topics":["conversion_decline","price_or_promotion_change"],"text":"比较支付转化下降和价格或促销变化，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":29,"extra":29,"minimum":29,"refs":[],"added":[],"tokens":0,"answer":"关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于价格或促销变化，本次未查询商品价格，请先核对相应报表。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":29,"extra":13,"minimum":13,"refs":["ev-price_or_promotion_change-4"],"added":[],"tokens":16,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n关于支付转化下降，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n异常期促销状态较基线期发生变化。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"短句优先","tokens":13,"directions":1,"counter":0,"lost":1},{"label":"按题选句","tokens":13,"directions":1,"counter":0,"lost":1},{"label":"按题保留原引用","tokens":16,"directions":1,"counter":0,"lost":0}]},{"budget":32,"counterExtra":26,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-price_or_promotion_change-4"],"added":["ev-conversion_decline-3"],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n同口径支付转化表现下降。\n异常期促销状态较基线期发生变化。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":27,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":29,"directions":2,"counter":0,"lost":0},{"label":"短句优先","tokens":29,"directions":2,"counter":0,"lost":0},{"label":"按题选句","tokens":29,"directions":2,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":0,"lost":0}]},{"budget":48,"counterExtra":10,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-price_or_promotion_change-4"],"added":[],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n同口径支付转化表现下降。\n异常期促销状态较基线期发生变化。","opposition":["conversion_decline"],"upgrade":64,"comparison":[{"label":"整份报告优先","tokens":40,"directions":2,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":45,"directions":2,"counter":1,"lost":1},{"label":"短句优先","tokens":29,"directions":2,"counter":0,"lost":0},{"label":"按题选句","tokens":45,"directions":2,"counter":1,"lost":1},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":0,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-conversion_decline-5","ev-price_or_promotion_change-4"],"added":["ev-conversion_decline-5"],"tokens":58,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":58,"directions":2,"counter":1,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-conversion_decline-3","ev-conversion_decline-5","ev-price_or_promotion_change-4"],"added":[],"tokens":58,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n同口径支付转化表现下降。有一项反证。转化下降可能受到价格或促销变化影响。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":58,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":58,"directions":2,"counter":1,"lost":0}]}],"unread":[[],["售价"]]},{"topics":["stockout","price_or_promotion_change"],"text":"比较缺货和价格或促销变化，请一并列出正反证据。","gaps":["ready","ready"],"views":[{"budget":0,"counterExtra":13,"extra":29,"minimum":29,"refs":[],"added":[],"tokens":0,"answer":"关于缺货，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n关于价格或促销变化，本次未查询商品价格，请先核对相应报表。","opposition":["stockout"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"短句优先","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题选句","tokens":0,"directions":0,"counter":0,"lost":0},{"label":"按题保留原引用","tokens":0,"directions":0,"counter":0,"lost":0}]},{"budget":16,"counterExtra":13,"extra":13,"minimum":13,"refs":["ev-price_or_promotion_change-4"],"added":[],"tokens":16,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n关于缺货，当前问答预算内没有可核对的相关证据，请打开完整报告检查数据覆盖。\n异常期促销状态较基线期发生变化。","opposition":["stockout"],"upgrade":32,"comparison":[{"label":"整份报告优先","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":16,"directions":1,"counter":0,"lost":0},{"label":"短句优先","tokens":13,"directions":1,"counter":1,"lost":1},{"label":"按题选句","tokens":13,"directions":1,"counter":1,"lost":1},{"label":"按题保留原引用","tokens":16,"directions":1,"counter":0,"lost":0}]},{"budget":32,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-stockout-1","ev-price_or_promotion_change-4"],"added":["ev-stockout-1"],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。已查库存记录不支持缺货解释。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":27,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":1,"lost":0}]},{"budget":48,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-stockout-1","ev-price_or_promotion_change-4"],"added":["ev-stockout-1"],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。已查库存记录不支持缺货解释。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":40,"directions":1,"counter":0,"lost":0},{"label":"先过滤再排序","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":1,"lost":0}]},{"budget":64,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-stockout-1","ev-price_or_promotion_change-4"],"added":[],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。已查库存记录不支持缺货解释。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":53,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":1,"lost":0}]},{"budget":128,"counterExtra":0,"extra":0,"minimum":0,"refs":["ev-stockout-1","ev-price_or_promotion_change-4"],"added":[],"tokens":29,"answer":"建议优先排查价格或促销变化，仍需结合经营记录核实。\n有一项反证。已查库存记录不支持缺货解释。\n异常期促销状态较基线期发生变化。","opposition":[],"upgrade":null,"comparison":[{"label":"整份报告优先","tokens":82,"directions":2,"counter":1,"lost":0},{"label":"先过滤再排序","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"短句优先","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题选句","tokens":29,"directions":2,"counter":1,"lost":0},{"label":"按题保留原引用","tokens":29,"directions":2,"counter":1,"lost":0}]}],"unread":[[],["售价"]]}],"facts":{"ev-stockout-1":{"cause":"stockout","against":true,"text":"已查询的异常期库存均大于零","cost":13,"rows":[99,100,101,102,103,104,105,106,107,108,109,110,111,112]},"ev-traffic_decline-2":{"cause":"traffic_decline","against":true,"text":"访客数未明显下降","cost":11,"rows":[29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56]},"ev-conversion_decline-3":{"cause":"conversion_decline","against":false,"text":"支付订单数与访客数之比下降","cost":13,"event":"2023-11-28","drop":"2023-11-28","rows":[29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84]},"ev-price_or_promotion_change-4":{"cause":"price_or_promotion_change","against":false,"text":"基线期促销活跃，异常期促销结束","cost":16,"event":"2023-11-28","drop":"2023-11-28","rows":[113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140]},"ev-conversion_decline-5":{"cause":"conversion_decline","against":true,"text":"转化率下降可能受涨价或促销结束影响，不能单独归因","cost":29,"rows":[113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140]}},"points":[{"row":29,"day":"2023-11-14","metric":"访客","value":205,"status":"ok","stale":false,"undated":false},{"row":30,"day":"2023-11-15","metric":"访客","value":142,"status":"ok","stale":false,"undated":false},{"row":31,"day":"2023-11-16","metric":"访客","value":261,"status":"ok","stale":false,"undated":false},{"row":32,"day":"2023-11-17","metric":"访客","value":239,"status":"ok","stale":false,"undated":false},{"row":33,"day":"2023-11-18","metric":"访客","value":385,"status":"ok","stale":false,"undated":false},{"row":34,"day":"2023-11-19","metric":"访客","value":145,"status":"ok","stale":false,"undated":false},{"row":35,"day":"2023-11-20","metric":"访客","value":148,"status":"ok","stale":false,"undated":false},{"row":36,"day":"2023-11-21","metric":"访客","value":244,"status":"ok","stale":false,"undated":false},{"row":37,"day":"2023-11-22","metric":"访客","value":189,"status":"ok","stale":false,"undated":false},{"row":38,"day":"2023-11-23","metric":"访客","value":218,"status":"ok","stale":false,"undated":false},{"row":39,"day":"2023-11-24","metric":"访客","value":331,"status":"ok","stale":false,"undated":false},{"row":40,"day":"2023-11-25","metric":"访客","value":309,"status":"ok","stale":false,"undated":false},{"row":41,"day":"2023-11-26","metric":"访客","value":174,"status":"ok","stale":false,"undated":false},{"row":42,"day":"2023-11-27","metric":"访客","value":172,"status":"ok","stale":false,"undated":false},{"row":43,"day":"2023-11-28","metric":"访客","value":202,"status":"ok","stale":false,"undated":false},{"row":44,"day":"2023-11-29","metric":"访客","value":216,"status":"ok","stale":false,"undated":false},{"row":45,"day":"2023-11-30","metric":"访客","value":175,"status":"ok","stale":false,"undated":false},{"row":46,"day":"2023-12-01","metric":"访客","value":211,"status":"ok","stale":false,"undated":false},{"row":47,"day":"2023-12-02","metric":"访客","value":304,"status":"ok","stale":false,"undated":false},{"row":48,"day":"2023-12-03","metric":"访客","value":180,"status":"ok","stale":false,"undated":false},{"row":49,"day":"2023-12-04","metric":"访客","value":235,"status":"ok","stale":false,"undated":false},{"row":50,"day":"2023-12-05","metric":"访客","value":197,"status":"ok","stale":false,"undated":false},{"row":51,"day":"2023-12-06","metric":"访客","value":184,"status":"ok","stale":false,"undated":false},{"row":52,"day":"2023-12-07","metric":"访客","value":201,"status":"ok","stale":false,"undated":false},{"row":53,"day":"2023-12-08","metric":"访客","value":222,"status":"ok","stale":false,"undated":false},{"row":54,"day":"2023-12-09","metric":"访客","value":390,"status":"ok","stale":false,"undated":false},{"row":55,"day":"2023-12-10","metric":"访客","value":179,"status":"ok","stale":false,"undated":false},{"row":56,"day":"2023-12-11","metric":"访客","value":210,"status":"ok","stale":false,"undated":false},{"row":57,"day":"2023-11-14","metric":"支付订单","value":15,"status":"ok","stale":false,"undated":false},{"row":58,"day":"2023-11-15","metric":"支付订单","value":19,"status":"ok","stale":false,"undated":false},{"row":59,"day":"2023-11-16","metric":"支付订单","value":29,"status":"ok","stale":false,"undated":false},{"row":60,"day":"2023-11-17","metric":"支付订单","value":20,"status":"ok","stale":false,"undated":false},{"row":61,"day":"2023-11-18","metric":"支付订单","value":50,"status":"ok","stale":false,"undated":false},{"row":62,"day":"2023-11-19","metric":"支付订单","value":12,"status":"ok","stale":false,"undated":false},{"row":63,"day":"2023-11-20","metric":"支付订单","value":23,"status":"ok","stale":false,"undated":false},{"row":64,"day":"2023-11-21","metric":"支付订单","value":19,"status":"ok","stale":false,"undated":false},{"row":65,"day":"2023-11-22","metric":"支付订单","value":26,"status":"ok","stale":false,"undated":false},{"row":66,"day":"2023-11-23","metric":"支付订单","value":30,"status":"ok","stale":false,"undated":false},{"row":67,"day":"2023-11-24","metric":"支付订单","value":39,"status":"ok","stale":false,"undated":false},{"row":68,"day":"2023-11-25","metric":"支付订单","value":19,"status":"ok","stale":false,"undated":false},{"row":69,"day":"2023-11-26","metric":"支付订单","value":18,"status":"ok","stale":false,"undated":false},{"row":70,"day":"2023-11-27","metric":"支付订单","value":19,"status":"ok","stale":false,"undated":false},{"row":71,"day":"2023-11-28","metric":"支付订单","value":13,"status":"ok","stale":false,"undated":false},{"row":72,"day":"2023-11-29","metric":"支付订单","value":7,"status":"ok","stale":false,"undated":false},{"row":73,"day":"2023-11-30","metric":"支付订单","value":7,"status":"ok","stale":false,"undated":false},{"row":74,"day":"2023-12-01","metric":"支付订单","value":5,"status":"ok","stale":false,"undated":false},{"row":75,"day":"2023-12-02","metric":"支付订单","value":15,"status":"ok","stale":false,"undated":false},{"row":76,"day":"2023-12-03","metric":"支付订单","value":12,"status":"ok","stale":false,"undated":false},{"row":77,"day":"2023-12-04","metric":"支付订单","value":14,"status":"ok","stale":false,"undated":false},{"row":78,"day":"2023-12-05","metric":"支付订单","value":7,"status":"ok","stale":false,"undated":false},{"row":79,"day":"2023-12-06","metric":"支付订单","value":10,"status":"ok","stale":false,"undated":false},{"row":80,"day":"2023-12-07","metric":"支付订单","value":11,"status":"ok","stale":false,"undated":false},{"row":81,"day":"2023-12-08","metric":"支付订单","value":8,"status":"ok","stale":false,"undated":false},{"row":82,"day":"2023-12-09","metric":"支付订单","value":13,"status":"ok","stale":false,"undated":false},{"row":83,"day":"2023-12-10","metric":"支付订单","value":9,"status":"ok","stale":false,"undated":false},{"row":84,"day":"2023-12-11","metric":"支付订单","value":15,"status":"ok","stale":false,"undated":false},{"row":99,"day":"2023-11-28","metric":"可售库存","value":942,"status":"ok","stale":false,"undated":false},{"row":100,"day":"2023-11-29","metric":"可售库存","value":861,"status":"ok","stale":false,"undated":false},{"row":101,"day":"2023-11-30","metric":"可售库存","value":979,"status":"ok","stale":false,"undated":false},{"row":102,"day":"2023-12-01","metric":"可售库存","value":1500,"status":"ok","stale":false,"undated":false},{"row":103,"day":"2023-12-02","metric":"可售库存","value":1367,"status":"ok","stale":false,"undated":false},{"row":104,"day":"2023-12-03","metric":"可售库存","value":635,"status":"ok","stale":false,"undated":false},{"row":105,"day":"2023-12-04","metric":"可售库存","value":835,"status":"ok","stale":false,"undated":false},{"row":106,"day":"2023-12-05","metric":"可售库存","value":383,"status":"ok","stale":false,"undated":false},{"row":107,"day":"2023-12-06","metric":"可售库存","value":723,"status":"ok","stale":false,"undated":false},{"row":108,"day":"2023-12-07","metric":"可售库存","value":1477,"status":"ok","stale":false,"undated":false},{"row":109,"day":"2023-12-08","metric":"可售库存","value":1599,"status":"ok","stale":false,"undated":false},{"row":110,"day":"2023-12-09","metric":"可售库存","value":1040,"status":"ok","stale":false,"undated":false},{"row":111,"day":"2023-12-10","metric":"可售库存","value":807,"status":"ok","stale":false,"undated":false},{"row":112,"day":"2023-12-11","metric":"可售库存","value":1483,"status":"ok","stale":false,"undated":false},{"row":113,"day":"2023-11-14","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":114,"day":"2023-11-15","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":115,"day":"2023-11-16","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":116,"day":"2023-11-17","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":117,"day":"2023-11-18","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":118,"day":"2023-11-19","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":119,"day":"2023-11-20","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":120,"day":"2023-11-21","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":121,"day":"2023-11-22","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":122,"day":"2023-11-23","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":123,"day":"2023-11-24","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":124,"day":"2023-11-25","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":125,"day":"2023-11-26","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":126,"day":"2023-11-27","metric":"促销状态","value":1,"status":"ok","stale":false,"undated":false},{"row":127,"day":"2023-11-28","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":128,"day":"2023-11-29","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":129,"day":"2023-11-30","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":130,"day":"2023-12-01","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":131,"day":"2023-12-02","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":132,"day":"2023-12-03","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":133,"day":"2023-12-04","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":134,"day":"2023-12-05","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":135,"day":"2023-12-06","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":136,"day":"2023-12-07","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":137,"day":"2023-12-08","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":138,"day":"2023-12-09","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":139,"day":"2023-12-10","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false},{"row":140,"day":"2023-12-11","metric":"促销状态","value":0,"status":"ok","stale":false,"undated":false}]};
+const get=id=>document.getElementById(id);
+const say=(id,text)=>get(id).textContent=text;
+const node=(tag,text,cls)=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(text)el.textContent=text;
+  return el;
+};
+const title=c=>doc.topics[c];
+const period=span=>span.start+' 至 '+span.end;
+const budget=get('budget'),query=get('query'),next=get('next');
+const observations=new Map(doc.points.map(p=>[p.row,p]));
+say('source',doc.example?'合成示例':doc.synthetic===true?'合成数据':'来源待核实');
+say('identity',(doc.example?'模拟商品 · 促销到期':doc.store+' ／ '+doc.sku)+'　·　观察期 '+period(doc.after));
+say('decision',doc.decision+' 这里比较的是可引用的证据，不判定因果。');
+say('reference','基线期 '+period(doc.before)+'　·　观察期 '+period(doc.after)+'\n门店 '+doc.store+'\n商品 '+doc.sku+
+  '\n'+(doc.task?'任务 '+doc.task:'内置模拟情境，无线上任务编号')+'\n输入版本 '+doc.version);
+doc.cards.forEach((card,i)=>query.add(new Option(card.topics.map(title).join(' 与 '),String(i))));
+doc.cards[0].views.forEach(v=>budget.add(new Option(v.budget+' Token',String(v.budget))));
+query.value='0';budget.value='32';
+
+function valuesTable(labels,rows){
+  const table=node('table');
+  const tr=table.createTHead().insertRow();
+  for(const text of labels){
+    const heading=node('th',text);
+    heading.scope='col';tr.append(heading);
+  }
+  const body=table.createTBody();
+  for(const row of rows){
+    const line=body.insertRow();
+    for(const cell of row)line.insertCell().textContent=String(cell);
+  }
+  return table;
+}
+function valueLabel(p){
+  if(p.status!=='ok'||p.value===null)return p.status==='error'?'读取失败':'暂无数据';
+  const value=p.metric==='促销状态'?(p.value?'开启':'关闭'):String(p.value);
+  return value+(p.stale?' · 过期':p.undated?' · 更新时间未知':'');
+}
+function item(id,view){
+  const fact=doc.facts[id];
+  const row=node('article');
+  const tag=node('div','','tags');
+  tag.append(node('span',fact.against?'反证':'支持',fact.against?'against':'support'),
+    node('span',view.added.includes(id)?'本题补入':'保留原引用'),node('span',fact.cost+' Token'));
+  row.append(tag,node('p',fact.text+'。'));
+  if(fact.event&&fact.drop)row.append(node('p','初跌 '+fact.drop+' · 变化 '+fact.event,'small'));
+  const details=node('details');
+  details.append(node('summary','核对 '+fact.rows.length+' 条观测'));
+  details.addEventListener('toggle',()=>{
+    if(!details.open||details.children.length>1)return;
+    const content=node('div','','raw');
+    content.tabIndex=0;content.setAttribute('role','region');content.setAttribute('aria-label','证据 '+id+' 关联观测');
+    content.append(node('p',id+' · 序号按报告观测列表从 1 计。','small'));
+    const points=fact.rows.map(n=>observations.get(n));
+    points.sort((a,b)=>a.day.localeCompare(b.day)||a.row-b.row);
+    content.append(valuesTable(['序号','日期','指标','值'],points.map(p=>[p.row,p.day,p.metric,valueLabel(p)])));
+    details.append(content);
+  });
+  row.append(details);
+  return row;
+}
+function renderCard(card,index,v){
+  const topic=card.topics[index],gap=card.gaps[index];
+  const ids=v.refs.filter(id=>doc.facts[id].cause===topic);
+  const box=node('section','','subject'),heading=node('h2',title(topic));
+  heading.append(node('span',ids.length+' 条引用'));
+  box.append(heading);
+  if(!ids.length){
+    const reasons={screened:'销量筛查未进入原因比较，先查看原报告。',
+      hidden:'报告有相关记录，但原问答没有选入。请核对原报告，调高这里的篇幅也无法补入。',
+      missing:'已查数据未形成可用证据。请检查可比日期和数据质量。',
+      unread:'本次未查询'+card.unread[index].join('、')+'。请先核对对应报表。',
+      ready:'原问答可引用这一项，当前上限未选入。可调高篇幅后再核对。'};
+    box.append(node('p',reasons[gap],'empty'));
+  }
+  for(const id of ids)box.append(item(id,v));
+  if(v.opposition.includes(topic))box.append(node('p','此项另有反证尚未列入，请勿单凭当前引用下结论。','attention'));
+  return box;
+}
+
+function render(){
+  const card=doc.cards[Number(query.value)];
+  const v=card.views.find(x=>x.budget===Number(budget.value));
+  const old=v.comparison[0],now=v.comparison.at(-1);
+  say('paper',card.topics.map(title).join(' 与 ')+'　·　'+v.budget+' Token');
+  const metric=node('strong',now.directions+' / 2 项可引用');
+  get('headline').replaceChildren(metric,node('span','通用选择 '+old.directions+' 项，补入 '+v.added.length+' 条证据'),node('span',
+    '正文 '+v.tokens+' / '+v.budget+' Token'));
+  const warning=v.opposition.length?v.opposition.map(title).join('、')+'的反证未进入便笺。'+(v.counterExtra?'保留现有引用并补入反证，至少还需 '+v.counterExtra+' 个 Token。':''):'';
+  const reason=doc.screened?'未进入原因对照，请查阅原报告。':v.extra===null?
+    '原问答缺少可比较的方向。增加篇幅无法补齐。':v.extra>0?
+    '如固定本轮原引用，要放下两项还差 '+v.extra+' 个 Token。':'';
+  get('notice').classList.toggle('warn',!!warning);
+  say('notice',warning+reason||'两项均有引用，请分清支持和反对证据。');
+  next.hidden=v.upgrade===null;
+  next.textContent=v.upgrade===null?'':'查看 '+v.upgrade+' Token 版';
+  get('cards').replaceChildren(...card.topics.map((_,i)=>renderCard(card,i,v)));
+  say('prompt',card.text);say('message',v.answer);say('caution',warning+reason||'本题只列原问答范围内的记录。');
+  get('table').replaceChildren(valuesTable(['同一上限','方向','反证','漏引','Token'],
+    v.comparison.map(x=>[x.label,x.directions+'/2',x.counter,x.lost,x.tokens])));
+  say('bound',v.minimum===null?'原问答不能同时提供这两项的依据。':v.extra===0?
+    '当前上限足以保留本题的原引用并覆盖两项。':
+    (v.minimum?'只考虑覆盖两项，还差 '+v.minimum+' 个 Token。':'允许更换原引用时，可以装下两项。')+
+    '保留本题的原引用还差 '+v.extra+' 个 Token。');
+  for(const id of ['reply','methods','about'])get(id).open=false;
+}
+query.addEventListener('change',render);budget.addEventListener('change',render);
+next.addEventListener('click',()=>{
+  const v=doc.cards[Number(query.value)].views.find(x=>x.budget===Number(budget.value));
+  if(v.upgrade!==null){budget.value=String(v.upgrade);render();budget.focus()}
+});
+get('print').addEventListener('click',()=>window.print());
+render();</script>
+</body>
+</html>

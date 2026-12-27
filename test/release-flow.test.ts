@@ -13,7 +13,7 @@ test('delivery verification covers all five mechanisms, archived results and bot
     if(path.includes('-study.ts'))assert.deepEqual(args,['--check']);
   }
   const names=calls.map(([f])=>f);
-  for(const id of ['check-public-versions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
+  for(const id of ['check-public-versions','question-study','review-questions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
     'count-study','gap-study','concurrency-study','operator-roundtrip-reference','check-rehearsal',
     'export-walkthrough','defense-board'])assert.ok(names.includes('scripts/'+id+'.ts'),id);
   assert.equal(new Set(calls.map(c=>c.join(' '))).size,calls.length);
