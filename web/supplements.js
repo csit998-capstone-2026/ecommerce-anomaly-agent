@@ -1,4 +1,4 @@
-import {reviewSheet,planSheetFill,revisionCopy} from './review-sheet.js';
+import {reviewSheet,planSheetFill,revisionCopy,visitorSheet} from './review-sheet.js';
 import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
 import { matchesTask, samePublication, publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
@@ -632,4 +632,118 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
   render.recover=drafts.parent;
   render.check=()=>active?.check?.();
   return render;
+}
+
+// A worksheet belongs only to the verified report currently being viewed.
+const visitorViews=new WeakMap();
+const quantity=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
+const people=n=>quantity.format(n)+' 人次';
+const dayNames=['日','一','二','三','四','五','六'];
+function visitorStop(detail){
+  const {metric,status,date,tradingDays}=detail;
+  const subject={stock_on_hand:'可售库存',visitors:'访客',units_sold:'销量'}[metric];
+  const why={
+    not_read:'本次诊断未读取'+subject+'，无法核对每天的缺口。请先对照原始日报核实该项。',
+    calendar:'对照期和观察期都需覆盖完整周，日期不得重叠或重复。',
+    coverage:'缺少对应的逐日记录，请核对两期日期。',
+    quality:subject+'记录不完整或已过期，请先核实原始数据。',
+    stock_sales:'库存为零但当天有销量。请核对日末库存和实际可售时段。',
+    visit_sales:'访客为零但当天有销量。请核对统计时区与订单来源。',
+    baseline:'对照期有缺货或零访客日，无法建立可比目标。请选取有货且有访客的对照期。',
+    thin:'观察期仅有货 '+tradingDays+' 天，至少需要 3 天才能估算每人次件数。',
+    denominator:'请先核对两期有货日的访客与销量，合计数均需大于零。',
+    not_down:'观察期日均销量未下降，无需试算销售缺口。',
+    no_gap:'有货日访客均已达到对照期同星期水平，建议检查支付与供货记录。',
+    range:'数据超出可精确试算的范围，请核对日期、单位和数量。'
+  };
+  return (date?date+' · ':'')+(why[status]||'暂时无法核对数据，请重新打开报告。');
+}
+
+// Round just once at display. A very small change must not look exactly zero.
+function salesAmount(n,d){
+  const c=(200n*n+d)/(2n*d);
+  if(!c&&n)return '不足 0.01 件';
+  const digits=c%100n;
+  return quantity.format(c/100n)+(digits?'.'+String(digits).padStart(2,'0'):'')+' 件';
+}
+function renderEstimate(target,s){
+  const v=BigInt(s.visitors),len=BigInt(s.beforeDays);
+  const total=BigInt(s.beforeUnits)*BigInt(s.afterDays)-BigInt(s.units)*len;
+  const gain=BigInt(s.additions)*BigInt(s.units);
+  const left=total*v-gain*len;
+  const outcome=left<0n?'超出全期差额':left?'仍有差额':'刚好补齐';
+  target.replaceChildren();
+  const group=node(target,'dl',null);
+  for(const [label,amount] of [
+    ['增加访客',people(s.additions)],['试算增量',salesAmount(gain,v)],
+    [outcome,salesAmount(left<0n?-left:left,len*v)]
+  ]){
+    const item=node(group,'div',null);
+    node(item,'dt',label);node(item,'dd',amount);
+  }
+  node(target,'p','按有货日 '+quantity.format(s.units)+' 件 ÷ '+people(v)+' 折算。若新增访客每人次只购买一半，增量约为 '+salesAmount(gain,2n*v)+'。');
+  if(left<0n)node(target,'p','试算增量超过全期差额，建议先核对每日访客结构与供货能力。',{class:'mix-caution'});
+}
+function renderVisitorDays(list,s){
+  list.replaceChildren();
+  for(const d of s.days){
+    const line=node(list,'li',null,{'data-day':d.date});
+    node(line,'time',d.date+' 周'+dayNames[d.weekday],{datetime:d.date});
+    node(line,'span','目标 '+quantity.format(d.target));
+    node(line,'span','实到 '+quantity.format(d.visitors));
+    node(line,'span','售出 '+quantity.format(d.units)+' 件');
+    node(line,'strong',d.closed?'零库存，跳过':d.delta?'补 '+people(d.delta):'不补');
+  }
+}
+export function renderVisitorSheet(host,task){
+  const previous=visitorViews.get(host);
+  if(task&&previous&&samePublication(previous,task))return;
+  visitorViews.delete(host);
+  host.hidden=true;
+  host.open=false;
+  host.replaceChildren();
+  if(task?.status!=='completed'||!task.dashboard)return;
+  const s=visitorSheet(task.dashboard);
+  visitorViews.set(host,task);
+  host.hidden=false;
+  const title=node(host,'summary','访客恢复试算');
+  if(s.status!=='ready'){
+    node(title,'span','暂不试算');
+    node(host,'p',visitorStop(s));
+    return;
+  }
+  const total=BigInt(s.beforeUnits)*BigInt(s.afterDays)-BigInt(s.units)*BigInt(s.beforeDays);
+  const gap=salesAmount(total,BigInt(s.beforeDays));
+  node(title,'span','有货 '+s.tradingDays+' 天 · 访客缺口 '+people(s.fullGap));
+  node(host,'h3','只恢复有货日访客，能补多少件？');
+  node(host,'p','观察期 '+s.afterDays+' 天共少售 '+gap+'。有货 '+s.tradingDays+' 天，零库存 '+s.closedDays+' 天。按对照期同星期计算，有货日共缺 '+people(s.fullGap)+'。');
+  const controls=node(host,'fieldset',null);
+  node(controls,'legend','恢复有货日访客缺口的比例');
+  const choices=node(controls,'div',null);
+  const answer=node(host,'div',null,{id:'visitor-answer',role:'status','aria-atomic':'true'});
+  node(host,'p','假设新增访客与现有访客购买水平相同，有货日供货容量充足。未计入价格变动、履约成本或投放效果。试算只在当前页面生效。',{class:'visitor-scope'});
+  const details=node(host,'details',null);
+  node(details,'summary','逐日核对访客与销量差额');
+  node(details,'p','全期差额 = 对照期 '+quantity.format(s.beforeUnits)+' 件 ÷ '+s.beforeDays+' 天 × '+s.afterDays+' 天 − 观察期 '+quantity.format(s.units)+' 件。');
+  node(details,'p','每日目标为对照期同星期的平均访客人次，四舍五入取整。只补未达标的有货日，逐日按所选比例取整后合计，不跨日去重。');
+  const list=node(details,'ul',null,{'aria-label':'观察期逐日人次'});
+  const reference=node(details,'details',null);
+  node(reference,'summary','查看对照期 '+s.beforeDays+' 天的访客与销量');
+  const base=node(reference,'ul',null,{'aria-label':'对照期每日记录'});
+  for(const d of s.history){
+    const row=node(base,'li',null);
+    node(row,'time',d.date+' 周'+dayNames[d.weekday],{datetime:d.date});
+    node(row,'span',people(d.visitors));node(row,'span',quantity.format(d.units)+' 件');
+  }
+  function display(x){renderEstimate(answer,x);renderVisitorDays(list,x)}
+  for(const level of [25,50,75,100]){
+    const label=node(choices,'label',null);
+    const input=node(label,'input',null,{type:'radio',name:'visitor-level',value:level,'aria-controls':'visitor-answer'});
+    input.checked=level===100;
+    node(label,'span',level+'%');
+    input.addEventListener('change',()=>{
+      if(input.checked&&visitorViews.get(host)===task)display(visitorSheet(task.dashboard,level));
+    });
+  }
+  display(s);
 }

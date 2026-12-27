@@ -48,3 +48,15 @@ test('R517: the UI cross-check preserves every original batch, not just grand to
   const screen=await file('screen');
   await assert.rejects(archived({screen:Buffer.concat([screen,Buffer.from(' ')])}));
 });
+
+test('R537,R543: every archived interface release agrees on the 798 paired batches and the actual browser records',async()=>{
+  const {checkScreens}=await import('../scripts/attempt-consistency.ts');
+  const released=JSON.parse((await readFile('eval/results/workbench-study.json')).toString());
+  const totals=await checkScreens(released);
+  assert.equal(totals.physical,798);
+  const edited=structuredClone(released);
+  edited.groups[1].batches.shift();
+  await assert.rejects(checkScreens(edited));
+  const changed=await file('desk-physical');
+  await assert.rejects(checkScreens(released,{'desk-physical':Buffer.concat([changed,Buffer.from('\n')])}));
+});

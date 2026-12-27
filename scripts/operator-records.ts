@@ -9,8 +9,8 @@ import {scenarios} from './confirmation.ts';
 
 const records={
   endurance:'cdc46bfead547ca6772afb01622b5099879132e127b0cb905ef7cdd502377cf1',
-  'browser-rehearsal':'07c8fe3796b8406c271d678bcc6868608600ce9d5906814d602d8382754a69cf',
-  roundtrip:'40d4acbf257ac4146dc70114d7682ad647e9c2b504a599874852994d40fa35db',
+  'browser-rehearsal':'3dedae344b09a1b90698c062f610a763e6e172492d551df9acd9488798fbf1c9',
+  roundtrip:'6b7dbd5e241234ce07f2e70a8a79c907d94c0e1ce84af8447a83154cd666291c',
 };
 type Key=keyof typeof records;
 type Stamp={at:string};

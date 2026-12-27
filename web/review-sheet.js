@@ -98,3 +98,88 @@ export async function revisionCopy(original,preview){
   if(pending.size||await browserVersion(input)!==preview.inputVersion)throw mismatch();
   return input;
 }
+
+// A read-only what-if sheet. Its inputs come from the published daily projection,
+// never from the original file or any indicators which the agent did not read.
+const dayMs=86_400_000;
+const dateStamp=value=>{
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+  const stamp=Date.parse(value+'T00:00:00Z');
+  return Number.isSafeInteger(stamp)&&new Date(stamp).toISOString().slice(0,10)===value?stamp:null;
+};
+const requiredDaily=['units_sold','visitors','stock_on_hand'];
+function fullWeeks(w){
+  const start=dateStamp(w?.start),end=dateStamp(w?.end);
+  if(start===null||end===null||start>end)return null;
+  const count=(end-start)/dayMs+1;
+  return count%7?null:{start,end,count};
+}
+function roundRatio(a,b){
+  return Number((2n*a+b)/(2n*b));
+}
+
+export function visitorSheet(board,level=100){
+  if(![25,50,75,100].includes(level))return {status:'range'};
+  const view=board?.run;
+  for(const metric of requiredDaily){
+    if(!Array.isArray(view?.queriedMetrics)||!view.queriedMetrics.includes(metric))
+      return {status:'not_read',metric};
+  }
+  const first=fullWeeks(view?.baselineWindow),last=fullWeeks(view?.anomalyWindow);
+  if(!first||!last||first.end>=last.start)return {status:'calendar'};
+  if(!Array.isArray(board.series))return {status:'coverage'};
+  const selected=new Map();
+  for(const row of board.series){
+    const stamp=dateStamp(row?.date);
+    if(stamp===null||selected.has(stamp)||stamp<first.start||stamp>last.end||
+       stamp>first.end&&stamp<last.start)return {status:'calendar'};
+    selected.set(stamp,row);
+  }
+  const history=[],days=[];
+  const week=Array.from({length:7},()=>({count:0,visitors:0,units:0}));
+  let beforeUnits=0,beforeVisitors=0,visitors=0,units=0,allVisitors=0,tradingDays=0;
+  let additions=0,fullGap=0;
+  for(const period of [first,last]){
+    for(let stamp=period.start;stamp<=period.end;stamp+=dayMs){
+      const row=selected.get(stamp);
+      if(!row)return {status:'coverage',date:new Date(stamp).toISOString().slice(0,10)};
+      const {date,stock_on_hand:stock,units_sold:u,visitors:v}=row;
+      for(const metric of requiredDaily){
+        if(row.metricStates?.[metric]!=='ok'||!Number.isSafeInteger(row[metric])||row[metric]<0)
+          return {status:'quality',date,metric};
+      }
+      if(!stock&&u)return {status:'stock_sales',date};
+      if(!v&&u)return {status:'visit_sales',date};
+      const weekday=new Date(stamp).getUTCDay(),reference=week[weekday];
+      if(period===first){
+        if(!stock||!v)return {status:'baseline',date};
+        beforeUnits+=u;beforeVisitors+=v;
+        if(!Number.isSafeInteger(beforeUnits)||!Number.isSafeInteger(beforeVisitors))return {status:'range'};
+        reference.units+=u;reference.visitors+=v;reference.count++;
+        history.push({date,weekday,visitors:v,units:u});
+      }else{
+        const target=roundRatio(BigInt(reference.visitors),BigInt(reference.count));
+        const shortfall=stock?Math.max(0,target-v):0;
+        const delta=roundRatio(BigInt(shortfall)*BigInt(level),100n);
+        fullGap+=shortfall;additions+=delta;
+        allVisitors+=v;
+        if(stock){visitors+=v;units+=u;tradingDays++}
+        if(![allVisitors,units,fullGap,additions].every(Number.isSafeInteger))return {status:'range'};
+        days.push({date,weekday,visitors:v,units:u,closed:stock===0,target,delta});
+      }
+    }
+  }
+  const closedDays=last.count-tradingDays;
+  if(tradingDays<3)return {status:'thin',tradingDays,closedDays};
+  if(!beforeUnits||!visitors||!units)return {status:'denominator'};
+  const gapNumerator=BigInt(beforeUnits)*BigInt(last.count)-BigInt(units)*BigInt(first.count);
+  if(gapNumerator<=0n)return {status:'not_down'};
+  if(!fullGap)return {status:'no_gap'};
+  const gainNumerator=BigInt(units)*BigInt(additions);
+  if(!Number.isSafeInteger(roundRatio(100n*gapNumerator,BigInt(first.count)))||
+      !Number.isSafeInteger(roundRatio(100n*gainNumerator,BigInt(visitors))))return {status:'range'};
+  const gap=Number(gapNumerator)/first.count,estimate=Number(gainNumerator)/visitors;
+  return {status:'ready',beforeDays:first.count,afterDays:last.count,tradingDays,closedDays,
+    beforeVisitors,beforeUnits,visitors,units,allVisitors,fullGap,gap,level,additions,estimate,
+    remaining:gap-estimate,week,history,days};
+}

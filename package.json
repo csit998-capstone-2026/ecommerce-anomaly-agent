@@ -18,6 +18,7 @@
     "check:fixed": "node scripts/fixed-study.ts --check && node scripts/fixed-demo.ts --check",
     "reproduce:fixed": "node scripts/fixed-study.ts --reproduce",
     "demo:paths": "node scripts/chain-study.ts --demo",
+    "check:visitors": "node scripts/visitor-study.ts --check && node scripts/visitor-coverage.ts --check",
     "check:workbench": "node scripts/workbench-study.ts --check",
     "check:paths": "node scripts/chain-study.ts --check",
     "demo:offline": "node scripts/export-walkthrough.ts",

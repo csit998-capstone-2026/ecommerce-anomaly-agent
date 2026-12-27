@@ -48,6 +48,8 @@ npm run demo
 
 共同工作包括前后端、数据准备、系统集成、测试和报告。代码位置、可运行单例、每项负面结果及演示顺序见[答辩指南](docs/operator-rehearsal.md)。[旧版五项说明](docs/midterm-review.md)保留早期基线与首轮结果。
 
+**运营试算**　示例 02 展开「访客恢复试算」。按同星期比较，只补有货日缺少的 2,839 人次，以当前购买水平折算约 564.17 件，仍差 2,096.83 件。若新增访客购买水平减半，增量仅约 282.09 件。[按天核对与模拟验证](docs/visitor-recovery.md)说明哪些场景不能算，以及星期修正为何没有采用。
+
 **问答演示**　在智能问答运行合成示例，点「自选两项对照」，勾选访客和支付转化。界面会标出尚未查询的支付订单，点引用能回看原始记录并返回同一条回答。详见[工作台操作](web/README.md)。
 
 **同一张日报要查几次**　`npm run demo:fixed` 复现 M5 的[固定报表复查实验](docs/fixed-review.md)。最多补查 4 次时，2,556 份已知输入少读 197 次，经营内容保持一致。遇复查就停会让 17 份报告漏查指标。该策略需要额外计算，仅在实验命令中启用。
@@ -99,6 +101,7 @@ npm run verify:full
 |---|---|
 | `npm run verify` | 快速验收，覆盖单元、常规回归、固定评测、HTTP 和浏览器 |
 | `npm run review:questions -- 报告.json 交接.html` | 用已下载报告创建只在本机打开的双项复核页，包含经营数据 |
+| `npm run check:visitors` | [访客试算](docs/visitor-recovery.md)的开发与确认重算，核对正常查询下哪些报告可算 |
 | `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |
 | `npm run check:operator` | 复核五模块实验的当前版本和索引 |
 | `npm run reproduce:operator` | 重新执行 960 例及 288 例多组对照，核对逐案例结果 |

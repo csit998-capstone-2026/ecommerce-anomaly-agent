@@ -1,5 +1,5 @@
 import { evidenceIndex, mountReader, renderSalesMix } from './evidence-reader.js';
-import { createReviewPanel, linkReviewSlot } from './supplements.js';
+import { createReviewPanel, linkReviewSlot, renderVisitorSheet } from './supplements.js';
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
@@ -1535,6 +1535,7 @@ function resetResult() {
   $('#module-path').replaceChildren();
   delete $('#module-path').dataset.owner;
   renderSalesMix($('#sales-mix'),null);
+  renderVisitorSheet($('#visitor-sheet'),null);
   stopFollowing();
   $('#run-identity').hidden=true;
   $('#run-identity').open=false;
@@ -1712,6 +1713,7 @@ function runStatusLabel(status) {
 function renderRunState(run) {
   renderReadTrail($('#read-trail'),run);
   renderSalesMix($('#sales-mix'),isDashboardPayload(run?.dashboard)?run:null);
+  renderVisitorSheet($('#visitor-sheet'),isDashboardPayload(run?.dashboard)?run:null);
   const status = run?.status;
   const label = runStatusLabel(status);
   currentView.activeStatus=status;

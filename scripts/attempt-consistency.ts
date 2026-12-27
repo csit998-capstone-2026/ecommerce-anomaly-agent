@@ -66,10 +66,38 @@ export async function archived(override:Partial<Record<keyof typeof keys,Buffer>
   checkBrowser(await session('screen'),releases[1]!);
   return checkRegression(await session('missed'),await session('restored'),(await loadReference()).rows);
 }
+const screens={
+  physical:{application:'3fb59d06a0720670237601ce5341822dd927bace5dc601ebab57a92221be4304',
+    screen:'07c8fe3796b8406c271d678bcc6868608600ce9d5906814d602d8382754a69cf',
+    import:'40d4acbf257ac4146dc70114d7682ad647e9c2b504a599874852994d40fa35db',
+    desk:'8368e0d2e8da5d4c1e98cd9f64fba442f044771708e7728d2c4416d097dcb8a5'},
+} as const;
+export async function checkScreens(latest:BatchSet,override:Record<string,Buffer>={}){
+  const totals:Record<string,number>={};
+  const rows=(await loadReference()).rows;
+  for(const [label,pins] of Object.entries(screens)){
+    async function snapshot(kind:'screen'|'import'|'desk'){
+      const name=kind+'-'+label;
+      const bytes=override[name]??await readFile(new URL('../eval/archive/attempt-consistency/'+name+'.json',import.meta.url));
+      assert.equal(hash('sha256',bytes),pins[kind]);
+      return JSON.parse(bytes.toString());
+    }
+    checkBrowser(await snapshot('screen'),pins.application);
+    checkRoundTrip(await snapshot('import'),rows,pins.application);
+    const earlier=await snapshot('desk');
+    assert.equal(earlier.source.application,pins.application);
+    assert.notEqual(latest.source.application,pins.application);
+    assert.deepEqual(earlier.totals,latest.totals);
+    assert.deepEqual(earlier.groups,latest.groups);
+    totals[label]=latest.groups.reduce((sum,g)=>sum+g.batches.length,0);
+    assert.equal(totals[label],798);
+  }
+  return totals;
+}
 if(import.meta.main){
   assert.deepEqual(process.argv.slice(2),['--check']);
   const results=new URL('../eval/',import.meta.url);
   const previous=await readFile(new URL('archive/attempt-consistency/desk-before.json',results));
   const latest=JSON.parse(await readFile(new URL('results/workbench-study.json',results),'utf8'));
-  console.log({...await archived(),identicalBatches:compareBatches(previous,latest)});
+  console.log({...await archived(),identicalBatches:compareBatches(previous,latest),archivedScreens:await checkScreens(latest)});
 }

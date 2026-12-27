@@ -39,3 +39,7 @@ node --test test/attempt-consistency.test.ts e2e/attempt-consistency.test.ts
 npm run check:records
 npm run check:workbench
 ```
+
+## 后续界面的核验
+
+[引入逐次读取核对时的界面](../eval/archive/attempt-consistency/screen-physical.json)、[288 例导入](../eval/archive/attempt-consistency/import-physical.json)与[798 组工作台摘要](../eval/archive/attempt-consistency/desk-physical.json)另行封存。后续修改交互时重新采集页面记录，逐组比对旧报告、问答及实际读取计数。重复使用输入只检验兼容性，不相加为更多独立业务样本。

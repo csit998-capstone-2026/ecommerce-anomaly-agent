@@ -7,6 +7,8 @@ export const checks=[
   ['scripts/market-study.ts','--check'],
   ['scripts/market-http.ts','--reproduce'],
   ['scripts/workbench-study.ts','--check'],
+  ['scripts/visitor-study.ts','--check'],
+  ['scripts/visitor-coverage.ts','--check'],
   ['scripts/fixed-study.ts','--check'],
   ['scripts/fixed-demo.ts','--check'],
   ['scripts/sales-mix-study.ts','--check'],
