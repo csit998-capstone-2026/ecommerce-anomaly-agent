@@ -12,11 +12,13 @@ import {digestOf} from '../src/runtime/requests.ts';
 export const maximum=16*1024*1024;
 export class LocalError extends Error {}
 
-export async function readLocal(path:string){
-  const source=await open(path,constants.O_RDONLY|constants.O_NONBLOCK);
+export async function readLocal(path:string,kind:'report'|'input'='report'){
+  const input=kind==='input';
+  const limit=input?1024*1024:maximum;
+  const source=await open(path,constants.O_RDONLY|constants.O_NONBLOCK|(input?constants.O_NOFOLLOW:0));
   try{
     const info=await source.stat({bigint:true});
-    if(!info.isFile()||info.size>maximum)throw new LocalError('请使用不超过 16 MiB 的本地 JSON 文件。');
+    if(!info.isFile()||info.size>limit)throw new LocalError('请使用不超过 '+(limit/1048576)+' MiB 的本地 JSON 文件。');
     const bytes=Buffer.alloc(Number(info.size)+1);
     let filled=0;
     while(filled<bytes.length){
