@@ -23,7 +23,9 @@ npm run demo
 | 智能问答 | 完成诊断后问「主要证据有哪些？」或「有没有反对证据？」，点击引用回到原始观测。 |
 | [算法实验](http://127.0.0.1:4173/#experiments) | 在 M1 至 M5 中选一行，点击「运行对照」。展开「进一步验证」查看加强对照和失败案例。 |
 
-**没有网络时**　将 [25 张实际操作截图](offline/diagnosis-current.html) 和 [五模块配对复核页](offline/defense-board.html) 下载到本机，双击打开。前者按业务、补查、算法单例、实验对照分为四段。后者可换条件、查看分母、负面结果和计算过程。历史版本的 [14 张截图](offline/diagnosis-offline.html) 与 [288 例首轮记录](offline/confirmation-report.html) 单独保留。
+**离线直接用**　下载[单文件诊断工作台](offline/diagnose.html)后双击打开。可导入、追问、核对逐日引用、补录缺报、打印和复读旧报告。试试「补查一天的价格」，先看初跌当天价格缺失，再假设补入 415 元，比较前后。见[离线操作](docs/standalone.md)和[1,596 份对照](docs/local-parity.md)。
+
+**离线演示资料**　将 [25 张实际操作截图](offline/diagnosis-current.html) 和 [五模块配对复核页](offline/defense-board.html) 下载到本机，双击打开。前者按业务、补查、算法单例、实验对照分为四段。后者可换条件、查看分母、负面结果和计算过程。历史版本的 [14 张截图](offline/diagnosis-offline.html) 与 [288 例首轮记录](offline/confirmation-report.html) 单独保留。
 
 **接口演示**　`npm run demo:api` 会在独立端口演练并发重试、补查预览、改值冲突、父子报告和回执核对，随后关闭。该命令不需要 Chromium。完整代码见[实际请求流程](examples/diagnosis-flow.ts)。
 
