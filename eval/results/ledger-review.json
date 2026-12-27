@@ -1,5 +1,6 @@
 {
   "input": {
+    "copies": "caeb73d7bd15e2f4f9dda123481e0d6b3b62eff8b17e7d14141cbdc59b84f306",
     "day": "00e9b2654cd3b7c736f77d47548fbc169d09de0ef3671441e9a9eea62b4b034c",
     "repeat": "be5cbc923ab8e9baeddcf99762f15e3b1a919d9ad29ffbfa42629d05d95efac7",
     "contention": "1f25a2383fe9bf7e8fe6a8c4b0a7fe1dd4940bb9ae82d5c26050962b80d64acb",
@@ -687,6 +688,62 @@
         }
       }
     ]
+  },
+  "copies": {
+    "mode": "observe",
+    "n": 64,
+    "mid": 16,
+    "parallelAck": 2,
+    "included": 34,
+    "historyChecks": 6176,
+    "receiptChecks": 24704,
+    "bindingChecks": 18528,
+    "orders": {
+      "prior": {
+        "n": 16,
+        "after": 16
+      },
+      "later": {
+        "n": 16,
+        "after": 0
+      },
+      "concurrent": {
+        "n": 16,
+        "after": 2
+      },
+      "part": {
+        "n": 16,
+        "after": 16
+      }
+    },
+    "actions": {
+      "create": {
+        "n": 16,
+        "after": 8
+      },
+      "attach": {
+        "n": 16,
+        "after": 9
+      },
+      "start": {
+        "n": 16,
+        "after": 8
+      },
+      "finish": {
+        "n": 16,
+        "after": 9
+      }
+    },
+    "end": {
+      "kind": "end",
+      "tasks": 384,
+      "reads": 2304,
+      "requests": 2306,
+      "busy": 0,
+      "items": 128,
+      "events": 640,
+      "closed": 128
+    }
   },
   "day": {
     "status": "complete",

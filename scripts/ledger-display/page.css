@@ -75,7 +75,7 @@ footer{padding:18px 0 42px;border-top:1px solid var(--border)}
   body{padding:0;font-size:13px;background:white}
   header,nav,.caption:has(button),#round-number,.graph label,#traces,details:not([open]){display:none}
   section{margin:12px 0;padding:0;border:none;box-shadow:none}
-  #races,#calendar{break-before:page}
+  #races,#calendar,#copies{break-before:page}
   main{padding:0}
   #step,.outcome,article{break-inside:avoid}
 }

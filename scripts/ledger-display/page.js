@@ -149,6 +149,40 @@ const connection=by('connection'),serverPair=by('server-pair'),trial=by('trial')
     if(d.issues.length||d.timing.length)view.append(p([...d.issues,...d.timing].join(' / ')));
     phase.onchange=change;change();
   }
-  const labels={capacity:'连续登记',long:'长间隔登记',contention:'并发更新首轮',repeat:'并发复跑摘要',day:'换日观察'};
+  const {summary:copies,rows:observations}=study.copies;
+  const write=by('copy-action'),sequence=by('copy-sequence'),round=by('copy-round');
+  by('copy-measures').replaceChildren(meters([
+    ['完整恢复',copies.n+' / '+copies.n+' 份','核对全部历史和版本绑定'],
+    ['含本次新版本',copies.included+' 份','其他 '+(copies.n-copies.included)+' 份保留提交前状态'],
+    ['受控中间提交',copies.mid+' 轮','已收到进度，仍有页面未复制']
+  ]));
+  function stepCopy(){
+    const r=observations.find(v=>v.n===Number(round.value));
+    const rev=x=>x?'第 '+x+' 版':'尚未登记';
+    const times={call:'调用备份',begin:'开始取页',part:'首次回调',copied:'复制结束',done:'清单完成',send:'发起写入',ack:'写入确认'};
+    const schedule=Object.entries(times).sort(([a],[b])=>r.when[a]-r.when[b])
+      .map(([k,name])=>[name,fmt(r.when[k])+' 微秒'+(k==='part'?' · 还剩 '+r.remaining+' 页':'')]);
+    const card=create('article');
+    card.append(create('h3','第 '+r.n+' 轮 · 相对时刻'),list(schedule));
+    by('copy-step').replaceChildren(meters([
+      ['保存前',rev(r.before),'同一事项'],
+      ['成功提交后',rev(r.after),r.action==='attach'?'两版共用一份回执':'增加一版记录'],
+      ['恢复可见',rev(r.depth),'本份台账共 '+fmt(r.counts.events)+' 条记录']
+    ]),card,p('本轮逐项核对 '+fmt(r.reviewed.history)+' 份历史、'+fmt(r.reviewed.receipts)+' 份回执和 '+
+      fmt(r.reviewed.versions)+' 个版本绑定，包含应查不到的记录。时间从本轮选定动作前开始。','note'));
+  }
+  function filterCopies(){
+    const view=observations.filter(r=>r.action===write.value&&r.order===sequence.value);
+    const after=view.filter(r=>r.depth===r.after).length;
+    const legend={prior:'操作成功后才开始复制。',later:'备份完成后才发出变更。',
+      part:'首次回调时暂停，通过另一进程写入并确认。',concurrent:'开始复制时并行请求保存，返回先后可能变化。'};
+    by('copy-brief').textContent='新版本 '+after+' / '+view.length+'，旧状态 '+(view.length-after)+' / '+view.length+'。'+legend[sequence.value];
+    round.replaceChildren(...view.map(r=>new Option('第 '+r.n+' 轮'+(r.depth===r.after?' · 新版本':' · 旧状态'),r.n)));
+    stepCopy();
+  }
+  sequence.onchange=write.onchange=filterCopies;round.onchange=stepCopy;filterCopies();
+  by('copy-foot').textContent='首轮累计核对 '+fmt(copies.historyChecks)+' 份历史、'+fmt(copies.receiptChecks)+
+    ' 个回执位置、'+fmt(copies.bindingChecks)+' 个版本绑定。最后保留 '+copies.end.items+' 项、'+copies.end.events+' 条处理记录。';
+  const labels={copies:'备份恢复',capacity:'连续登记',long:'长间隔登记',contention:'并发更新首轮',repeat:'并发复跑摘要',day:'换日观察'};
   for(const [key,digest] of Object.entries(digests))by('signatures').append(p(labels[key]),create('code',digest));
 }

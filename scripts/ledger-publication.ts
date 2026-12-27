@@ -1,6 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
+import {copyLock,validate} from './copy-study.ts';
 import {identity} from './desk-study.ts';
 import {readLog,percentile} from './desk-study/review.ts';
 import {audit} from './day-check/audit.ts';
@@ -10,8 +11,9 @@ import {lock,parse} from './desk-contention.ts';
 
 const sha=(s:string)=>hash('sha256',s);
 const sri=(s:string)=>hash('sha256',s,'base64');
-type Batch='capacity'|'repeat'|'contention'|'day'|'long';
+type Batch='capacity'|'repeat'|'contention'|'day'|'long'|'copies';
 const pin:Partial<Record<Batch,string>>={
+  copies:'caeb73d7bd15e2f4f9dda123481e0d6b3b62eff8b17e7d14141cbdc59b84f306',
   day:'00e9b2654cd3b7c736f77d47548fbc169d09de0ef3671441e9a9eea62b4b034c',
   repeat:'be5cbc923ab8e9baeddcf99762f15e3b1a919d9ad29ffbfa42629d05d95efac7',
   contention:'1f25a2383fe9bf7e8fe6a8c4b0a7fe1dd4940bb9ae82d5c26050962b80d64acb',
@@ -79,12 +81,13 @@ export async function material(raw:Data){
   const repeat=repeatView(JSON.parse(raw.repeat!),stamp);
   const day=raw.day?dayView(raw.day,await signature()):null;
   const long=raw.long?capacityView(raw.long,digest,'long'):null;
-  return {capacity,contention,day,long,repeat};
+  const copies={summary:validate(raw.copies!,await copyLock(),pin.copies!),rows:from(raw.copies!).slice(1,-1)};
+  return {capacity,contention,day,long,repeat,copies};
 }
 type Result=Awaited<ReturnType<typeof material>>;
 export function assemble(r:Result){
   const brief=(v:Result['capacity'])=>({...v.summary,stats:v.stats});
-  return {input:pin,capacity:brief(r.capacity),contention:r.contention,repeat:r.repeat,
+  return {input:pin,capacity:brief(r.capacity),contention:r.contention,repeat:r.repeat,copies:r.copies.summary,
     ...(r.day&&{day:{...r.day.summary,unchanged:r.day.unchanged}}),
     ...(r.long&&{long:brief(r.long)})};
 }

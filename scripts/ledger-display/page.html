@@ -9,7 +9,7 @@
 </head>
 <body>
 <header><strong>商流诊断　/　跟进台账</strong><nav aria-label="复核内容">
-<a href="#volume">容量与重启</a><a href="#races">并发更新</a><a href="#calendar" id="clock-link" hidden>跨日复查</a>
+<a href="#volume">容量与重启</a><a href="#races">并发更新</a><a href="#calendar" id="clock-link" hidden>跨日复查</a><a href="#copies">备份与恢复</a>
 </nav></header>
 <main>
 <h1>两人同时核实，记录会被覆盖吗？</h1>
@@ -70,6 +70,29 @@
   <div id="day-status" class="outcome"></div>
   <details><summary>打开期间的读取和写入情况</summary><div id="day-counts"></div>
     <p>读请求含失败的尝试，页面时间取首次观察到日期文本变化的时刻。仅有一组前台观察，不能估计长期可靠率或设备休眠后的表现。</p>
+  </details>
+</section>
+<section id="copies">
+  <h2>04　备份保留了哪一版？</h2>
+  <p>在同一台账的 64 轮写入中，每轮都建立新副本并另开目录恢复。每次登记写一版，两次补查一起关联时写两版。副本应该包含整个提交，或仍停在提交之前。</p>
+  <div id="copy-measures"></div>
+  <div class="controls">
+    <label>正在保存<select id="copy-action">
+      <option value="create">登记</option><option value="attach" selected>关联两份补查</option>
+      <option value="start">开始核实</option><option value="finish">办结</option>
+    </select></label>
+    <label>写入时机<select id="copy-sequence">
+      <option value="prior">先确认再复制</option><option value="later">备份后才写入</option>
+      <option value="concurrent">异步同时发起</option><option value="part" selected>分页中途受控提交</option>
+    </select></label>
+    <label>查看轮次<select id="copy-round"></select></label>
+  </div>
+  <p id="copy-brief" class="highlight" role="status"></p>
+  <div id="copy-step" aria-live="polite"></div>
+  <p>要保留某次变更，请先核对保存回执，再开始备份。完成时刻不能代替核对。备份只含台账，完整报告请另存。</p>
+  <details><summary>复核了什么？</summary><p id="copy-foot"></p>
+    <p>分页中途组在首次收到剩余页数后，由独立客户端发起一次真实写请求，确认后返回进度回调。异步组在开始复制时请求写入，先后次序可能变化。人为暂停、轮询次数和设备负载都会影响时间，不用于预测速度。</p>
+    <p>同一临时库中的多份观察存在关联。没有测试跨设备、机器突然断电或整盘丢失。</p>
   </details>
 </section>
 <details id="traces"><summary>查看各批次的完整性摘要</summary><div id="signatures"></div></details>

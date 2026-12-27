@@ -70,5 +70,27 @@ for(const width of [320,1280])test('F83–85 offline workload, conflict and cloc
     }
     await fits();
   }
+  await p.locator('a[href="#copies"]').press('Enter');
+  const trace=(await readFile('eval/results/desk-copies.ndjson','utf8')).trim().split('\n').slice(1,-1).map(s=>JSON.parse(s));
+  assert.equal(trace.length,64);
+  assert.equal(await p.inputValue('#copy-action'),'attach');
+  assert.equal(await p.inputValue('#copy-sequence'),'part');
+  for(const a of ['attach','start','finish','create'])for(const group of ['part','prior','later','concurrent']){
+    await p.selectOption('#copy-action',a);await p.selectOption('#copy-sequence',group);
+    const subset=trace.filter(r=>r.action===a&&r.order===group);
+    assert.equal(subset.length,4);
+    await see('copy-brief','新版本 '+subset.filter(r=>r.depth===r.after).length+' / 4');
+    for(const row of subset){
+      await p.selectOption('#copy-round',String(row.n));
+      const v=(n:number)=>n?'第 '+n+' 版':'尚未登记';
+      await see('copy-step',v(row.depth));
+      await see('copy-step',row.counts.events.toLocaleString('en-US')+' 条');
+      await see('copy-step',row.reviewed.receipts.toLocaleString('en-US')+' 份');
+      await see('copy-step','首次回调');
+      await see('copy-step',row.when.send.toLocaleString('en-US')+' 微秒');
+      await see('copy-step',row.when.ack.toLocaleString('en-US')+' 微秒');
+    }
+    await fits();
+  }
   await p.emulateMedia({media:'print'});await p.setViewportSize({width:760,height:1050});await fits();
 });

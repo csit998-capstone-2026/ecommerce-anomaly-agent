@@ -24,6 +24,7 @@ export const checks=[
   ['scripts/direction-study.ts','--check'],
   ['scripts/direction-display.ts','--check'],
   ['scripts/desk-contention.ts','--check'],
+  ['scripts/copy-study.ts','--check'],
   ['scripts/ledger-publication.ts','--check'],
   ['scripts/retry-study.ts','--check'],
   ['scripts/retry-audit.ts','--check'],

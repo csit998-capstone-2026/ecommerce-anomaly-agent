@@ -83,3 +83,16 @@ test('F59/F85: the natural observation is visible and agrees with all 12 snapsho
   assert.equal(published.day.requests.length,3);
   assert.equal(proof.samples.flatMap(x=>x.views).length,12);
 });
+
+test('F114–118: page uses every checked copy sample and the signature used by direct verification',async()=>{
+  const {copyLock,validate}=await import('../scripts/copy-study.ts');
+  const trace=await read('desk-copies');
+  const pin=(await readFile('eval/results/desk-copies.sha256','utf8')).trim();
+  const summaries=await material(await runs());
+  assert.deepEqual(summaries.copies.rows,trace.trim().split('\n').slice(1,-1).map(row=>JSON.parse(row)));
+  const checked=validate(trace,await copyLock(),pin);
+  assert.deepEqual(assemble(summaries).copies,checked);
+  assert.equal(assemble(summaries).input.copies,pin);
+  assert.equal(checked.mid,16);
+  assert.equal(checked.receiptChecks,24704);
+});
