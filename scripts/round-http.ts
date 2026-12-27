@@ -72,7 +72,9 @@ export function confirmLedger(x:Ledger,kind:Kind){
   }
 }
 
-async function exercise(kind:Kind,n:number):Promise<Ledger>{
+type Capture=(snapshot:NonNullable<ReturnType<ReturnType<typeof createRoundQueue>['snapshot']>>,
+  base:string,store:number,selection:number)=>Promise<void>;
+async function exercise(kind:Kind,n:number,capture?:Capture):Promise<Ledger>{
   assert.ok(Number.isInteger(n)&&n>=1&&n<=240);
   const tokenCounter=await localTokenizer(),folder=await mkdtemp(join(tmpdir(),'round-http-'));
   const service=createDesk(folder,{contextTokenCounter:tokenCounter});
@@ -123,6 +125,7 @@ async function exercise(kind:Kind,n:number):Promise<Ledger>{
         }
         const q=queue.view();
         assert.equal(q.done,3,JSON.stringify(q.rows.map(r=>[r.phase,r.reason])));
+        if(capture)await capture(queue.snapshot()!,base,store,order);
         for(const {skuId,id,reads,outcome,reuse} of q.rows){
           const {version}=entries.find(item=>item.skuId===skuId)!;
           if(live.has(skuId)){
@@ -173,7 +176,7 @@ async function exercise(kind:Kind,n:number):Promise<Ledger>{
     return ledger;
   }finally{await service.shutdown();await rm(folder,{recursive:true,force:true})}
 }
-export const replayRound=(stores=240)=>exercise('mix',stores);
+export const replayRound=(stores=240,capture?:Capture)=>exercise('mix',stores,capture);
 export const sampleReplay=()=>exercise('sample',1);
 
 if(import.meta.main){
