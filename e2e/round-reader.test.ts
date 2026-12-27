@@ -109,3 +109,32 @@ test('S46 S53 S63: an invalid archive clears the old result, stale reads never f
   await p.waitForTimeout(60);assert.equal(await p.locator('#saved-body').textContent(),'');
   assert.equal(await p.locator('#saved-status').textContent(),'');
 });
+
+test('S68–71: navigate discrepancies in one tap and distinguish verified changed cells from withheld values at 320px',async t=>{
+  const p=await reader(t,320);await basics(p);
+  const text=practiceRound().text
+    .replace(/茶壶-05,2026-02-06,[^\n]+/,s=>s.replace(',188,0',',189,0'))
+    .replace(/晨光杯-01,2026-02-06,[^\n]+/,s=>s.replace(',39,0',',49999,0'))
+    .replaceAll('随行杯-04','周边-44');
+  await p.setInputFiles('#saved-csv',file(text,'adjusted.csv'));
+  await see(p,'#saved-compare-status','2 款相符，2 款不同，1 款无法核对');
+  const jump=p.locator('#saved-issues button');
+  assert.equal(await jump.count(),3);
+  await jump.nth(2).press('Enter');
+  const tea=p.locator('.sv-card').nth(3);
+  assert.ok(await tea.evaluate(node=>node.querySelector('h4')===document.activeElement));
+  await see(p,'.sv-diff','2026-02-06');
+  assert.match(await tea.innerText(),/价格.*188.*189/);
+  assert.match(await tea.innerText(),/当次建议/);
+  await tea.locator('.sv-back').press('Enter');
+  assert.ok(await jump.nth(2).evaluate(node=>node===document.activeElement));
+  await jump.first().press('Enter');
+  await see(p,'.sv-diff','已查数值相同');
+  assert.doesNotMatch(await p.innerText('#saved-body'),/49999/);
+  await fits(p);
+  await p.setInputFiles('#saved-csv',file(practiceRound().text,'again.csv'));
+  await see(p,'#saved-compare-status','5 款相符');
+  assert.equal(await p.locator('.sv-diff:visible').count(),0);
+  assert.equal(await jump.count(),0);
+  assert.doesNotMatch(await p.innerText('#saved-body'),/当次建议|189|49999/);
+});

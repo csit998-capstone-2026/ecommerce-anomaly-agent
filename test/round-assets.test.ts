@@ -33,5 +33,5 @@ test('S43: quick checks read static records, while reproducing really connects t
   const {scripts:s}=JSON.parse(await readFile('package.json','utf8'));
   assert.equal(s['demo:rounds'],'node scripts/round-http.ts --demo');
   assert.match(s['check:rounds'],/round-study\.ts --check .*round-http\.ts --check/);
-  assert.match(s['reproduce:rounds'],/round-study\.ts --check .*round-http\.ts --reproduce/);
+  assert.match(s['reproduce:rounds'],/round-study\.ts --check .*round-preservation\.ts --reproduce/);
 });

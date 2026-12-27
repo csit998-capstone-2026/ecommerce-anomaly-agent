@@ -55,3 +55,11 @@
  #round-saved.sv-view .sv-start,#round-saved.sv-view .sv-actions,#round-saved.sv-view .sv-compare,#round-saved.sv-view .sv-card a{display:none}
  #round-saved.sv-view .sv-card,#round-saved.sv-view .sv-days li{break-inside:avoid}
 }
+
+#round-saved.sv-view .sv-heading h4{scroll-margin-top:18px}
+#round-saved.sv-view .sv-heading h4:focus-visible{outline:3px solid #4976d1;outline-offset:3px;border-radius:3px}
+#round-saved.sv-view .sv-diff{margin:9px 0 12px;border-left:3px solid #c16524;padding:11px 13px;background:#fff6ed;color:#723914;font-size:14px;border-radius:1px 8px 8px 1px}
+#round-saved.sv-view .sv-diff ul{max-height:220px;overflow-y:auto;padding-left:17px;margin-block:6px}
+#round-saved.sv-view .sv-diff :is(p+p,.sv-back){margin-top:6px}
+#round-saved.sv-view #saved-issues:not(:empty){margin-top:10px;justify-content:start}
+#round-saved.sv-view #saved-issues button{font-size:13px;overflow-wrap:anywhere;text-align:start;max-width:100%}

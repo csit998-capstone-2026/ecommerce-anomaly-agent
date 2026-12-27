@@ -150,7 +150,7 @@ export function roundFiles({inspectReport,reviewDirection,reviewWeek,csv,intake}
     }catch{valid(false)}
     return decode(text);
   }
-  async function compare(doc,file){
+  async function inspectSheet(doc,file){
     if(!Number.isSafeInteger(file?.size)||file.size<=0||file.size>1024*1024)throw Error('原表应为不超过 1 MiB 的 CSV。');
     let text;
     try{
@@ -159,6 +159,7 @@ export function roundFiles({inspectReport,reviewDirection,reviewWeek,csv,intake}
       text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
     }catch{throw Error('请检查 CSV 的 UTF-8 编码。')}
     const states=[];
+    const unavailable=()=>states.push({status:'unavailable',cells:[],gaps:[]});
     for(const {report:r,scope,gaps} of doc.rows){
       const {skuId,storeId,baselineWindow,anomalyWindow}=r.diagnosisCase;
       const range={baselineWindow,anomalyWindow},pair={skuId,storeId};
@@ -168,19 +169,28 @@ export function roundFiles({inspectReport,reviewDirection,reviewWeek,csv,intake}
         input=csv.buildDatasetFromDailyCsv({csvText:text,...pair,...range,caseId,scope:pair,selectedDatesOnly:true,
           provenance:r.provenance,sourceName:r.provenance,sourceUpdatedAt:scope.updated,fetchedAt:scope.fetched,
           allowMissingMetrics:true,synthetic:r.synthetic??undefined});
-        if(input.observations.length!==14*keys.length){states.push('unavailable');continue}
-      }catch{states.push('unavailable');continue}
-      const all=new Map(input.observations.map(o=>[o.observationId,o]));
-      const sameGaps=keys.every(k=>gaps.includes(k)===input.observations.some(o=>o.metric===k&&o.status==='missing'));
-      const sameRecords=r.observations.every(o=>{
-        const v=all.get(o.observationId);
-        return v&&Object.keys(v).length===Object.keys(o).length&&Object.keys(v).every(k=>v[k]===o[k]);
-      });
-      const ok=sameRecords&&sameGaps&&input.diagnosisCase.caseId===r.diagnosisCase.caseId&&
+        if(input.observations.length!==14*keys.length){unavailable();continue}
+      }catch{unavailable();continue}
+      // Case IDs depend on the whole product. A single price change will
+      // regenerate all IDs. Align comparable cells by date and metric first.
+      const slot=o=>o.observedDate+'/'+o.metric;
+      const byDay=new Map(input.observations.map(o=>[slot(o),o]));
+      const changed=keys.filter(k=>gaps.includes(k)!==input.observations.some(o=>o.metric===k&&o.status==='missing'));
+      const cells=[];
+      let sameRecords=true;
+      for(const o of r.observations){
+        const v=byDay.get(slot(o));
+        if(!v){sameRecords=false;continue}
+        if(v.value!==o.value)cells.push({date:o.observedDate,metric:o.metric,old:o.value,now:v.value});
+        if(Object.keys(v).length!==Object.keys(o).length||Object.keys(v).some(k=>v[k]!==o[k]))sameRecords=false;
+      }
+      cells.sort((a,b)=>a.date.localeCompare(b.date)||keys.indexOf(a.metric)-keys.indexOf(b.metric));
+      const ok=sameRecords&&!changed.length&&input.diagnosisCase.caseId===r.diagnosisCase.caseId&&
         await intake.browserVersion(input)===r.inputVersion;
-      states.push(ok?'same':'different');
+      states.push({status:ok?'same':'different',cells,gaps:changed});
     }
     return states;
   }
-  return {encode,decode,read,compare};
+  async function compare(doc,file){return (await inspectSheet(doc,file)).map(r=>r.status)}
+  return {encode,decode,read,inspectSheet,compare};
 }

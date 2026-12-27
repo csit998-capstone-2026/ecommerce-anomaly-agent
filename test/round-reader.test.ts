@@ -24,3 +24,9 @@ test('S47–S49 S53: standalone reader is the same implementation and only conta
   const proof=await readFile('eval/results/rounds-preservation.json');
   assert.equal(hash('sha256',proof),'dbb0e703b2982e36de246f381e6c92e25e4c03653294e0f4d99fa03c32bb5f5e');
 });
+
+test('S72: publishing a batch requires the offline reader and all saved reports to validate',async()=>{
+  const {scripts}=JSON.parse(await readFile('package.json','utf8'));
+  assert.match(scripts['check:rounds'],/round-reader\.ts --check.*round-preservation\.ts --check/);
+  assert.match(scripts['reproduce:rounds'],/round-preservation\.ts --reproduce/);
+});

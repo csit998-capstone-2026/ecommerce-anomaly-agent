@@ -18,7 +18,7 @@ npm run demo
 | 入口 | 试一试 |
 |---|---|
 | [数据与诊断](http://127.0.0.1:4173/#workbench) | 运行 02、04 和「流量增长却少卖了」，比较销量、支付订单和件单量。也可导入[逐日 CSV 或 JSON](docs/data-contract.md)。 |
-| [多商品巡检](http://127.0.0.1:4174/#workbench) | 用 `npm run desk` 启动。点「多商品巡检 → 用示例体验」，比较晨光杯和保温壶。最多勾选 5 款，每款分别预检、诊断和核对回执。见[选品与排序实验](docs/store-rounds.md)。 |
+| [多商品巡检](http://127.0.0.1:4174/#workbench) | 用 `npm run desk` 启动。点「多商品巡检 → 用示例体验」，比较晨光杯和保温壶。最多勾选 5 款，每款分别预检、诊断和核对回执。可[离线读档](offline/round-review.html)并用[原表](examples/store-round.csv)核对。[操作和排序实验](docs/store-rounds.md)。 |
 | [跟进台账](http://127.0.0.1:4174/followup) | 在同一[跟进版](docs/followup.md)诊断并登记。查看今天复查、[一次关联连续补查](docs/followup.md#连续两次补查一次关联)、办结或重开。 |
 | 智能问答 | 完成诊断后问「主要证据有哪些？」或「有没有反对证据？」，点击引用回到原始观测。 |
 | [算法实验](http://127.0.0.1:4173/#experiments) | 在 M1 至 M5 中选一行，点击「运行对照」。展开「进一步验证」查看加强对照和失败案例。 |
@@ -112,6 +112,9 @@ npm run verify:full
 | `npm run check:visitors` | [访客试算](docs/visitor-recovery.md)的开发与确认重算，核对正常查询下哪些报告可算 |
 | `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |
 | `npm run check:operator` | 复核五模块实验的当前版本和索引 |
+| `npm run demo:rounds` | 临时服务演示两组清单、同版复用和响应丢失 |
+| `npm run check:rounds` | 重算选品顺序，核对离线阅读器及已保存的记录 |
+| `npm run reproduce:rounds` | 原样重跑 240 店提交，关闭服务后核对 480 份档案及受控改动 |
 | `npm run reproduce:operator` | 重新执行 960 例及 288 例多组对照，核对逐案例结果 |
 | `npm run eval:extended` | 研究用，重算主表和加强实验，更新工作目录内的结果。保留原交付请使用验收命令 |
 | `node scripts/confirmation.ts --check` | 复核首次留出的输入、标签和分数，保留原始存档 |

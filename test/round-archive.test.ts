@@ -171,3 +171,37 @@ test('S61–64: reconcile archived scope to the same CSV, catch even an unquerie
   await assert.rejects(files.compare(file,new File(['a'.repeat(1048577)],'too-big')));
   await assert.rejects(files.compare(file,new File([new Uint8Array([255,252])],'bad')));
 });
+
+test('S68–71: pair cells by date and metric even when every observation ID differs; avoid invented unqueried changes',async t=>{
+  const original=practiceRound();
+  const data=await make(t,[1,2,4,5]);
+  const doc=await files.decode((await files.encode(data)).text);
+  const compare=async(text:string)=>files.inspectSheet(doc,new File([text],'original.csv'));
+  const change=(sku:string,date:string,index:number,value:string,text=original.text)=>text.split('\n').map(line=>{
+    const cells=line.split(',');
+    if(cells[1]===sku&&cells[2]===date)cells[index]=value;
+    return cells.join(',');
+  }).join('\n');
+  const cups=change('晨光杯-01','2026-02-06',7,'41');
+  const tea=change('茶壶-05','2026-02-04',7,'197',change('茶壶-05','2026-02-11',8,'',
+    change('酱碟-06','2026-02-10',7,'0',cups)));
+  const a=await compare(tea);
+  assert.deepEqual(a.map((r:any)=>r.status),['different','same','different','different']);
+  assert.deepEqual(a[0],{status:'different',cells:[],gaps:[]});
+  assert.deepEqual(a[2].cells,[
+    {metric:'price',date:'2026-02-04',old:188,now:197},
+    {metric:'promotion_active',date:'2026-02-11',old:0,now:null}
+  ]);
+  assert.deepEqual(a[2].gaps,['promotion_active']);
+  assert.deepEqual(a[3],{status:'different',cells:[],gaps:['price']});
+  assert.equal(JSON.stringify(a).includes('41'),false);
+  const both=await compare(change('晨光杯-01','2026-02-07',3,'0',cups));
+  assert.deepEqual(both[0].cells,[{metric:'units_sold',date:'2026-02-07',old:40,now:0}]);
+  const partial=await compare(cups.replaceAll('保温壶-02','保温壶-XX'));
+  assert.deepEqual(partial[1],{status:'unavailable',cells:[],gaps:[]});
+  const missing=await compare(change('晨光杯-01','2026-02-01',5,''));
+  assert.equal(missing[0].cells[0].now,null);
+  assert.deepEqual(missing[0].gaps,['visitors']);
+  const unchanged=await compare(original.text.replace('商品SKU','商品 sku').replaceAll('晨光杯-01',' 晨光杯-01 '));
+  assert.ok(unchanged.every((r:any)=>r.status==='same'));
+});

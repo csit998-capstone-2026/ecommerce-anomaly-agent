@@ -158,6 +158,7 @@ if(import.meta.main){
   const result:Trial=option==='--check'?JSON.parse(await readFile(path,'utf8')):await preserve();
   reviewPreservation(result);assert.equal(result.confirmations,240);
   const bytes=JSON.stringify(result,null,2)+'\n';
+  assert.equal(sha(bytes),'dbb0e703b2982e36de246f381e6c92e25e4c03653294e0f4d99fa03c32bb5f5e');
   if(option==='--record')await writeFile(path,bytes,{flag:'wx'});
   assert.equal(sha(await readFile(path,'utf8')),sha(bytes));
   const {records,...summary}=result;

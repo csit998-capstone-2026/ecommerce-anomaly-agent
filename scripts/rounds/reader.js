@@ -95,10 +95,12 @@ export function createRoundReader(root,files,{outcomeLabels,sample=null}){
     const {report:r,pairs,sku,before,after,delta}=item;
     const part=el('article','','sv-card');
     const heading=el('div','','sv-heading');
-    heading.append(el('h4',sku),el('strong','少售 '+number(delta)+' 件'));
+    const title=el('h4',sku);title.tabIndex=-1;
+    heading.append(title,el('strong','少售 '+number(delta)+' 件'));
     const ratio=(delta/before*100).toFixed(1)+'%';
     part.append(heading,el('p',number(before)+' → '+number(after)+' 件 · 下降 '+ratio,'sv-fine'));
     const badge=el('strong','','sv-check');badge.hidden=true;part.append(badge);
+    const diff=el('div','','sv-diff');diff.hidden=true;part.append(diff);
     if(pairs.changes.length){
       const key=pairs.changes[0];
       const why=!key.base?'对照期为零':!key.delta?'两期持平':key.delta<0?'观察期反而更多':'降幅不足 10%';
@@ -111,38 +113,67 @@ export function createRoundReader(root,files,{outcomeLabels,sample=null}){
     urls.add(url);a.href=url;a.download='diagnosis-report-'+r.runId+'.json';
     a.setAttribute('aria-label','取回 '+sku+' 的单品报告 JSON');
     part.append(response,pairsView(item),evidenceView(item),a);
-    return {part,badge};
+    return {part,badge,title,diff};
   }
   function matchPanel(doc,cards){
     const box=el('div','','sv-compare'),inner=el('div','','sv-line');
     const state=status('compare-status');
+    const jumps=id(el('div','','sv-actions'),'issues');
     function remove(){
-      issue(state);
-      for(const {badge} of cards){badge.hidden=true;badge.textContent='';delete badge.dataset.tone}
+      issue(state);jumps.replaceChildren();
+      for(const {badge,diff} of cards){
+        badge.hidden=diff.hidden=true;badge.textContent='';diff.replaceChildren();delete badge.dataset.tone;
+      }
+    }
+    function discrepancy(i,check){
+      const {title,diff}=cards[i],unavailable=check.status==='unavailable';
+      const jump=action('jump-'+i,title.textContent+' · '+(unavailable?'无法核对':'查看差异'),()=>{
+        title.focus({preventScroll:true});title.scrollIntoView({behavior:'instant',block:'start'});
+      });
+      jumps.append(jump);
+      diff.hidden=false;
+      if(unavailable)diff.append(el('p','请核对门店、商品、14 天日期及日报格式。'));
+      else{
+        if(check.cells.length){
+          diff.append(el('strong','已查记录有 '+check.cells.length+' 处数值变化'));
+          const list=el('ul');
+          const val=v=>v===null?'缺报':String(v);
+          for(const x of check.cells){
+            list.append(el('li',x.date+'　'+units[x.metric]+'　存档 '+val(x.old)+' → 原表 '+val(x.now)));
+          }
+          diff.append(list);
+        }else diff.append(el('p','已查数值相同，完整输入未能匹配。无法从这份报告确定未查项的原值。'));
+        if(check.gaps.length)diff.append(el('p','缺报情况变化的指标有'+terms(check.gaps)+'。'));
+      }
+      diff.append(el('p','下方保留当次建议。请先核实原表，再用正确的数据重新诊断。'));
+      const back=action('jump-back-'+i,'返回差异清单',()=>{
+        jump.focus({preventScroll:true});jump.scrollIntoView({behavior:'instant',block:'center'});
+      });
+      back.className='sv-back';diff.append(back);
     }
     const input=pickFile('csv','选择用于核对的原始日报','.csv,text/csv',async file=>{
       const token=++review;
       const active=()=>current===doc&&token===review;
       remove();issue(state,'正在本机核对原表…');
       try{
-        const verdicts=await files.compare(doc,file);
+        const results=await files.inspectSheet(doc,file),verdicts=results.map(r=>r.status);
         if(!active())return;
         if(verdicts.length!==cards.length)throw Error();
         for(const [i,{badge}] of cards.entries()){
           const v=verdicts[i];
           issue(badge,{same:'原表相符',different:'与原表不同，请检查版本',unavailable:'原表中无法核对'}[v],v==='same'?'ok':'warning');
-          badge.hidden=false;
+          badge.hidden=false;if(v!=='same')discrepancy(i,results[i]);
         }
         const count=kind=>verdicts.filter(v=>v===kind).length;
         const labels=[['same','相符'],['different','不同'],['unavailable','无法核对']];
         issue(state,labels.filter(([k])=>count(k)).map(([k,l])=>count(k)+' 款'+l).join('，')+'。只核对本批日期和商品。',
           count('same')===cards.length?'ok':'warning');
       }catch{
-        if(active())issue(state,'未能读取原表，请选择不超过 1 MiB 的 UTF-8 CSV。','warning');
+        if(active()){remove();issue(state,'未能读取原表，请选择不超过 1 MiB 的 UTF-8 CSV。','warning')}
       }
     });
     inner.append(el('strong','手上有原始日报？'),input,action('compare','核对原表 CSV',()=>input.click()));
-    box.append(inner,el('p','可选。用保存时声明的来源与时间重新核对 14 天输入，含当时未查询的指标。文件仅在本页读取。','sv-fine'),state);
+    box.append(inner,el('p','可选。用保存时声明的来源与时间重新核对 14 天输入，含当时未查询的指标。文件仅在本页读取。','sv-fine'),state,jumps);
     return box;
   }
   function display(doc){
