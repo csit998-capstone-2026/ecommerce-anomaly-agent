@@ -5,72 +5,72 @@
     "methods": {
       "default": {
         "cases": 480,
-        "correct": 480,
-        "proxyCorrect": 480,
-        "claims": 280,
+        "correct": 460,
+        "proxyCorrect": 460,
+        "claims": 260,
         "wrongStrong": 0,
-        "abstentions": 200,
-        "falseAbstentions": 0,
+        "abstentions": 220,
+        "falseAbstentions": 20,
         "deferCases": 200,
         "correctDeferrals": 200,
-        "orderedHits": 76,
-        "queries": 1754,
-        "meanQueries": 3.654166666666667,
+        "orderedHits": 80,
+        "queries": 1820,
+        "meanQueries": 3.7916666666666665,
         "singleCases": 140,
         "singleHits": 140,
         "orderedCases": 120,
         "orderedFirstHits": 120,
         "dualLabels": 280,
-        "dualHits": 216
+        "dualHits": 220
       },
       "noOnset": {
         "cases": 480,
-        "correct": 420,
-        "proxyCorrect": 420,
-        "claims": 220,
+        "correct": 400,
+        "proxyCorrect": 400,
+        "claims": 200,
         "wrongStrong": 0,
-        "abstentions": 260,
-        "falseAbstentions": 60,
+        "abstentions": 280,
+        "falseAbstentions": 80,
         "deferCases": 200,
         "correctDeferrals": 200,
-        "orderedHits": 16,
-        "queries": 1574,
-        "meanQueries": 3.279166666666667,
+        "orderedHits": 20,
+        "queries": 1640,
+        "meanQueries": 3.4166666666666665,
         "singleCases": 140,
         "singleHits": 140,
         "orderedCases": 120,
         "orderedFirstHits": 60,
         "dualLabels": 280,
-        "dualHits": 156
+        "dualHits": 160
       },
       "fixed": {
         "cases": 480,
-        "correct": 480,
-        "proxyCorrect": 480,
-        "claims": 280,
+        "correct": 460,
+        "proxyCorrect": 460,
+        "claims": 260,
         "wrongStrong": 0,
-        "abstentions": 200,
-        "falseAbstentions": 0,
+        "abstentions": 220,
+        "falseAbstentions": 20,
         "deferCases": 200,
         "correctDeferrals": 200,
-        "orderedHits": 76,
-        "queries": 1934,
-        "meanQueries": 4.029166666666667,
+        "orderedHits": 80,
+        "queries": 2000,
+        "meanQueries": 4.166666666666667,
         "singleCases": 140,
         "singleHits": 140,
         "orderedCases": 120,
         "orderedFirstHits": 120,
         "dualLabels": 280,
-        "dualHits": 216
+        "dualHits": 220
       },
       "all": {
         "cases": 480,
-        "correct": 479,
-        "proxyCorrect": 479,
-        "claims": 279,
+        "correct": 460,
+        "proxyCorrect": 460,
+        "claims": 260,
         "wrongStrong": 0,
-        "abstentions": 201,
-        "falseAbstentions": 1,
+        "abstentions": 220,
+        "falseAbstentions": 20,
         "deferCases": 200,
         "correctDeferrals": 200,
         "orderedHits": 80,
@@ -199,9 +199,12 @@
     "bootstrapSeed": 850821,
     "bootstrapSamples": 2000,
     "resamplingUnit": "whole paired world",
-    "sourceSha256": "3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80",
+    "sourceSha256": "5fbba7f7d081a857b85237a864d52563e1f0ddea6be6de3cf17f55055621a812",
     "sourceFiles": [
+      "eval/completion-source.ts",
       "eval/external.ts",
+      "eval/focused-sources.ts",
+      "eval/focused-study.ts",
       "eval/independent-review.ts",
       "eval/m12-challenge.ts",
       "eval/m2-balanced.ts",
@@ -210,7 +213,11 @@
       "eval/mock-mechanisms.ts",
       "eval/modules-1-3.ts",
       "eval/modules-4-5.ts",
+      "eval/operator-equivalence.ts",
+      "eval/operator-provenance.ts",
       "eval/order-check.ts",
+      "eval/repair-sources.ts",
+      "eval/repair-study.ts",
       "eval/run.ts",
       "eval/scenario-shift.ts",
       "eval/source-snapshot.ts",
@@ -224,19 +231,52 @@
       "src/algorithms/context-budget.ts",
       "src/algorithms/context-selection-variant.ts",
       "src/algorithms/daily-observations.ts",
+      "src/algorithms/funnel-timeline.ts",
       "src/algorithms/order-accounting.ts",
+      "src/algorithms/price-threshold.ts",
       "src/algorithms/ranking.ts",
+      "src/algorithms/read-routing.ts",
+      "src/algorithms/report-budget.ts",
+      "src/algorithms/sales-screen.ts",
       "src/algorithms/scheduler.ts",
       "src/algorithms/tool-gate.ts",
       "src/algorithms/verification.ts",
+      "src/assistant/evidence-focus.ts",
       "src/assistant/local-report.ts",
       "src/cli.ts",
       "src/data/fixtures.ts",
       "src/data/json-tools.ts",
+      "src/data/snapshot-tools.ts",
       "src/domain/contracts.ts",
       "src/domain/validation.ts",
+      "src/experiments/completion-review.ts",
+      "src/experiments/focused-review.ts",
+      "src/experiments/operator-review.ts",
+      "src/experiments/public-replay.ts",
+      "src/experiments/repair-review.ts",
       "src/experiments/replay.ts",
       "src/experiments/review.ts",
+      "src/runtime/admission.ts",
+      "src/runtime/brief.ts",
+      "src/runtime/business-state.ts",
+      "src/runtime/completion-view.ts",
+      "src/runtime/continuation.ts",
+      "src/runtime/http-telemetry.ts",
+      "src/runtime/input-format.ts",
+      "src/runtime/intake.ts",
+      "src/runtime/measurements.ts",
+      "src/runtime/public-versions.ts",
+      "src/runtime/publication.ts",
+      "src/runtime/read-integrity.ts",
+      "src/runtime/read-lifetime.ts",
+      "src/runtime/read-telemetry.ts",
+      "src/runtime/replay-index.ts",
+      "src/runtime/requests.ts",
+      "src/runtime/run-store.ts",
+      "src/runtime/sales-completion.ts",
+      "src/runtime/screen-review.ts",
+      "src/runtime/supplements.ts",
+      "src/runtime/weekday-review.ts",
       "src/server.ts"
     ]
   },
@@ -332,13 +372,13 @@
     "all": {
       "all": {
         "cases": 480,
-        "wins": 1,
+        "wins": 0,
         "losses": 0,
-        "ties": 479,
+        "ties": 480,
         "correctPp": {
-          "estimate": 0.20833333333333334,
+          "estimate": 0,
           "lo": 0,
-          "hi": 0.625
+          "hi": 0
         },
         "wrongStrongPp": {
           "estimate": 0,
@@ -346,9 +386,9 @@
           "hi": 0
         },
         "meanQueries": {
-          "estimate": -2.345833333333333,
-          "lo": -2.3583333333333334,
-          "hi": -2.3375
+          "estimate": -2.2083333333333335,
+          "lo": -2.2083333333333335,
+          "hi": -2.2083333333333335
         }
       },
       "delayedOffer": {
@@ -1207,15 +1247,15 @@
           "falseAbstentions": 0,
           "deferCases": 0,
           "correctDeferrals": 0,
-          "orderedHits": 16,
-          "queries": 56,
-          "meanQueries": 2.8,
+          "orderedHits": 20,
+          "queries": 60,
+          "meanQueries": 3,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
           "orderedFirstHits": 20,
           "dualLabels": 40,
-          "dualHits": 36
+          "dualHits": 40
         },
         "noOnset": {
           "cases": 20,
@@ -1227,15 +1267,15 @@
           "falseAbstentions": 0,
           "deferCases": 0,
           "correctDeferrals": 0,
-          "orderedHits": 16,
-          "queries": 56,
-          "meanQueries": 2.8,
+          "orderedHits": 20,
+          "queries": 60,
+          "meanQueries": 3,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
           "orderedFirstHits": 20,
           "dualLabels": 40,
-          "dualHits": 36
+          "dualHits": 40
         },
         "fixed": {
           "cases": 20,
@@ -1247,15 +1287,15 @@
           "falseAbstentions": 0,
           "deferCases": 0,
           "correctDeferrals": 0,
-          "orderedHits": 16,
-          "queries": 56,
-          "meanQueries": 2.8,
+          "orderedHits": 20,
+          "queries": 60,
+          "meanQueries": 3,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
           "orderedFirstHits": 20,
           "dualLabels": 40,
-          "dualHits": 36
+          "dualHits": 40
         },
         "all": {
           "cases": 20,
@@ -1469,8 +1509,8 @@
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 40,
-          "meanQueries": 2,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
@@ -1489,8 +1529,8 @@
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 40,
-          "meanQueries": 2,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
@@ -1509,8 +1549,8 @@
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 40,
-          "meanQueries": 2,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 20,
@@ -1547,17 +1587,17 @@
       "methods": {
         "default": {
           "cases": 20,
-          "correct": 20,
-          "proxyCorrect": 20,
-          "claims": 20,
+          "correct": 0,
+          "proxyCorrect": 0,
+          "claims": 0,
           "wrongStrong": 0,
-          "abstentions": 0,
-          "falseAbstentions": 0,
+          "abstentions": 20,
+          "falseAbstentions": 20,
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 58,
-          "meanQueries": 2.9,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 0,
@@ -1567,17 +1607,17 @@
         },
         "noOnset": {
           "cases": 20,
-          "correct": 20,
-          "proxyCorrect": 20,
-          "claims": 20,
+          "correct": 0,
+          "proxyCorrect": 0,
+          "claims": 0,
           "wrongStrong": 0,
-          "abstentions": 0,
-          "falseAbstentions": 0,
+          "abstentions": 20,
+          "falseAbstentions": 20,
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 58,
-          "meanQueries": 2.9,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 0,
@@ -1587,17 +1627,17 @@
         },
         "fixed": {
           "cases": 20,
-          "correct": 20,
-          "proxyCorrect": 20,
-          "claims": 20,
+          "correct": 0,
+          "proxyCorrect": 0,
+          "claims": 0,
           "wrongStrong": 0,
-          "abstentions": 0,
-          "falseAbstentions": 0,
+          "abstentions": 20,
+          "falseAbstentions": 20,
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
-          "queries": 58,
-          "meanQueries": 2.9,
+          "queries": 80,
+          "meanQueries": 4,
           "singleCases": 0,
           "singleHits": 0,
           "orderedCases": 0,
@@ -1607,12 +1647,12 @@
         },
         "all": {
           "cases": 20,
-          "correct": 19,
-          "proxyCorrect": 19,
-          "claims": 19,
+          "correct": 0,
+          "proxyCorrect": 0,
+          "claims": 0,
           "wrongStrong": 0,
-          "abstentions": 1,
-          "falseAbstentions": 1,
+          "abstentions": 20,
+          "falseAbstentions": 20,
           "deferCases": 0,
           "correctDeferrals": 0,
           "orderedHits": 0,
@@ -2498,7 +2538,108 @@
       }
     }
   ],
-  "failures": [],
+  "failures": [
+    {
+      "caseId": "case-bfde791e5f8ce0",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-5373806260832a",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-31647578fc3f5e",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-4ccc6dab3ba057",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-0c1767298ba905",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-684853076628ed",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-9e9251f6c982a0",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-0f7fd1d8feaf6a",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-a659c6f2148bfc",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-40f66d4270d653",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-968aa56218a32b",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-258971aaae7e54",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-08cbbd33ef28b3",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-a7d22f9f590f5d",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-9edc5fb5d90ce6",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-21b6b5e5ff502e",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-17efac1676def6",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-9c586a14bd2152",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-aa42923ac71778",
+      "story": 14,
+      "kind": "falseAbstention"
+    },
+    {
+      "caseId": "case-8af64a9ae3e404",
+      "story": 14,
+      "kind": "falseAbstention"
+    }
+  ],
   "limitations": [
     "Internal synthetic stress stories. No independently annotated cases or real stores.",
     "Initial attribution is conditional on the stated simulator and visibility assumptions.",
@@ -3695,7 +3836,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -3707,7 +3850,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -3719,7 +3864,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -3782,46 +3929,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -5849,7 +6002,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -5861,7 +6016,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -5873,7 +6030,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -5936,46 +6095,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -8003,7 +8168,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -8015,7 +8182,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -8027,7 +8196,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -8090,46 +8261,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -9851,38 +10028,44 @@
         "default": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "noOnset": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "fixed": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "all": {
           "status": "supported",
@@ -10151,7 +10334,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -10163,7 +10348,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -10175,7 +10362,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -10238,46 +10427,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -11999,38 +12194,44 @@
         "default": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "noOnset": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "fixed": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "all": {
           "status": "supported",
@@ -12299,7 +12500,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -12311,7 +12514,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -12323,7 +12528,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -12386,46 +12593,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -14452,7 +14665,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -14464,7 +14679,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -14476,7 +14693,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -14539,46 +14758,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
+            "conversion_decline",
             "traffic_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
+            "conversion_decline",
             "traffic_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
+            "conversion_decline",
             "traffic_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -16606,7 +16831,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -16618,7 +16845,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -16630,7 +16859,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -16693,46 +16924,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -18760,7 +18997,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -18772,7 +19011,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -18784,7 +19025,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -18847,46 +19090,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -20914,7 +21163,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -20926,7 +21177,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -20938,7 +21191,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -21001,46 +21256,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -23068,7 +23329,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -23080,7 +23343,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -23092,7 +23357,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -23155,46 +23422,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -24916,38 +25189,44 @@
         "default": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "noOnset": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "fixed": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "all": {
           "status": "supported",
@@ -25216,7 +25495,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -25228,7 +25509,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -25240,7 +25523,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -25303,46 +25588,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -27369,7 +27660,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -27381,7 +27674,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -27393,7 +27688,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -27456,46 +27753,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -29523,7 +29826,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -29535,7 +29840,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -29547,7 +29854,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -29610,40 +29919,46 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -31677,7 +31992,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -31689,7 +32006,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -31701,7 +32020,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -31764,46 +32085,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -33831,7 +34158,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -33843,7 +34172,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -33855,7 +34186,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -33918,46 +34251,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -35985,7 +36324,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -35997,7 +36338,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -36009,7 +36352,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -36072,46 +36417,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -38139,7 +38490,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -38151,7 +38504,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -38163,7 +38518,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -38226,46 +38583,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -40292,7 +40655,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -40304,7 +40669,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -40316,7 +40683,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -40379,43 +40748,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -42437,7 +42815,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -42449,7 +42829,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -42461,7 +42843,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -42524,46 +42908,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
+            "paid_orders",
             "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
             "visitors",
-            "stock_on_hand"
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"
@@ -44281,38 +44671,44 @@
         "default": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "noOnset": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "fixed": {
           "status": "supported",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "stockout"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand"
           ],
-          "initial": null,
-          "later": null
+          "initial": "traffic_decline",
+          "later": "stockout"
         },
         "all": {
           "status": "supported",
@@ -44581,7 +44977,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -44593,7 +44991,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
@@ -44605,7 +45005,9 @@
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
@@ -44668,43 +45070,52 @@
       },
       "predictions": {
         "default": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "noOnset": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "paid_orders",
+            "stock_on_hand"
           ],
           "initial": null,
           "later": null
         },
         "fixed": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
-            "traffic_decline"
+            "traffic_decline",
+            "conversion_decline"
           ],
           "queries": [
             "units_sold",
-            "visitors"
+            "visitors",
+            "stock_on_hand",
+            "paid_orders"
           ],
           "initial": null,
           "later": null
         },
         "all": {
-          "status": "supported",
+          "status": "insufficient",
           "top": [
             "traffic_decline",
             "price_or_promotion_change"

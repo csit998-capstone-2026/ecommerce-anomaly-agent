@@ -14,9 +14,12 @@
   "environment": {
     "node": "v24.15.0",
     "scoringScriptSha256": "d67405114e4c08d5764103750ad21ed006d873a28488a45cb0bb86561cf9529d",
-    "sourceSha256": "3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80",
+    "sourceSha256": "5fbba7f7d081a857b85237a864d52563e1f0ddea6be6de3cf17f55055621a812",
     "sourceFiles": [
+      "eval/completion-source.ts",
       "eval/external.ts",
+      "eval/focused-sources.ts",
+      "eval/focused-study.ts",
       "eval/independent-review.ts",
       "eval/m12-challenge.ts",
       "eval/m2-balanced.ts",
@@ -25,7 +28,11 @@
       "eval/mock-mechanisms.ts",
       "eval/modules-1-3.ts",
       "eval/modules-4-5.ts",
+      "eval/operator-equivalence.ts",
+      "eval/operator-provenance.ts",
       "eval/order-check.ts",
+      "eval/repair-sources.ts",
+      "eval/repair-study.ts",
       "eval/run.ts",
       "eval/scenario-shift.ts",
       "eval/source-snapshot.ts",
@@ -39,19 +46,52 @@
       "src/algorithms/context-budget.ts",
       "src/algorithms/context-selection-variant.ts",
       "src/algorithms/daily-observations.ts",
+      "src/algorithms/funnel-timeline.ts",
       "src/algorithms/order-accounting.ts",
+      "src/algorithms/price-threshold.ts",
       "src/algorithms/ranking.ts",
+      "src/algorithms/read-routing.ts",
+      "src/algorithms/report-budget.ts",
+      "src/algorithms/sales-screen.ts",
       "src/algorithms/scheduler.ts",
       "src/algorithms/tool-gate.ts",
       "src/algorithms/verification.ts",
+      "src/assistant/evidence-focus.ts",
       "src/assistant/local-report.ts",
       "src/cli.ts",
       "src/data/fixtures.ts",
       "src/data/json-tools.ts",
+      "src/data/snapshot-tools.ts",
       "src/domain/contracts.ts",
       "src/domain/validation.ts",
+      "src/experiments/completion-review.ts",
+      "src/experiments/focused-review.ts",
+      "src/experiments/operator-review.ts",
+      "src/experiments/public-replay.ts",
+      "src/experiments/repair-review.ts",
       "src/experiments/replay.ts",
       "src/experiments/review.ts",
+      "src/runtime/admission.ts",
+      "src/runtime/brief.ts",
+      "src/runtime/business-state.ts",
+      "src/runtime/completion-view.ts",
+      "src/runtime/continuation.ts",
+      "src/runtime/http-telemetry.ts",
+      "src/runtime/input-format.ts",
+      "src/runtime/intake.ts",
+      "src/runtime/measurements.ts",
+      "src/runtime/public-versions.ts",
+      "src/runtime/publication.ts",
+      "src/runtime/read-integrity.ts",
+      "src/runtime/read-lifetime.ts",
+      "src/runtime/read-telemetry.ts",
+      "src/runtime/replay-index.ts",
+      "src/runtime/requests.ts",
+      "src/runtime/run-store.ts",
+      "src/runtime/sales-completion.ts",
+      "src/runtime/screen-review.ts",
+      "src/runtime/supplements.ts",
+      "src/runtime/weekday-review.ts",
       "src/server.ts"
     ]
   },
@@ -81,7 +121,7 @@
         "underRepairCases": 0,
         "extraExecutions": 156,
         "totalExecutions": 819,
-        "totalVirtualMs": 62476
+        "totalVirtualMs": 67983
       },
       "full": {
         "dependencyValidCases": 72,
@@ -89,7 +129,7 @@
         "underRepairCases": 0,
         "extraExecutions": 0,
         "totalExecutions": 663,
-        "totalVirtualMs": 52776
+        "totalVirtualMs": 56003
       },
       "cases": [
         {
@@ -302,14 +342,14 @@
             "underRepairCases": 0,
             "extraExecutions": 5,
             "totalExecutions": 14,
-            "totalVirtualMs": 792,
+            "totalVirtualMs": 1202,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
-              "price",
+              "stock",
               "promotion",
+              "price",
               "rank"
             ],
             "failedAtFinalCheck": [
@@ -323,7 +363,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 587,
+            "totalVirtualMs": 792,
             "reruns": [
               "price",
               "rank"
@@ -378,7 +418,7 @@
             "underRepairCases": 0,
             "extraExecutions": 5,
             "totalExecutions": 14,
-            "totalVirtualMs": 700,
+            "totalVirtualMs": 826,
             "reruns": [
               "traffic",
               "sales",
@@ -398,7 +438,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 608,
+            "totalVirtualMs": 671,
             "reruns": [
               "orders",
               "promotion"
@@ -457,7 +497,7 @@
             "underRepairCases": 0,
             "extraExecutions": 2,
             "totalExecutions": 16,
-            "totalVirtualMs": 1428,
+            "totalVirtualMs": 1660,
             "reruns": [
               "sales",
               "traffic",
@@ -478,7 +518,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 14,
-            "totalVirtualMs": 1428,
+            "totalVirtualMs": 1544,
             "reruns": [
               "traffic",
               "price",
@@ -595,7 +635,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 6,
-            "totalVirtualMs": 331,
+            "totalVirtualMs": 474,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -605,7 +645,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 6,
-            "totalVirtualMs": 331,
+            "totalVirtualMs": 474,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -656,7 +696,7 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 12,
-            "totalVirtualMs": 618,
+            "totalVirtualMs": 722,
             "reruns": [
               "traffic",
               "orders",
@@ -676,7 +716,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 470,
+            "totalVirtualMs": 522,
             "reruns": [
               "stock",
               "price",
@@ -738,12 +778,12 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 16,
-            "totalVirtualMs": 956,
+            "totalVirtualMs": 1188,
             "reruns": [
               "sales",
               "traffic",
-              "orders",
               "stock",
+              "orders",
               "price",
               "promotion",
               "rank",
@@ -760,7 +800,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 13,
-            "totalVirtualMs": 731,
+            "totalVirtualMs": 847,
             "reruns": [
               "stock",
               "price",
@@ -999,7 +1039,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 401,
+            "totalVirtualMs": 426,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -1009,7 +1049,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 401,
+            "totalVirtualMs": 426,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -1213,12 +1253,12 @@
             "underRepairCases": 0,
             "extraExecutions": 6,
             "totalExecutions": 14,
-            "totalVirtualMs": 884,
+            "totalVirtualMs": 1008,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
+              "stock",
               "promotion",
               "price",
               "rank"
@@ -1233,7 +1273,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 556,
+            "totalVirtualMs": 618,
             "reruns": [
               "rank"
             ],
@@ -1271,7 +1311,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 406,
+            "totalVirtualMs": 452,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -1281,7 +1321,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 406,
+            "totalVirtualMs": 452,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -1335,12 +1375,12 @@
             "underRepairCases": 0,
             "extraExecutions": 2,
             "totalExecutions": 14,
-            "totalVirtualMs": 1120,
+            "totalVirtualMs": 1400,
             "reruns": [
               "sales",
               "traffic",
-              "orders",
               "stock",
+              "orders",
               "price",
               "promotion",
               "rank"
@@ -1356,7 +1396,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 12,
-            "totalVirtualMs": 1079,
+            "totalVirtualMs": 1219,
             "reruns": [
               "price",
               "traffic",
@@ -1490,14 +1530,14 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 14,
-            "totalVirtualMs": 828,
+            "totalVirtualMs": 1026,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
-              "price",
+              "stock",
               "promotion",
+              "price",
               "rank"
             ],
             "failedAtFinalCheck": [
@@ -1510,7 +1550,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 11,
-            "totalVirtualMs": 688,
+            "totalVirtualMs": 787,
             "reruns": [
               "sales",
               "stock",
@@ -1568,7 +1608,7 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 12,
-            "totalVirtualMs": 728,
+            "totalVirtualMs": 892,
             "reruns": [
               "sales",
               "traffic",
@@ -1588,7 +1628,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 574,
+            "totalVirtualMs": 656,
             "reruns": [
               "sales",
               "price",
@@ -1747,7 +1787,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 6,
-            "totalVirtualMs": 493,
+            "totalVirtualMs": 641,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -1757,7 +1797,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 6,
-            "totalVirtualMs": 493,
+            "totalVirtualMs": 641,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -1805,7 +1845,7 @@
             "underRepairCases": 0,
             "extraExecutions": 4,
             "totalExecutions": 12,
-            "totalVirtualMs": 992,
+            "totalVirtualMs": 1166,
             "reruns": [
               "sales",
               "stock",
@@ -1824,7 +1864,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 702,
+            "totalVirtualMs": 789,
             "reruns": [
               "price",
               "promotion"
@@ -1983,7 +2023,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 490,
+            "totalVirtualMs": 620,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -1993,7 +2033,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 490,
+            "totalVirtualMs": 620,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -2121,15 +2161,15 @@
             "underRepairCases": 0,
             "extraExecutions": 6,
             "totalExecutions": 14,
-            "totalVirtualMs": 606,
+            "totalVirtualMs": 896,
             "reruns": [
               "traffic",
               "stock",
               "sales",
-              "orders",
               "price",
-              "promotion",
-              "rank"
+              "orders",
+              "rank",
+              "promotion"
             ],
             "failedAtFinalCheck": [
               "rank"
@@ -2141,7 +2181,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 413,
+            "totalVirtualMs": 558,
             "reruns": [
               "rank"
             ],
@@ -2510,14 +2550,14 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 14,
-            "totalVirtualMs": 850,
+            "totalVirtualMs": 1082,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
-              "price",
+              "stock",
               "promotion",
+              "price",
               "rank"
             ],
             "failedAtFinalCheck": [
@@ -2530,7 +2570,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 11,
-            "totalVirtualMs": 666,
+            "totalVirtualMs": 782,
             "reruns": [
               "traffic",
               "orders",
@@ -2823,12 +2863,12 @@
             "underRepairCases": 0,
             "extraExecutions": 6,
             "totalExecutions": 16,
-            "totalVirtualMs": 1066,
+            "totalVirtualMs": 1112,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
+              "stock",
               "promotion",
               "price",
               "rank",
@@ -2844,7 +2884,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 10,
-            "totalVirtualMs": 705,
+            "totalVirtualMs": 728,
             "reruns": [
               "rank",
               "verify"
@@ -2900,12 +2940,12 @@
             "underRepairCases": 0,
             "extraExecutions": 5,
             "totalExecutions": 16,
-            "totalVirtualMs": 1192,
+            "totalVirtualMs": 1252,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
+              "stock",
               "promotion",
               "price",
               "rank",
@@ -2921,7 +2961,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 11,
-            "totalVirtualMs": 858,
+            "totalVirtualMs": 888,
             "reruns": [
               "price",
               "rank",
@@ -3055,7 +3095,7 @@
             "underRepairCases": 0,
             "extraExecutions": 4,
             "totalExecutions": 16,
-            "totalVirtualMs": 1150,
+            "totalVirtualMs": 1464,
             "reruns": [
               "sales",
               "traffic",
@@ -3077,7 +3117,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 12,
-            "totalVirtualMs": 998,
+            "totalVirtualMs": 1155,
             "reruns": [
               "orders",
               "promotion",
@@ -3300,14 +3340,14 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 14,
-            "totalVirtualMs": 790,
+            "totalVirtualMs": 1072,
             "reruns": [
               "sales",
               "traffic",
               "stock",
               "orders",
-              "promotion",
               "price",
+              "promotion",
               "rank"
             ],
             "failedAtFinalCheck": [
@@ -3320,7 +3360,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 11,
-            "totalVirtualMs": 622,
+            "totalVirtualMs": 763,
             "reruns": [
               "sales",
               "stock",
@@ -3639,7 +3679,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 444,
+            "totalVirtualMs": 499,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -3649,7 +3689,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 444,
+            "totalVirtualMs": 499,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -3697,12 +3737,12 @@
             "underRepairCases": 0,
             "extraExecutions": 6,
             "totalExecutions": 14,
-            "totalVirtualMs": 848,
+            "totalVirtualMs": 1048,
             "reruns": [
               "traffic",
               "sales",
-              "stock",
               "orders",
+              "stock",
               "promotion",
               "price",
               "rank"
@@ -3717,7 +3757,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 8,
-            "totalVirtualMs": 537,
+            "totalVirtualMs": 637,
             "reruns": [
               "rank"
             ],
@@ -3922,12 +3962,12 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 14,
-            "totalVirtualMs": 736,
+            "totalVirtualMs": 890,
             "reruns": [
               "traffic",
               "sales",
-              "orders",
               "stock",
+              "orders",
               "price",
               "promotion",
               "rank"
@@ -3942,7 +3982,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 11,
-            "totalVirtualMs": 599,
+            "totalVirtualMs": 676,
             "reruns": [
               "stock",
               "price",
@@ -4099,7 +4139,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 497,
+            "totalVirtualMs": 697,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -4109,7 +4149,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 497,
+            "totalVirtualMs": 697,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -4567,13 +4607,13 @@
             "underRepairCases": 0,
             "extraExecutions": 4,
             "totalExecutions": 14,
-            "totalVirtualMs": 948,
+            "totalVirtualMs": 1410,
             "reruns": [
               "stock",
               "sales",
               "traffic",
-              "orders",
               "price",
+              "orders",
               "rank",
               "promotion"
             ],
@@ -4587,7 +4627,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 10,
-            "totalVirtualMs": 795,
+            "totalVirtualMs": 1026,
             "reruns": [
               "sales",
               "orders",
@@ -4647,7 +4687,7 @@
             "underRepairCases": 0,
             "extraExecutions": 2,
             "totalExecutions": 16,
-            "totalVirtualMs": 756,
+            "totalVirtualMs": 974,
             "reruns": [
               "sales",
               "traffic",
@@ -4668,7 +4708,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 14,
-            "totalVirtualMs": 807,
+            "totalVirtualMs": 916,
             "reruns": [
               "traffic",
               "price",
@@ -4711,7 +4751,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 400,
+            "totalVirtualMs": 512,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -4721,7 +4761,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 400,
+            "totalVirtualMs": 512,
             "reruns": [],
             "failedAtFinalCheck": []
           }
@@ -4924,7 +4964,7 @@
             "underRepairCases": 0,
             "extraExecutions": 5,
             "totalExecutions": 14,
-            "totalVirtualMs": 920,
+            "totalVirtualMs": 1006,
             "reruns": [
               "sales",
               "traffic",
@@ -4944,7 +4984,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 622,
+            "totalVirtualMs": 665,
             "reruns": [
               "orders",
               "promotion"
@@ -4998,7 +5038,7 @@
             "underRepairCases": 0,
             "extraExecutions": 3,
             "totalExecutions": 12,
-            "totalVirtualMs": 878,
+            "totalVirtualMs": 1050,
             "reruns": [
               "orders",
               "traffic",
@@ -5017,7 +5057,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 9,
-            "totalVirtualMs": 807,
+            "totalVirtualMs": 893,
             "reruns": [
               "sales",
               "price",
@@ -5057,7 +5097,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 430,
+            "totalVirtualMs": 518,
             "reruns": [],
             "failedAtFinalCheck": []
           },
@@ -5067,7 +5107,7 @@
             "underRepairCases": 0,
             "extraExecutions": 0,
             "totalExecutions": 7,
-            "totalVirtualMs": 430,
+            "totalVirtualMs": 518,
             "reruns": [],
             "failedAtFinalCheck": []
           }
