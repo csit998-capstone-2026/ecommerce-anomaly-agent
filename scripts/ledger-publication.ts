@@ -74,14 +74,14 @@ export async function runs():Promise<Data>{
 export async function material(raw:Data){
   assert.deepEqual(Object.keys(raw).sort(),[...keys].sort());
   for(const k of keys)assert.equal(sha(raw[k]!),pin[k],k);
-  const {digest}=await identity();
+  const {digest}=await identity('original');
   const capacity=capacityView(raw.capacity!,digest,'capacity');
-  const stamp=await lock();
+  const stamp=await lock('original');
   const contention=parse(raw.contention!,stamp,false);
   const repeat=repeatView(JSON.parse(raw.repeat!),stamp);
-  const day=raw.day?dayView(raw.day,await signature()):null;
+  const day=raw.day?dayView(raw.day,await signature('original')):null;
   const long=raw.long?capacityView(raw.long,digest,'long'):null;
-  const copies={summary:validate(raw.copies!,await copyLock(),pin.copies!),rows:from(raw.copies!).slice(1,-1)};
+  const copies={summary:validate(raw.copies!,await copyLock('original'),pin.copies!),rows:from(raw.copies!).slice(1,-1)};
   return {capacity,contention,day,long,repeat,copies};
 }
 type Result=Awaited<ReturnType<typeof material>>;

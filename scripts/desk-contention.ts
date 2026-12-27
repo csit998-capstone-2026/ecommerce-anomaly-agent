@@ -1,16 +1,17 @@
 import {open,readFile} from 'node:fs/promises';
 import {hash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {editionFiles,type Edition} from './desk-origin/version.ts';
 import {identity} from './desk-study.ts';
 import {matrix,review,type Row} from './desk-contention/matrix.ts';
 import {run} from './desk-contention/io.ts';
 const file='eval/results/desk-contention.ndjson';
 const sha=(x:string|Buffer)=>hash('sha256',x);
-export async function lock(){
+export async function lock(edition:Edition='current'){
   const files=['specs/003-operator-followup/contention.md','scripts/desk-contention.ts',
     'scripts/desk-contention/matrix.ts','scripts/desk-contention/io.ts','test/desk-contention.test.ts','e2e/desk-contention.test.ts'];
-  const fingerprint=await Promise.all(files.map(async p=>[p,sha(await readFile(p))]));
-  return sha(JSON.stringify([(await identity()).digest,fingerprint,matrix(false)]));
+  const fingerprint=await editionFiles(files,edition);
+  return sha(JSON.stringify([(await identity(edition)).digest,fingerprint,matrix(false)]));
 }
 const line=(x:unknown)=>JSON.stringify(x)+'\n';
 function header(digest:string,short:boolean){
@@ -49,7 +50,8 @@ async function capture(digest:string){
 if(import.meta.main){
   const option=process.argv[2]!;
   assert.ok(process.argv.length===3&&['--record','--trial','--repeat','--check'].includes(option));
-  const fingerprint=await lock();
+  const edition=option==='--check'?'original':'current';
+  const fingerprint=await lock(edition);
   if(option==='--record')await capture(fingerprint);
   const trial=option==='--trial';
   const transient=trial||option==='--repeat';
@@ -57,6 +59,6 @@ if(import.meta.main){
   if(transient)await run(trial,async r=>{rows.push(r)});
   const text=transient?serialize(rows,fingerprint,trial):await readFile(file,'utf8');
   const {byPair,...all}=parse(text,fingerprint,trial);
-  assert.equal(await lock(),fingerprint);
+  assert.equal(await lock(edition),fingerprint);
   console.log(fingerprint,sha(text));console.log(JSON.stringify({all,byPair}));
 }

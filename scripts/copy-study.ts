@@ -1,19 +1,20 @@
 import {readFile,open} from 'node:fs/promises';
 import {hash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {editionFiles,type Edition} from './desk-origin/version.ts';
 import {identity} from './desk-study.ts';
 import {measure} from './desk-copies/experiment.ts';
 import {reviewRows} from './desk-copies/results.ts';
 const file='eval/results/desk-copies.ndjson';
 const sha=(s:Buffer|string)=>hash('sha256',s);
 
-export async function copyLock(){
+export async function copyLock(edition:Edition='current'){
   const paths=['specs/003-operator-followup/copies.md','specs/003-operator-followup/copy-study.md',
     'scripts/desk-copies.ts','scripts/copy-study.ts',
     ...['files','audit','experiment','inside','results'].map(v=>'scripts/desk-copies/'+v+'.ts'),
     ...['test','e2e'].flatMap(dir=>['desk-copies','copy-study'].map(v=>dir+'/'+v+'.test.ts'))];
-  const checked=await Promise.all(paths.map(async p=>[p,sha(await readFile(p))]));
-  return sha(JSON.stringify([(await identity()).digest,checked]));
+  const checked=await editionFiles(paths,edition);
+  return sha(JSON.stringify([(await identity(edition)).digest,checked]));
 }
 
 export function validate(bytes:string,stamp:string,pin:string){
@@ -22,7 +23,8 @@ export function validate(bytes:string,stamp:string,pin:string){
 }
 async function run(cmd:string){
   assert.ok(['--stamp','--record','--check','--repeat'].includes(cmd));
-  const stamp=await copyLock();
+  const edition=cmd==='--check'?'original':'current';
+  const stamp=await copyLock(edition);
   if(cmd==='--stamp'){console.log(stamp);return}
   if(cmd==='--record'){
     const output=await open(file,'wx',0o600);
@@ -33,7 +35,7 @@ async function run(cmd:string){
   const bytes=cmd==='--repeat'?await measure(stamp,'observe'):await readFile(file,'utf8');
   const pinned=cmd==='--check'?(await readFile('eval/results/desk-copies.sha256','utf8')).trim():sha(bytes);
   const result=validate(bytes,stamp,pinned);
-  assert.equal(await copyLock(),stamp);
+  assert.equal(await copyLock(edition),stamp);
   console.log(JSON.stringify({action:cmd,stamp,digest:pinned,result}));
 }
 if(import.meta.main){

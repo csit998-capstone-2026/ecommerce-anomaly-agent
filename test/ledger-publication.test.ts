@@ -9,7 +9,7 @@ import {signature} from '../scripts/desk-midnight.ts';
 const read=(file:string)=>readFile('eval/results/'+file+'.ndjson','utf8');
 
 test('F83: include every measured round and the capacity decision, split ordinary and restart time',async()=>{
-  const raw=await read('desk-capacity'),stamp=(await identity()).digest;
+  const raw=await read('desk-capacity'),stamp=(await identity('original')).digest;
   const v=capacityView(raw,stamp,'capacity');
   assert.equal(v.rows.length,500);
   assert.deepEqual(v.stats.regular,{n:480,p50:104,p95:140,min:95,max:191});
@@ -27,7 +27,7 @@ test('F83: include every measured round and the capacity decision, split ordinar
 });
 
 test('F84: never replace a real time issue with a clean controlled trial or remove a wrong selection',async()=>{
-  const stamp=await signature(),target=Date.parse('2026-12-20T16:00:00.000Z');
+  const stamp=await signature('original'),target=Date.parse('2026-12-20T16:00:00.000Z');
   const day0='2026-12-20',day1='2026-12-21';
   const items:any[]=[{stage:'start',target,browser:'155.2.1',mode:'natural',digest:stamp},
     ...['early','before','after','restored'].map((stage,i)=>({stage,views:[0,1,2].map(j=>{
@@ -75,7 +75,7 @@ test('F59/F85: the natural observation is visible and agrees with all 12 snapsho
   const raw=await read('day-change');
   const logs=raw.trimEnd().split('\n').map(x=>JSON.parse(x));
   const published=JSON.parse(await readFile('eval/results/ledger-review.json','utf8'));
-  const proof=dayView(raw,await signature());
+  const proof=dayView(raw,await signature('original'));
   assert.equal(published.input.day,hash('sha256',raw));
   assert.deepEqual(proof.samples,logs.slice(1,-1));
   assert.deepEqual(published.day,{...proof.summary,unchanged:logs.at(-1).unchanged});
@@ -90,7 +90,7 @@ test('F114–118: page uses every checked copy sample and the signature used by 
   const pin=(await readFile('eval/results/desk-copies.sha256','utf8')).trim();
   const summaries=await material(await runs());
   assert.deepEqual(summaries.copies.rows,trace.trim().split('\n').slice(1,-1).map(row=>JSON.parse(row)));
-  const checked=validate(trace,await copyLock(),pin);
+  const checked=validate(trace,await copyLock('original'),pin);
   assert.deepEqual(assemble(summaries).copies,checked);
   assert.equal(assemble(summaries).input.copies,pin);
   assert.equal(checked.mid,16);

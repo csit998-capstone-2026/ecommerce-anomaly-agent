@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
 import {mkdir,open,readFile} from 'node:fs/promises';
+import {editionFiles,type Edition} from './desk-origin/version.ts';
 import {identity} from './desk-study.ts';
 import {observe} from './day-check/live.ts';
 import {audit,nextBoundary} from './day-check/audit.ts';
 
-export async function signature(){
+export async function signature(edition:Edition='current'){
   const paths=['specs/003-operator-followup/day-check.md','specs/003-operator-followup/current-view.md',
     'scripts/day-check/live.ts','scripts/day-check/audit.ts','scripts/desk-midnight.ts','scripts/desk-study.ts',
     'test/desk-midnight.test.ts','e2e/desk-midnight.test.ts',
     ...['index.html','desk.css','shared.css','app.js','rules.js','transport.js','views.js'].map(p=>'scripts/followup/ui/'+p)];
-  const files=await Promise.all(paths.map(async path=>[path,hash('sha256',await readFile(path))]));
-  return hash('sha256',JSON.stringify([(await identity()).digest,files]));
+  const files=await editionFiles(paths,edition);
+  return hash('sha256',JSON.stringify([(await identity(edition)).digest,files]));
 }
 export const file='dist/day-change.ndjson';
 async function run(cmd:string){

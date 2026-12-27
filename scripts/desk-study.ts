@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
 import {readFile,open} from 'node:fs/promises';
+import {editionFiles,type Edition} from './desk-origin/version.ts';
 import {sourceSnapshot} from '../eval/source-snapshot.ts';
 import {measure} from './desk-study/live.ts';
 import {locked,readLog,type Mode} from './desk-study/review.ts';
 
 const sha=(v:string|Buffer)=>hash('sha256',v);
-export async function identity(){
+export async function identity(edition:Edition='current'){
   const paths=['specs/003-operator-followup/capacity.md','package-lock.json','examples/two-price-gaps.json',
     ...['model','ledger','server','start','public'].map(f=>'scripts/followup/'+f+'.ts'),
     ...['client','live','review','worker'].map(f=>'scripts/desk-study/'+f+'.ts'),
     'scripts/desk-study.ts','test/desk-capacity.test.ts','e2e/desk-capacity.test.ts'];
-  const files=Object.fromEntries(await Promise.all(paths.map(async p=>[p,sha(await readFile(p))])));
+  if(edition==='current')paths.push('scripts/desk-origin/version.ts','specs/003-operator-followup/reconnection.md');
+  const files=Object.fromEntries(await editionFiles(paths,edition));
   const engine=(await sourceSnapshot()).sourceSha256;
   return {files,engine,digest:sha(JSON.stringify({files,engine}))};
 }
@@ -28,20 +30,22 @@ async function record(mode:Mode,stamp:string){
     });
   }finally{await handle.close()}
 }
-export async function review(mode:Mode){
-  const {digest}=await identity();
+export async function review(mode:Mode,edition:Edition='original'){
+  const {digest}=await identity(edition);
   return readLog(await readFile(file(mode),'utf8'),digest,mode);
 }
 async function run(cmd:string){
-  assert.ok(['--identity','--record','--capacity','--progress','--check','--check-capacity'].includes(cmd));
+  assert.ok(['--identity','--record','--capacity','--progress','--check','--check-capacity','--current-capacity','--current-long','--progress-current'].includes(cmd));
   const mode=cmd.endsWith('capacity')?'capacity':'long';
-  const stamp=await identity();
+  const edition=['--check','--check-capacity','--progress'].includes(cmd)?'original':'current';
+  const stamp=await identity(edition);
   if(cmd==='--identity'){console.log(JSON.stringify(stamp));return}
   if(cmd==='--record'||cmd==='--capacity')await record(mode,stamp.digest);
-  const result=await review(mode);
+  const result=await review(mode,edition);
+  console.log(edition,stamp.digest);
   console.log(JSON.stringify(result));
-  assert.equal((await identity()).digest,stamp.digest);
-  if(cmd!=='--progress'){
+  assert.equal((await identity(edition)).digest,stamp.digest);
+  if(!cmd.startsWith('--progress')){
     if(mode==='long')locked(result);
     else assert.equal(result.status,'complete');
   }
