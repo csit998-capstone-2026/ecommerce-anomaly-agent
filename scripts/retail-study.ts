@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
-import {spawnSync} from 'node:child_process';
+import {auditFile} from './retail/handoff.ts';
 import {fileURLToPath} from 'node:url';
 import {readFile,writeFile} from 'node:fs/promises';
 import {dataset,loadAggregates} from '../eval/uci-replay.ts';
@@ -14,17 +14,23 @@ import {series,stores,archive} from './retail/read.ts';
 import {exercise} from './retail/http.ts';
 
 const label='retail-follow-up-v1';
-const path=(phase:Phase)=>'eval/results/retail-'+phase+'.json';
+const path=(phase:Phase)=>'eval/results/retail-'+(phase==='development'?'calibration':phase)+'.json';
 type Bucket=ReturnType<typeof buckets>;
 type Lock={digest:string;parameter:Parameter};
 const hex=/^[a-f0-9]{64}$/;
-export async function stamp(){
+export async function stamp(legacy=false){
   const sources=['specs/007-sales-review/experiment.md','specs/007-sales-review/spec.md','specs/007-sales-review/design.md',
     'scripts/retail-study.ts','package-lock.json','web/daily-csv.js','scripts/recheck/sales.js','scripts/recheck/files.js',
     'scripts/direction/artifact.js','scripts/direction/signal.js','data/uci-replay/manifest.json','data/uci-replay/daily.csv',
     ...['audit.py','extract.py','case.ts','grade.ts','http.ts','plan.ts','read.ts'].map(f=>'scripts/retail/'+f),
     ...['case','grade','flow','independent','record'].map(f=>'test/retail-'+f+'.test.ts'),'e2e/retail-http.test.ts'];
-  const files=await Promise.all(sources.map(async name=>[name,hash('sha256',await readFile(name))]));
+  const archiveFile='scripts/retail/before-handoff.json';
+  const bytes=await readFile(archiveFile);
+  assert.equal(hash('sha256',bytes),'5f8d972d0ded5b3c6ba29e777fa38075f542e3d503f7245e06f786fa32ecdc3b');
+  const early:Record<string,string[]>=legacy?JSON.parse(bytes.toString()):{};
+  if(!legacy)sources.push(archiveFile,'specs/007-sales-review/audit-handoff.md',
+    'scripts/retail/handoff.ts','test/retail-handoff.test.ts');
+  const files=await Promise.all(sources.map(async name=>[name,hash('sha256',early[name]?.join('\n')??await readFile(name))]));
   return seal({engine:(await sourceSnapshot()).sourceSha256,files,archive});
 }
 export async function uciCoverage(){
@@ -91,9 +97,19 @@ export function readProof(text:string,digest:string,id:string,parent:Lock|null){
   validate(v,id,parent);return v;
 }
 
+export async function firstRun(){
+  return readProof(await readFile('eval/results/retail-development.json','utf8'),
+    'eddbc1e8ba9168da0812c5cafdb61b8a8f2a2fd9eee675f27855b8d8105a97a7',await stamp(true),null);
+}
+export async function matchEarlier(fresh:Review){
+  const original=await firstRun();
+  assert.equal(fresh.stamp,await stamp());
+  assert.equal(encode({...fresh,stamp:original.stamp})===encode(original),true,'Development results changed');
+}
 export async function inspect(phase:Phase,digest:string,parent:Lock|null){
   const text=await readFile(path(phase),'utf8');
   const r=readProof(text,digest,await stamp(),parent);
+  if(phase==='development')await matchEarlier(r);
   return {result:r,lock:{digest,parameter:r.parameter}};
 }
 export async function compute(phase:Phase,file:string,parent:Lock|null){
@@ -112,8 +128,8 @@ export async function compute(phase:Phase,file:string,parent:Lock|null){
   const v=sealReview(id,core,await exercise(samples));
   validate(v,id,parent);
   const script=fileURLToPath(new URL('retail/audit.py',import.meta.url));
-  const audit=spawnSync('python3',['-I',script,file],{input:encode(v),encoding:'utf8',timeout:300000});
-  assert.ok(audit.status===0&&audit.stdout.trim()==='verified','Independent check failed');
+  await auditFile(script,file,encode(v));
+  if(phase==='development')await matchEarlier(v);
   assert.equal(await stamp(),id);
   return v;
 }

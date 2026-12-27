@@ -48,3 +48,17 @@ test('W20: use 60 existing public transaction aggregates without assigning zero 
   assert.equal(r.all,60);assert.equal(r.drops,25);assert.equal(r.drops,r.usable+r.gaps);
   assert.equal(r.unobserved,537);assert.match(await stamp(),/^[a-f0-9]{64}$/);
 });
+
+test('W31: run the historical development inspector and reject even a one-field change in the recalibrated record',async()=>{
+  const {firstRun,matchEarlier}=await import('../scripts/retail-study.ts');
+  const historic=await firstRun();
+  assert.equal(historic.stamp,'b418b0f520bee865936901bda90f60e607bfb87bd56eee81d8a9c8c36ae0e01a');
+  const fresh={...structuredClone(historic),stamp:await stamp()};
+  assert.notEqual(fresh.stamp,historic.stamp);
+  await matchEarlier(fresh);
+  for(const change of [(v:any)=>v.blocks[0].digest='',(v:any)=>v.parameter.weight=100,
+    (v:any)=>v.http.reads++,(v:any)=>v.phase='confirmation']){
+    const row=structuredClone(fresh);change(row);
+    await assert.rejects(matchEarlier(row));
+  }
+});
