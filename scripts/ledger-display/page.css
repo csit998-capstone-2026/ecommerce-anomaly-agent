@@ -48,7 +48,21 @@ progress::-moz-progress-bar{background:#3062ac;border-radius:6px}
 .scores strong{text-align:right;color:var(--ink)}
 code{display:block;overflow-wrap:anywhere}
 footer{padding:18px 0 42px;border-top:1px solid var(--border)}
+#media-stage{margin:16px 0;padding:0;border:0;min-inline-size:0}
+#media-stage legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:600}
+#media-stage>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#media-stage label{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;gap:6px;border:1px solid var(--border);border-radius:8px;font-weight:550}
+#media-stage input{margin:0;accent-color:var(--blue);width:15px;height:15px}
+#media-stage label:has(:checked){color:#143e7c;border-color:var(--blue);background:#eaf3ff}
+#media-stage label:focus-within{outline:3px solid #1364ba;outline-offset:2px}
+.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.media-grid dd{text-align:right;font-weight:640;color:var(--quiet)}
+.media-grid dd.attention{color:#854500}
+.media-grid dl{margin-bottom:0}
+#media-attempts li{font-size:15px;padding:4px 0}
+#media-repeats h3{margin-top:14px}
 @media(max-width:730px){
+  #media-stage>div{grid-template-columns:repeat(2,minmax(0,1fr))}
   #clock-view{grid-template-columns:1fr}
   #clock-view article{display:block}
   .caption{gap:6px}
@@ -57,6 +71,7 @@ footer{padding:18px 0 42px;border-top:1px solid var(--border)}
   dl{gap:6px 10px;font-size:14px}
 }
 @media(max-width:560px){
+  .media-grid{grid-template-columns:1fr;gap:8px}
   .metrics{grid-template-columns:1fr;gap:6px}
   .metrics>div{padding:10px 14px;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
   .metrics small{grid-column:1/-1}
@@ -75,7 +90,7 @@ footer{padding:18px 0 42px;border-top:1px solid var(--border)}
   body{padding:0;font-size:13px;background:white}
   header,nav,.caption:has(button),#round-number,.graph label,#traces,details:not([open]){display:none}
   section{margin:12px 0;padding:0;border:none;box-shadow:none}
-  #races,#calendar,#copies{break-before:page}
+  #races,#calendar,#copies,#continuity{break-before:page}
   main{padding:0}
   #step,.outcome,article{break-inside:avoid}
 }

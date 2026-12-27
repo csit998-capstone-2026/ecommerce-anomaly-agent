@@ -1,6 +1,8 @@
 # 台账实测，怎样看待两人同时更新
 
-[离线复核页](../offline/ledger-review.html) · [操作流程](followup.md) · [核对结果 JSON](../eval/results/ledger-review.json)
+[离线复核页](../offline/ledger-review.html) · [操作流程](followup.md) · [新版重连、日志复查与中断记录](desk-connection.md) · [核对结果 JSON](../eval/results/ledger-review.json)
+
+本页的首轮容量、并发、换日和副本记录来自早期版。新版两次并发复查都满足写入约束，先前的重放方偏向未达到原判据。切换“并发更新”的测量批次查看差异。
 
 **答辩操作**　先选第 1 轮，比较第 2 轮，点「下一次重启」。然后看第 500 轮结束时的 2,250 条记录，为什么最终变为 2,251 条。接着切换并发试验的发送方式，比较按端点和按操作角色统计的成功次数。
 

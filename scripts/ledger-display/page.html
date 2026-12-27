@@ -9,7 +9,7 @@
 </head>
 <body>
 <header><strong>商流诊断　/　跟进台账</strong><nav aria-label="复核内容">
-<a href="#volume">容量与重启</a><a href="#races">并发更新</a><a href="#calendar" id="clock-link" hidden>跨日复查</a><a href="#copies">备份与恢复</a>
+<a href="#volume">容量与重启</a><a href="#races">并发更新</a><a href="#calendar" id="clock-link" hidden>跨日复查</a><a href="#copies">备份与恢复</a><a href="#continuity">连接中断</a>
 </nav></header>
 <main>
 <h1>两人同时核实，记录会被覆盖吗？</h1>
@@ -40,7 +40,7 @@
   <h2>02　什么会影响谁先写入？</h2>
   <p>把生成报告、最后重放回执和先发更新分给不同端点。三个角色可以重合。每轮只准一人写入，另一人核对新版后再决定是否提交。</p>
   <div class="controls">
-    <label>测量批次<select id="trial"><option value="initial">首轮 · 逐次记录</option></select></label>
+    <label>测量批次<select id="trial"><option value="initial">原版首轮 · 逐次记录</option></select></label>
     <label>写入连接<select id="connection">
       <option value="now">重放后立即发送</option><option value="turn">延后一轮事件循环</option>
       <option value="fresh">分别建立新连接</option><option value="warm">先预热两条连接</option>
@@ -95,9 +95,36 @@
     <p>同一临时库中的多份观察存在关联。没有测试跨设备、机器突然断电或整盘丢失。</p>
   </details>
 </section>
+<section id="continuity">
+  <h2>05　台账目录变了，原登记还在吗？</h2>
+  <p>两版各登记一件合成商品，保留服务进程。只移动临时目录，不卸载磁盘。下方比较每项返回与初始记录是否一致。</p>
+  <fieldset id="media-stage">
+    <legend>选择核对时刻</legend>
+    <div>
+      <label><input type="radio" name="moment" value="0">原目录在位</label>
+      <label><input type="radio" name="moment" value="1">暂时移走</label>
+      <label><input type="radio" name="moment" value="2" checked>同名副本替代</label>
+      <label><input type="radio" name="moment" value="3">原目录归还</label>
+    </div>
+  </fieldset>
+  <div id="continuity-view" role="status">
+    <div class="media-grid"><article id="media-prior"></article><article id="media-new"></article></div>
+    <div id="media-decision" class="outcome"></div>
+  </div>
+  <p class="note" id="media-end"></p>
+  <details id="media-attempts"><summary>查看五次容量测试，包括中断的两次</summary>
+    <ol></ol>
+    <p>首轮只记录中断位置。第二轮的迟到请求应收到版本冲突 412，却收到 503，未保留具体错误码。另一次高频检查发现并发删除日志会触发相似提示。无法确定两次中断原因相同。</p>
+    <p>改动仅对消失中的临时日志再检查一次。主库变更依然拒绝。写入出错后先核对原回执，无自动重提。</p>
+  </details>
+  <details id="media-crossed"><summary>复查新版的并发提交与备份</summary>
+    <div id="media-repeats"></div>
+    <p>第一轮保留汇总，第二轮可逐项复核。每轮有 480 次双人提交、64 份独立副本。切换上方“并发更新”中的测量批次可进一步比较四种连接方式。</p>
+  </details>
+</section>
 <details id="traces"><summary>查看各批次的完整性摘要</summary><div id="signatures"></div></details>
 </main>
-<footer>本机单次观察。台账事务、幂等请求和版本核对共同约束更新。页面仅回放匿名汇总，不连接服务。</footer>
+<footer>本机分批观察。台账事务、幂等请求和版本核对共同约束更新。页面仅回放匿名汇总，不连接服务。</footer>
 <script>%%CODE%%</script>
 </body>
 </html>

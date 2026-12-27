@@ -88,7 +88,7 @@ const connection=by('connection'),serverPair=by('server-pair'),trial=by('trial')
   const r=study.contention;
   function race(){
     const method=connection.value,group=serverPair.value;
-    const active=trial.value==='repeat'?study.repeat:r;
+    const active={initial:r,repeat:study.repeat,reconnected:study.connection.first.contention,recorded:study.connection.crossed}[trial.value];
     const s=(group==='all'?active.byMethod:active.byPair[Number(group)])[method];
     const panel=by('role-result');
     const block=create('div',null,'scores');
@@ -105,7 +105,7 @@ const connection=by('connection'),serverPair=by('server-pair'),trial=by('trial')
         '。其中 '+s.changed.toA+' 对从 B 换到 A，'+s.changed.toB+' 对从 A 换到 B。'),
       p(group==='all'?'每个端点分别扮演每个角色 '+s.n/2+' 次。':'此处仅看同一对进程的 '+s.n+' 次更新。','note'));
     const m=active.byMethod.now;
-    by('outcome').replaceChildren(create('strong',trial.value==='repeat'?'复跑 · 另起进程，只留汇总':'首轮 · 可逐条核对'),
+    by('outcome').replaceChildren(create('strong',({initial:'原版首轮 · 可逐条核对',repeat:'原版复跑 · 另起进程，只留汇总',reconnected:'新版首轮 · 只留汇总',recorded:'新版第二轮 · 可逐条核对'})[trial.value]),
       p('四种方式共 '+active.n+' 次并发更新，均只写入一版。立即发送时的 '+m.n+
         ' 次中，生成报告方写入 '+m.maker+' 次，最后重放方写入 '+m.receipt+' 次。'+
         (active.decision.bound?'最后重放角色达到预设门槛。':'未达到预设的最后重放角色影响门槛。')+
@@ -114,7 +114,8 @@ const connection=by('connection'),serverPair=by('server-pair'),trial=by('trial')
     by('race-cost').textContent='按轮统计 '+fmt(t.attempts)+' 次 HTTP 请求、'+fmt(t.tasks)+' 个诊断任务、'+fmt(t.reads)+
       ' 次实际读取、'+fmt(t.checks)+' 次历史核对。包括预热额外读取，未计入每组末尾的汇总检查。';
   }
-  if(study.repeat)trial.append(new Option('复跑 · 仅汇总','repeat'));
+  if(study.repeat)trial.append(new Option('原版复跑 · 仅汇总','repeat'));
+  trial.append(new Option('新版首轮 · 仅汇总','reconnected'),new Option('新版第二轮 · 逐次记录','recorded'));
   trial.onchange=serverPair.onchange=connection.onchange=race;race();
 
   const day=study.day;
@@ -183,6 +184,49 @@ const connection=by('connection'),serverPair=by('server-pair'),trial=by('trial')
   sequence.onchange=write.onchange=filterCopies;round.onchange=stepCopy;filterCopies();
   by('copy-foot').textContent='首轮累计核对 '+fmt(copies.historyChecks)+' 份历史、'+fmt(copies.receiptChecks)+
     ' 个回执位置、'+fmt(copies.bindingChecks)+' 个版本绑定。最后保留 '+copies.end.items+' 项、'+copies.end.events+' 条处理记录。';
+  const evidence=study.connection,inspection=evidence.trial;
+  const fieldNames=['诊断报告','台账统计','事项清单','完整历史','原始回执'];
+  const states={ok:'一致',changed:'拒用副本',busy:'暂忙',offline:'暂不可用',network:'请求未到达',
+    status:'状态异常',different:'内容不符'};
+  const stage=by('media-stage');
+  function compareMedia(){
+    const n=Number(stage.querySelector(':checked').value),entries=inspection.stages[n];
+    for(const [i,b] of entries.entries()){
+      const view=by(i?'media-new':'media-prior');
+      view.replaceChildren(create('h3',i?'新版 · 核对原文件':'原版 · 保留连接'),
+        list(fieldNames.map((name,k)=>[name,states[b.checks[k]]])));
+      for(const [k,dd] of view.querySelectorAll('dd').entries())if(b.checks[k]!=='ok')dd.className='attention';
+    }
+    const warn=n===1||n===2;
+    const advice=[
+      '两版都能核对同一条登记的全部信息。每个进程只读取自己的临时库。',
+      '原路径已经缺少台账。原版仍通过旧连接返回记录，新版暂停台账读取。可以先下载诊断报告。',
+      '原路径换成了内容相同的副本。原版还能显示登记，但无法从返回内容确认文件身份。新版暂停读取，请先找回原目录。',
+      '原文件回到原位，两版都能重新读到原登记。新版重新连接后，原报告仍在。若之前提交时断开，先核对原回执。'
+    ];
+    by('media-decision').className=warn?'highlight':'outcome';
+    by('media-decision').textContent=advice[n];
+  }
+  stage.onchange=compareMedia;compareMedia();
+  by('media-end').textContent='结束时分别只读打开原库，两条登记均与初始记录相同。新版实际重连 '+
+    inspection.byServer[1].session.reopened+' 次。此试验不含突然断电或设备损坏。';
+  for(const [i,sample] of evidence.capacity.entries()){
+    const before=i<3;
+    const label=(before?'重连首版':'日志复查版')+'第 '+(before?i+1:i-2)+' 次';
+    const info=sample.status==='failed'?'第 '+(sample.rows+1)+' 项中断，未做全量终检':
+      '终检通过，'+fmt(sample.totals.events)+' 条记录，暂忙重试 '+sample.totals.busy+' 次';
+    by('media-attempts').querySelector('ol').append(create('li',label+' · '+sample.rows+' / 500 · '+info));
+  }
+  for(const [i,r] of [evidence.first.contention,evidence.crossed].entries()){
+    const backup=i?evidence.copies:evidence.first.copy.result;
+    by('media-repeats').append(create('h3',i?'第二轮 · 留存明细':'第一轮 · 仅存汇总'),
+      list([['仅一人写入',r.n+' / '+r.n],['重放方写入',r.byMethod.now.receipt+' / 120（立即发送）'],
+        ['完整恢复',backup.n+' / '+backup.n+' 份'],['并行时含新版',backup.orders.concurrent.after+' / 16 份']]));
+  }
+  by('media-repeats').append(p('两次复查均未达到原先的重放方影响门槛。胜者次序仍可能受连接方式和运行环境影响。'));
+  const mediaKeys={first:'重连初测',second:'重连复测',third:'重连第三次',fixed:'日志复查版首轮',repeat:'日志复查版第二轮',
+    trial:'目录移动对照',summaries:'新版复跑汇总',copies:'新版副本明细',crossed:'新版并发明细',watch:'双盘连续观察'};
   const labels={copies:'备份恢复',capacity:'连续登记',long:'长间隔登记',contention:'并发更新首轮',repeat:'并发复跑摘要',day:'换日观察'};
   for(const [key,digest] of Object.entries(digests))by('signatures').append(p(labels[key]),create('code',digest));
+  for(const [key,digest] of Object.entries(evidence.files))by('signatures').append(p(mediaKeys[key]),create('code',digest));
 }
