@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {engineBundle} from '../standalone/build.ts';
+import {workerParts} from '../standalone/parts.ts';
 import {workerSource} from '../standalone-site.ts';
 import {safeWorkerSource,updateBundle} from '../local-update/build.ts';
-import {stockWorker} from '../stock-order/worker.ts';
+import {walkSymbols} from '../decision-replay/bundle.ts';
 import {checkedLesson} from '../local-update/lesson.ts';
 
 const read=(file:string)=>readFile('scripts/'+file,'utf8');
@@ -18,23 +18,14 @@ export async function inventoryWorker(){
   const entry=await read('standalone/worker.js');
   const core=(await workerSource()).slice(0,-entry.length);
   const common='const revisionAPI='+await updateBundle()+';\n';
-  const {cut,expose}=await stockWorker(core,common,entry);
-  const {files}=await engineBundle('scripts/standalone/session.js');
-  const requirePart=(name:string,member:string)=>{
-    const part=files.indexOf(name);
-    assert.ok(part>=0);
-    const code=portion(core,'// '+name+'\nconst part'+part+'=', '\n})();');
-    const exported=code.slice(code.lastIndexOf('return {')+8,-2);
-    assert.ok(exported.split(',').includes(member));
-    return member+':part'+part+'.'+member;
-  };
-  const more=[requirePart('web/daily-csv.js','parseCsv'),requirePart('web/daily-csv.js','metricValue'),
-    requirePart('src/runtime/input-format.ts','parseUniqueJson')].join(',');
+  const {cut,expose,handler}=await workerParts(core,entry,[...walkSymbols,
+    ['web/daily-csv.js','parseCsv'],['web/daily-csv.js','metricValue'],['src/runtime/input-format.ts','parseUniqueJson']]);
   const contract=await raw('stock-desk/contract.js');
-  const code=core.slice(0,cut)+expose.replace('return {','return {'+more+',')+common+
+  const code=core.slice(0,cut)+expose+common+
     [await raw('stock-order/branches.js'),await raw('local-update/daily.js'),contract.slice(0,contract.indexOf('// Convert strictly')),
-      'const work={perform:m=>deskCheck({...agent,...revisionAPI,reconcile,simulateStock},m)};',
-      entry.slice(entry.indexOf('\n')+1)].join('\n');
+      await raw('decision-replay/walk.js'),
+      "const work={perform:m=>m.type==='walk'?walkReport(agent,m):deskCheck({...agent,...revisionAPI,reconcile,simulateStock},m)};",
+      handler].join('\n');
   safeWorkerSource(code);
   return code;
 }
