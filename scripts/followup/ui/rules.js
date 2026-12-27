@@ -39,3 +39,8 @@ export function rebaseDraft(previous,latest,draft){
   return {owner:draft.owner!==previous.owner?draft.owner:latest.owner,due:changed?draft.due:latest.due??'',
     note:draft.note,action:latest.status==='closed'?'reopen':'note'};
 }
+
+// Tomorrow can be 23 or 25 hours away around daylight saving changes.
+export function untilTomorrow(now=new Date()){
+  return Math.max(1,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime()-now.getTime());
+}

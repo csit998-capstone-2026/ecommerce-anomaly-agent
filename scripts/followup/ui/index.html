@@ -31,12 +31,13 @@
     <main class="main-content" id="main">
       <header class="topbar">
         <div class="breadcrumb"><span class="breadcrumb-prefix">电商经营异常诊断 <span>/</span></span>跟进台账</div>
-        <div class="top-actions"><span id="sync" role="status">正在读取</span><button type="button" id="refresh" class="light">刷新</button></div>
+        <div class="top-actions"><span id="sync">正在读取</span><button type="button" id="refresh" class="light">刷新</button></div>
       </header>
       <section class="intro">
-        <div><h1>跟进台账</h1><p>登记异常，记录核实结果，到期时复查。</p></div>
+        <div><h1>跟进台账</h1><p>本地日期 <time id="desk-date"></time> · 到期后请核对处理进度。</p></div>
         <button class="solid" id="pick" type="button"><span aria-hidden="true">＋</span> 从报告登记</button>
       </section>
+      <p id="read-health" role="status" hidden></p>
       <p id="notice" role="status" hidden></p>
       <div class="summaries" role="group" aria-label="按处理进度筛选">
         <button id="quick-open" data-group="open" type="button">未办结<b>—</b></button>
@@ -68,6 +69,7 @@
       </section>
       <details id="monitor">
         <summary>台账运行状况</summary>
+        <p class="footnote">页面在前台时每 30 秒核对一次总数。点击刷新可重新读取全部事项。</p>
         <div id="runtime" role="status"></div>
       </details>
       <p class="footnote">摘要与记录仅保存在本机。经手人由填写者提供。请勿填写买家资料或账号密钥。</p>
@@ -93,6 +95,11 @@
       <section id="reference" hidden></section>
       <p id="report-state" hidden></p>
       <form id="record" hidden autocomplete="off">
+        <p id="form-health" role="status" hidden></p>
+        <section id="new-revision" hidden>
+          <p role="status"></p>
+          <button id="load-revision" type="button" class="light">载入新版并保留草稿</button>
+        </section>
         <fieldset id="fields">
           <legend class="sr-only">处理跟进</legend>
           <label id="change-label" for="action">处理方式<select id="action"></select></label>

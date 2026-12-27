@@ -23,6 +23,7 @@ button.light:hover {background:#f2f6fc}
 button.quiet {color:var(--active);padding:0 4px}
 button.quiet:hover,.text:hover {text-decoration:underline}
 #sync,.footnote,#edition,.case-top span {color:var(--muted);font-size:13px;font-weight:460}
+#desk-date,#sync {font-variant-numeric:tabular-nums}
 #main .topbar {min-height:70px}
 #main .top-actions {display:flex;align-items:center;gap:12px}
 .intro,.case-top,.criteria,.drawer-head,.write-help,.band,.field-title {display:flex;gap:12px;align-items:center;justify-content:space-between}
@@ -63,9 +64,9 @@ button.quiet:hover,.text:hover {text-decoration:underline}
 #monitor {margin-top:18px;font-size:14px}
 #monitor summary {padding:13px 0;min-height:44px;font-weight:650}
 #runtime {padding:14px 18px;line-height:1.9;background:white;border-radius:10px;border:1px solid var(--hair);font-variant-numeric:tabular-nums}
-#notice,#feedback,#uncertain,#conflict {color:#184081;background:#ecf3ff;padding:12px 14px;border-radius:9px;font-size:14px;margin-bottom:16px;overflow-wrap:anywhere}
-#notice[data-error],#feedback[data-error],#conflict,#uncertain {color:#844310;background:#fff4de}
-#alerts button {margin:9px 6px 0 0}
+#read-health,#form-health,#new-revision,#notice,#feedback,#uncertain,#conflict {color:#184081;background:#ecf3ff;padding:12px 14px;border-radius:9px;font-size:14px;margin-bottom:16px;overflow-wrap:anywhere}
+#read-health,#form-health,#new-revision,#notice[data-error],#feedback[data-error],#conflict,#uncertain {color:#844310;background:#fff4de}
+#new-revision button,#alerts button {margin:9px 6px 0 0}
 #alerts a {text-decoration:underline;color:var(--active)}
 body:has(dialog[open]) {overflow:hidden}
 #editor {position:fixed;inset:0 0 0 auto;padding:0;margin:0;width:min(568px,100%);max-width:100%;height:100%;height:100dvh;max-height:100dvh;border:0;background:#fff;color:var(--ink);box-shadow:-14px 0 60px #051a3630;overflow:hidden}

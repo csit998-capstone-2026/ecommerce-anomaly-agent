@@ -1,9 +1,9 @@
-import {formFrom,rebaseDraft,phases,localDay} from './rules.js';
+import {formFrom,rebaseDraft,phases,localDay,untilTomorrow} from './rules.js';
 import {$,show,text,action,el,cards,pickRun,reference,historyView,editForm,inputState,runtime} from './views.js';
-import {request,verifiedEntries,continuousPath,runs,validId,pending,remember,errorMessage} from './transport.js';
+import {request,snapshotChanged,sameTotals,checkHistory,verifiedEntries,continuousPath,runs,validId,pending,remember,errorMessage} from './transport.js';
 
 const dialog=$('#editor');
-let rows=[],listEpoch=0,pageEpoch=0,statsEpoch=0;
+let rows=[],listEpoch=0,pageEpoch=0;
 let target=null,conflict=null,working=false,unknown=pending(),retry=null,dirty=false;
 let channel;
 try{channel=new BroadcastChannel('commerce-followup-v1')}catch{}
@@ -21,7 +21,7 @@ function lock(){
   $('#fields').disabled=!!(unknown||working||conflict);
   $('#dismiss').disabled=working;
   for(const b of document.querySelectorAll('#alerts button'))b.disabled=working;
-  dialog.setAttribute('aria-busy',String(working));
+  dialog.setAttribute('aria-busy',String(working));revisionNotice();
 }
 function mark(key){
   unknown=key;
@@ -29,29 +29,109 @@ function mark(key){
   if(!key)retry=null;
   return ok;
 }
-function render(){cards(rows,openItem,pick)}
-async function monitor(){
-  const n=++statsEpoch;
-  if(!$('#monitor').open)return;
-  try{
-    const reply=await request('/stats');
-    if(n===statsEpoch)runtime(reply);
-  }catch(e){if(n===statsEpoch)text('#runtime',errorMessage(e))}
+const observed=new Map();
+let ready=false,reading=false,confirmList=true,lastRead='',calendar='',midnight,periodic;
+const nowTime=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
+function render(){
+  const active=document.activeElement?.dataset?.item;
+  calendar=localDay();text('#desk-date',calendar);
+  cards(rows,openItem,pick,calendar);
+  if(active&&!dialog.open){
+    const replacement=$('#items [data-item="'+active+'"]')??$('#clear-filters');
+    replacement.focus({preventScroll:true});
+  }
 }
-async function refresh(){
+function calendarCheck(){
+  const next=localDay();
+  if(calendar!==next){
+    if(ready)render();
+    else{calendar=next;text('#desk-date',calendar)}
+  }
+  clearTimeout(midnight);
+  if(!document.hidden)midnight=setTimeout(calendarCheck,untilTomorrow());
+}
+function known(id){return observed.get(id)??rows.find(r=>r.id===id)}
+function observe(id,records){
+  const original=target?.item?.id===id?target.records:[];
+  checkHistory(id,records,known(id),original);
+  const latest=records.at(-1);
+  if(!known(id)||latest.revision>known(id).revision){
+    observed.set(id,latest);confirmList=true;
+  }
+  return records;
+}
+function revisionNotice(){
+  const old=target?.item,latest=old&&known(old.id);
+  const newer=latest&&latest.revision>old.revision&&!unknown&&!working&&!conflict&&!$('#record').hidden;
+  show('#new-revision',!!newer);
+  const record=$('#record');
+  if(record.hasAttribute('data-newer')!==!!newer){
+    record.toggleAttribute('data-newer',!!newer);
+    if(!record.hidden)inputState();
+  }
+  if(newer){
+    const hint=latest.owner+' 已保存第 '+latest.revision+' 版（'+phases[latest.status]+'）。正在查看第 '+old.revision+' 版。';
+    text('#load-revision',dirty?'载入新版并保留草稿':'查看最新记录');
+    if($('#new-revision p').textContent!==hint)text('#new-revision p',hint);
+  }
+}
+function readHealth(reason=''){
+  const value=reason&&reason+(ready?' 显示上次清单。':'');
+  if($('#read-health').textContent!==value)message('#read-health',value,true);
+  const brief=reason?'台账更新未核实。保存前请先核对最新记录。':'';
+  if($('#form-health').textContent!==brief)message('#form-health',brief,true);
+}
+function refresh(){return sync(true)}
+function probe(){
+  if(!reading&&!document.hidden)return sync(false);
+}
+async function sync(full){
   const n=++listEpoch;
-  text('#sync','正在更新');
+  reading=true;
+  if(full)text('#sync','正在更新');
   try{
-    const {items}=await request('');
-    if(n!==listEpoch)return;
-    rows=items;render();show('#notice',false);
-    text('#sync','已更新 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}));
+    let stats;
+    if(!full&&ready&&!confirmList){
+      stats=await request('/stats');
+      if(n!==listEpoch)return;
+      full=!sameTotals(rows,stats);
+    }else full=true;
+    if(full){
+      const reply=await request('');
+      if(n!==listEpoch)return;
+      const different=snapshotChanged(rows,reply);
+      if(observed.size)snapshotChanged([...observed.values()],reply);
+      if(different||!ready){
+        rows=reply.items;render();
+        if($('#monitor').open)text('#runtime','正在核对最新记录…');
+      }
+      ready=true;observed.clear();confirmList=false;revisionNotice();
+    }
+    if($('#monitor').open){
+      if(!stats||!sameTotals(rows,stats))stats=await request('/stats');
+      if(n!==listEpoch)return;
+      if(!sameTotals(rows,stats)){
+        confirmList=true;readHealth('台账仍在更新，稍后再次核对。');
+        text('#sync','待核对');text('#runtime','清单与运行统计暂未对齐。');return;
+      }
+      runtime(stats);
+    }
+    lastRead=nowTime();text('#sync','已核对 '+lastRead);
+    readHealth();
+    if(!unknown)show('#notice',false);
   }catch(e){
     if(n!==listEpoch)return;
-    text('#sync','更新失败');
-    tell(errorMessage(e)+(rows.length?' 下方仍为上次结果。':''),true);
-  }
-  void monitor();
+    confirmList=true;
+    text('#sync','待核对');
+    readHealth((lastRead?'上次核对 '+lastRead+'。':'')+errorMessage(e));
+    if($('#monitor').open)text('#runtime','统计暂不可用，请刷新核对。');
+  }finally{if(n===listEpoch)reading=false}
+}
+function watch(){
+  clearInterval(periodic);clearTimeout(midnight);
+  if(document.hidden)return;
+  calendarCheck();periodic=setInterval(()=>{calendarCheck();void probe()},30000);
+  void refresh();
 }
 function reset(){
   target=null;dirty=false;conflict=null;pageEpoch++;
@@ -113,7 +193,7 @@ async function reportStatus(source,epoch){
 function display(records,preview=null,retained=null,via=[],changes=[]){
   const item=records.at(-1);
   const attach=!!(preview&&item);
-  target={item,preview,via,changes};
+  target={item,records,preview,via,changes};
   text('#title',attach?'关联补查':item?'查看与处理':'登记跟进');
   text('#edition',item?'':'请先核对商品与日期');
   reference(preview??item.source,attach?item.source:null,via,changes);
@@ -151,7 +231,7 @@ async function openRun(id){
     if(source?.runId!==id||!Array.isArray(via)||via.length>19||(!parentId&&via.length))throw Error();
     const records=parentId?(await request('/items/'+parentId)).history:[];
     if(n===pageEpoch){
-      if(parentId&&(!records.length||records.at(-1).id!==parentId))throw Error();
+      if(parentId)observe(parentId,records);
       display(records,source,null,via,changes);
     }
   }catch(e){if(n===pageEpoch)error(e)}
@@ -162,7 +242,8 @@ async function openItem(id,hint=''){
   try{
     const records=(await request('/items/'+id)).history;
     if(n!==pageEpoch)return;
-    display(records);
+    display(observe(id,records));
+    if(observed.has(id)&&!reading)void refresh();
     if(hint)feedback(hint);
   }catch(e){if(n===pageEpoch)error(e)}
 }
@@ -170,24 +251,43 @@ async function openItem(id,hint=''){
 async function stale(){
   const {item}=target;
   const {history:records}=await request('/items/'+item.id);
+  observe(item.id,records);
   const latest=records.at(-1);
-  if(!latest||latest.revision<=item.revision)throw Error('Missing version');
+  if(latest.revision<=item.revision)throw Error('Missing version');
   conflict=records;
   text('#conflict p','你编辑的是第 '+item.revision+' 版。'+latest.owner+' 已提交第 '+latest.revision+
     ' 版（'+phases[latest.status]+'，'+(latest.due?'复查日 '+latest.due:'无复查日')+'）。最新说明为「'+latest.note+'」。请核对后再提交。');
   show('#conflict');$('#body-pane').scrollTop=0;
 }
+async function loadLatest(){
+  const id=target?.item?.id,n=pageEpoch;
+  if(!id||!stay())return;
+  working=true;lock();
+  try{
+    const data=await request('/items/'+id);
+    if(pageEpoch!==n)return;
+    const h=observe(id,data.history);
+    if(h.at(-1).revision<=target.item.revision)throw Error();
+    conflict=h;rebase();
+    void refresh();
+  }catch(e){
+    if(pageEpoch===n)feedback(errorMessage(e)+' 草稿已保留。',true);
+  }finally{working=false;lock()}
+}
 function rebase(){
   if(!conflict)return;
+  if(known(target.item.id)?.revision>conflict.at(-1).revision)return void loadLatest();
   const records=conflict,latest=records.at(-1);
-  const copy=rebaseDraft(target.item,latest,draft());
+  const edited=dirty;
+  const copy=edited?rebaseDraft(target.item,latest,draft()):null;
   // A newer revision could change the source report. Never transfer an attachment silently.
   const attach=!!target.preview;
   const preview=attach&&continuousPath(latest.source,target.via,target.preview)&&latest.status!=='closed'?target.preview:null;
   const via=preview?target.via:[],changes=preview?target.changes:[];
   begin('item/'+latest.id);
-  display(records,preview,copy,via,changes);dirty=true;
-  feedback((attach&&!preview?'当前已不能直接关联该补查。':'')+'已载入最新记录并保留草稿。请核对处理方式、经手人和日期，再确认保存。');
+  display(records,preview,copy,via,changes);dirty=edited;
+  feedback((attach&&!preview?'当前已不能直接关联该补查。':'')+
+    (edited?'已载入最新记录并保留草稿。请核对处理方式、经手人和日期，再确认保存。':'已载入最新记录。'));
 }
 async function send(operation,check=false){
   if(working)return;
@@ -197,7 +297,7 @@ async function send(operation,check=false){
   lock();text('#save','保存中…');show('#feedback',false);
   try{
     const ack=await request(check?'/receipt':operation.path,check?{key:operation.key,data:{}}:operation);
-    const records=await verifiedEntries(ack,retry);
+    const records=observe(ack.id,await verifiedEntries(ack,retry));
     mark(null);dirty=false;working=false;
     void refresh();
     try{channel?.postMessage('refresh')}catch{}
@@ -206,7 +306,7 @@ async function send(operation,check=false){
     feedback((check||ack.replayed?'已找回':'已保存')+'第 '+ack.revision+' 版记录。');
   }catch(e){
     if(check||!e.status||e.status>=500||[408,429].includes(e.status)){
-      const note=e.unverified?e.message:check&&e.status===404?'尚未查到该请求的记录，可再次核对。':
+      const note=e.unverified||e.viewIssue?e.message:check&&e.status===404?'尚未查到该请求的记录，可再次核对。':
         e.status?errorMessage(e):'连接中断，暂时不能确定保存结果。';
       showUncertain(note+(!saved?' 请保持本页打开直至核对完成。':''),check&&e.status===404);
       return;
@@ -219,9 +319,16 @@ async function send(operation,check=false){
     working=false;inputState();lock();
   }
 }
+async function compareLatest(){
+  working=true;lock();
+  try{await stale()}
+  catch(e){feedback(errorMessage(e)+' 尚未提交，请先核对。',true)}
+  finally{working=false;lock()}
+}
 function save(event){
   event.preventDefault();
   if(!target||conflict||!stay())return;
+  if(target.item&&known(target.item.id)?.revision>target.item.revision)return void compareLatest();
   const form=draft();
   if(!form.note.trim()||!form.owner.trim()||Array.from(form.note.trim()).length>500||Array.from(form.owner.trim()).length>32){
     feedback('请填写经手人和跟进说明。姓名最多 32 字，说明最多 500 字。',true);return;
@@ -252,7 +359,10 @@ $('#time').onchange=()=>{
 };
 $('#search').oninput=render;
 $('#clear-filters').onclick=()=>{$('#search').value='';filters()};
-$('#record').oninput=()=>{dirty=true;inputState()};
+$('#record').oninput=()=>{
+  if(!dirty){dirty=true;revisionNotice()}
+  inputState();
+};
 $('#action').onchange=inputState;
 $('#record').onsubmit=save;
 $('#pick').onclick=pick;
@@ -267,14 +377,13 @@ $('#abandon').onclick=()=>{
   else feedback('已移除提醒。请先核对最新记录。');
   void refresh();
 };
+$('#load-revision').onclick=loadLatest;
 $('#rebase').onclick=rebase;
 $('#refresh').onclick=refresh;
-$('#monitor').ontoggle=monitor;
-if(channel)channel.onmessage=e=>{if(e.data==='refresh')void refresh()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+$('#monitor').ontoggle=()=>{if($('#monitor').open)void probe()};
+if(channel)channel.onmessage=e=>{if(e.data==='refresh'&&!document.hidden)void refresh()};
+document.addEventListener('visibilitychange',watch);
 window.addEventListener('beforeunload',e=>{if(dirty&&!unknown){e.preventDefault();e.returnValue=true}});
-let day=localDay();
-setInterval(()=>{const date=localDay();if(day!==date){day=date;render()}},30000);
 function route(){
   if(!stay()||dirty)return;
   const [kind,id,...suffix]=location.hash.slice(1).split('/');
@@ -283,5 +392,5 @@ function route(){
   else if(kind==='item'&&validId(id))void openItem(id);
 }
 window.addEventListener('hashchange',route);
-void refresh();
+watch();
 route();

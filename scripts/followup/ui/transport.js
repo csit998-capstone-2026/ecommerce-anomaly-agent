@@ -97,7 +97,7 @@ export async function runs(){
 
 export const validId=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
 export function errorMessage(err){
-  return err.status?err.message:'暂时无法读取，请确认本机跟进版仍在运行并重试。';
+  return err.status||err.viewIssue?err.message:'暂时无法读取，请确认本机跟进版仍在运行并重试。';
 }
 const storage='commerce-followup-write-v1';
 export function pending(){
@@ -112,4 +112,87 @@ export function remember(key){
     else sessionStorage.removeItem(storage);
     return pending()===key;
   }catch{return false}
+}
+
+// The public ledger is append-only. Compare content, not the order of JSON keys
+// or the wall time on the server that happened to answer this read.
+function equal(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+}
+function ensure(ok){
+  if(!ok)throw Object.assign(new Error('台账版本或格式不一致。请核对本机工作区，确认后重新打开。'),{viewIssue:true});
+}
+const version=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
+const instant=s=>typeof s==='string'&&Number.isFinite(Date.parse(s));
+function date(s){
+  return typeof s==='string'&&/^(?!0000)\d{4}-\d\d-\d\d$/.test(s)&&instant(s)&&new Date(s).toISOString().startsWith(s);
+}
+const nonempty=s=>typeof s==='string'&&s.trim().length>0;
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+function checkRow(r){
+  const s=r?.source;
+  ensure(validId(r?.id)&&count(r.revision)&&r.revision>0&&r.revision<=200&&instant(r.at)&&
+    nonempty(r.owner)&&nonempty(r.note)&&(r.due===null||date(r.due))&&
+    ['pending','working','closed'].includes(r.status)&&
+    (r.revision===1?r.action==='create'&&r.status==='pending':
+      r.status==='closed'?r.action==='finish'&&r.due===null:
+      ['note','attach'].includes(r.action)||r.status==='working'&&['start','reopen'].includes(r.action)));
+  ensure(nonempty(s?.skuId)&&nonempty(s.storeId)&&nonempty(s.runId)&&
+    s.runId.startsWith('run-')&&validId(s.runId.slice(4))&&version(s.inputVersion)&&
+    (s.parentVersion===null||version(s.parentVersion)&&s.parentVersion!==s.inputVersion)&&
+    [null,true,false].includes(s.synthetic)&&
+    ['baselineWindow','anomalyWindow'].every(k=>date(s[k]?.start)&&date(s[k].end)&&s[k].start<=s[k].end)&&
+    ['incomparable','normal','joint','investigate','uncertain'].includes(s.outcome)&&
+    (s.outcome==='incomparable'?s.changeRatio===null:Number.isFinite(s.changeRatio))&&
+    (s.outcome==='investigate'?['traffic_decline','stockout','price_or_promotion_change','conversion_decline'].includes(s.cause):s.cause===null));
+}
+function newer(a,b){
+  if(b.revision===a.revision){ensure(equal(a,b));return false}
+  ensure(b.revision>a.revision&&['skuId','storeId','synthetic','baselineWindow','anomalyWindow'].every(k=>equal(a.source[k],b.source[k])));
+  if(a.source.inputVersion===b.source.inputVersion)ensure(equal(a.source,b.source));
+  if(b.revision===a.revision+1){
+    const next=a.status==='closed'?['reopen']:a.status==='pending'?['note','attach','start']:['note','attach','finish'];
+    ensure(next.includes(b.action));
+    if(b.action==='attach')ensure(continuous(a.source,b.source)&&a.source.inputVersion!==b.source.inputVersion);
+    else ensure(equal(a.source,b.source));
+    if(['note','attach'].includes(b.action))ensure(a.status===b.status);
+  }
+  return true;
+}
+export function snapshotChanged(previous,response){
+  const rows=response?.items;
+  ensure(Array.isArray(rows)&&rows.length===response.count&&rows.length<=500&&rows.length>=previous.length);
+  const seen=new Set(),old=new Map(previous.map(r=>[r.id,r]));
+  let changed=false;
+  for(const row of rows){
+    checkRow(row);
+    ensure(!seen.has(row.id));seen.add(row.id);
+    const prior=old.get(row.id);
+    if(!prior||newer(prior,row))changed=true;
+  }
+  ensure(previous.every(r=>seen.has(r.id)));
+  return changed;
+}
+export function checkHistory(id,history,known,prefix=[]){
+  ensure(Array.isArray(history)&&history.length&&history.length<=200);
+  for(const [i,row] of history.entries()){
+    checkRow(row);
+    ensure(row.id===id&&row.revision===i+1);
+    if(i)newer(history[i-1],row);
+  }
+  if(known)ensure(equal(history[known.revision-1],known));
+  ensure(prefix.every((row,i)=>equal(history[i],row)));
+  return history;
+}
+export function sameTotals(rows,reply){
+  const {session:s,limits:l,totals:t}=reply??{};
+  ensure(l?.items===500&&l.revisions===200&&instant(s?.since)&&
+    ['written','replayed','batches','batchReports','duplicates','conflicts','stale','busy','errors'].every(k=>count(s[k]))&&
+    count(t?.items)&&count(t.events)&&count(t.closed)&&t.items<=l.items&&t.closed<=t.items&&
+    t.items<=t.events&&t.events<=t.items*l.revisions);
+  return t.items===rows.length&&t.events===rows.reduce((n,r)=>n+r.revision,0)&&
+    t.closed===rows.filter(r=>r.status==='closed').length;
 }

@@ -47,7 +47,17 @@ async function setup(t:TestContext){
     return d;
   };
   const list=async()=>(await fetch(base+'/api/followup',{headers:{'X-Followup':'1'}})).json();
-  return {base,run,tab,list,restart:async()=>{await initial.stop();await start(initial.port)}};
+  const peer=async(width=1280)=>{
+    const second=await start(0);
+    const origin='http://127.0.0.1:'+second.port;
+    const c=await browser.newContext({timezoneId:'Asia/Shanghai',viewport:{width,height:820},reducedMotion:'reduce'});
+    c.setDefaultTimeout(5500);
+    c.on('weberror',e=>errors.push(e.error().message));
+    c.on('request',r=>{if(!r.url().startsWith(origin+'/'))errors.push('unexpected peer origin')});
+    t.after(()=>c.close());
+    return {origin,p:await c.newPage()};
+  };
+  return {base,run,tab,list,peer,restart:async()=>{await initial.stop();await start(initial.port)}};
 }
 async function fits(p:Page){
   return p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
@@ -346,4 +356,185 @@ test('F25: four adjusted days, three visible first, no price values in the previ
   await registration(follow);await atRev(follow,1);
   assert.equal(await follow.locator('.patch').count(),0);
   assert.ok(!JSON.stringify(await list()).includes('observedDate'));
+});
+
+const see=(p:Page,sel:string,hasText:string|RegExp)=>p.locator(sel).filter({hasText}).waitFor({state:'visible'});
+const tick=async(p:Page,seconds=31,path='/api/followup/stats')=>{
+  const next=p.waitForRequest(r=>r.url().endsWith(path));
+  await p.clock.fastForward(seconds*1000);
+  const res=await (await next).response();
+  if(res)await res.finished();
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+};
+async function planned(p:Page,owner:string,date:string){
+  await p.fill('#owner',owner);await p.fill('#due',date);
+  await p.fill('#note','请核对商品销量');await p.click('#save');await atRev(p,1);
+}
+
+test('F39/F43/F45: midnight while offline updates quick filters with an editor open and no write',async t=>{
+  const {run,tab,peer}=await setup(t);
+  const a=await run(await tab(),'02');await planned(a,'甲','2026-12-27');
+  const b=await run(await tab(),'04');await planned(b,'乙','2026-12-28');
+  const z=await run(await tab(),'gap');await planned(z,'丁','2026-12-27');
+  for(const n of [2,3]){
+    if(n===3)await z.selectOption('#action','finish');
+    await z.fill('#note','记下结果');await z.click('#save');await atRev(z,n);
+  }
+  const {origin,p}=await peer(340);const posts:string[]=[];
+  p.on('request',r=>{if(r.method()!=='GET')posts.push(r.method())});
+  await p.clock.install({time:new Date('2026-12-27T15:59:50Z')});
+  await p.goto(origin+'/followup');await see(p,'#quick-open b','2');
+  await p.click('#quick-today');await p.fill('#search','甲');
+  await p.click('#items [data-item]');await atRev(p,1);
+  await p.fill('#note','明早继续确认');await p.context().setOffline(true);
+  await p.clock.fastForward(14000);
+  await see(p,'#desk-date','2026-12-28');
+  for(const [k,n] of Object.entries({open:2,today:1,late:1,closed:1}))assert.equal(await p.textContent('#quick-'+k+' b'),String(n));
+  assert.equal(await p.inputValue('#note'),'明早继续确认');
+  assert.equal(await p.inputValue('#search'),'甲');
+  assert.equal(await p.inputValue('#time'),'today');
+  assert.equal(await p.locator('#items button').count(),0);
+  await tick(p);await see(p,'#read-health',/暂时|中断/);
+  await p.context().setOffline(false);await tick(p,31,'/api/followup');
+  await p.waitForSelector('#read-health',{state:'hidden'});
+  assert.equal(await p.inputValue('#note'),'明早继续确认');
+  p.once('dialog',d=>d.accept());await p.click('#dismiss');
+  await p.locator('#empty button').press('Enter');await see(p,'#items','乙');
+  await p.click('#quick-today');assert.equal(await p.locator('#items button').count(),1);
+  assert.match(await p.innerText('#items'),/乙/);assert.ok(await fits(p));assert.deepEqual(posts,[]);
+});
+
+test('F40/F42/F44: two local ports share progress, unchanged probes preserve focus, never replace an active draft',async t=>{
+  const {run,tab,peer,list}=await setup(t);
+  const {p,origin}=await peer(335);
+  const methods:string[]=[];
+  p.on('request',r=>{if(r.url().includes('/api/followup'))methods.push(r.method()+' '+r.url().slice(origin.length))});
+  await p.clock.install();await p.goto(origin+'/followup');await see(p,'#empty','没有跟进事项');
+  const a=await run(await tab(),'02');await registration(a);await atRev(a,1);
+  await tick(p);await see(p,'#items','小赵');
+  const open=p.locator('#items button').first();await open.focus();
+  await tick(p);
+  assert.ok(await open.evaluate(b=>b===document.activeElement));
+  assert.equal(methods.filter(v=>v==='GET /api/followup').length,2);
+  await open.press('Enter');await atRev(p,1);
+  await p.fill('#due','2028-02-29');await p.fill('#note','保留这个草稿');
+  await a.fill('#owner','小方');await a.fill('#note','已核对活动');await a.click('#save');await atRev(a,2);
+  await tick(p);await see(p,'#new-revision',/小方.+第 2 版/);
+  assert.equal(await p.inputValue('#note'),'保留这个草稿');
+  assert.ok(await p.locator('#note').evaluate(el=>document.activeElement===el));
+  await a.selectOption('#action','finish');await a.fill('#note','核实结束');await a.click('#save');await atRev(a,3);
+  await tick(p);await see(p,'#new-revision',/第 3 版.+办结/);
+  assert.ok(await fits(p));
+  await p.locator('#load-revision').press('Enter');await atRev(p,3);
+  assert.equal(await p.inputValue('#action'),'reopen');assert.equal(await p.inputValue('#owner'),'小方');
+  assert.equal(await p.inputValue('#due'),'2028-02-29');assert.equal(await p.inputValue('#note'),'保留这个草稿');
+  assert.ok(!await p.isVisible('#new-revision'));assert.ok(await fits(p));
+  assert.equal((await list()).items[0].revision,3);
+  assert.equal(methods.some(v=>v.startsWith('POST')),false);
+});
+
+test('F41/F43/F46: a stale or malformed list or runtime cannot replace a verified view',async t=>{
+  const {run,tab,base,list}=await setup(t);
+  const a=await run(await tab(),'04');await registration(a);await atRev(a,1);
+  const old=await list();
+  await a.fill('#note','刚确认过的数值');await a.click('#save');await atRev(a,2);
+  const fresh=await list();
+  const p=await tab();await p.goto(base+'/followup');await see(p,'#items','刚确认过');
+  await p.click('#monitor summary');await see(p,'#runtime','共 2 条');
+  for(const payload of [old,{count:0,items:[]},{count:2,items:[...fresh.items,...fresh.items]},
+    {count:1,items:[{...fresh.items[0],note:'同版被替换'}]}]){
+    await p.route('**/api/followup',r=>r.fulfill({json:payload}),{times:1});
+    await p.click('#refresh');await see(p,'#read-health',/台账/);
+    assert.match(await p.textContent('#items')??'',/刚确认过/);
+    await p.click('#refresh');await p.waitForSelector('#read-health',{state:'hidden'});
+  }
+  await p.route('**/api/followup/stats',r=>r.fulfill({json:{totals:{items:1,events:999,closed:0}}}));
+  await p.click('#refresh');await see(p,'#read-health',/台账/);
+  assert.doesNotMatch(await p.innerText('#runtime'),/999|共 2 条/);
+  await p.unroute('**/api/followup/stats');
+  await p.click('#refresh');await see(p,'#runtime','共 2 条');
+  assert.equal(await p.isVisible('#read-health'),false);
+});
+
+test('F40/F44: pause timers when hidden, refresh on return and discard a late read after a manual refresh',async t=>{
+  const {run,tab,peer}=await setup(t);
+  const a=await run(await tab(),'02');await registration(a);await atRev(a,1);
+  const {origin,p}=await peer();
+  const calls:string[]=[];
+  p.on('request',r=>{if(r.url().includes('/api/followup'))calls.push(r.url().slice(origin.length))});
+  await p.clock.install();await p.goto(origin+'/followup');await see(p,'#items','小赵');
+  const visible=async(value:boolean)=>p.evaluate(shown=>{
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=>!shown});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },value);
+  await visible(false);await p.clock.fastForward(90000);
+  await a.fill('#note','开始处理订单');await a.click('#save');await atRev(a,2);
+  assert.deepEqual(calls,['/api/followup']);
+  await visible(true);await see(p,'#items','开始处理订单');
+  const gate=Promise.withResolvers<void>(),ready=Promise.withResolvers<void>();
+  t.after(()=>gate.resolve());
+  await p.route('**/api/followup/stats',async r=>{
+    const response=await r.fetch();
+    ready.resolve();await gate.promise;await r.fulfill({response});
+  },{times:1});
+  const answer=p.waitForResponse(r=>r.url().endsWith('/stats'));
+  await p.click('#monitor summary');await ready.promise;
+  await p.clock.fastForward(31000);
+  assert.equal(calls.filter(s=>s.endsWith('/stats')).length,1);
+  await a.fill('#note','有另一份进展');await a.click('#save');await atRev(a,3);
+  await p.click('#refresh');await see(p,'#runtime','共 3 条');
+  gate.resolve();await (await answer).finished();
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.match(await p.innerText('#items'),/有另一份进展/);
+  assert.match(await p.innerText('#runtime'),/共 3 条/);
+  assert.equal(await p.isVisible('#read-health'),false);
+});
+
+test('F41/F42: observing a revised source is not permission to change item history or drop an ongoing draft',async t=>{
+  const {run,tab,peer}=await setup(t);
+  const a=await run(await tab(),'04');await registration(a);await atRev(a,1);
+  const {origin,p}=await peer();
+  await p.clock.install();await p.goto(origin+'/followup');await see(p,'#items','小赵');
+  await p.click('#items button');await atRev(p,1);await p.fill('#note','继续整理上次活动细节');
+  await a.fill('#note','刚核实');await a.click('#save');await atRev(a,2);
+  await tick(p);await see(p,'#new-revision','第 2 版');
+  await p.route('**/api/followup/items/*',async r=>{
+    const res=await r.fetch(),data=await res.json();
+    data.history[0].note='此前登记被改动';
+    await r.fulfill({response:res,json:data});
+  },{times:1});
+  await p.click('#load-revision');await see(p,'#feedback',/台账/);
+  assert.equal(await p.inputValue('#note'),'继续整理上次活动细节');
+  assert.doesNotMatch(await p.innerText('#entries'),/被改动/);
+  await p.click('#load-revision');await atRev(p,2);
+  assert.equal(await p.inputValue('#note'),'继续整理上次活动细节');
+});
+
+test('F50: an already known update is reviewed without a POST and a read-only rebase does not manufacture a draft',async t=>{
+  const {run,tab,peer,list}=await setup(t);
+  const a=await run(await tab(),'02');await registration(a);await atRev(a,1);
+  const {origin,p}=await peer();
+  const writes:string[]=[],dialogs:string[]=[];
+  p.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname)});
+  p.on('dialog',async d=>{dialogs.push(d.type());await d.accept()});
+  await p.clock.install();await p.goto(origin+'/followup');await see(p,'#items','小赵');
+  await p.click('#items button');await atRev(p,1);
+  await a.fill('#note','开始核对价格');await a.click('#save');await atRev(a,2);
+  await tick(p);await see(p,'#new-revision','第 2 版');
+  await p.click('#load-revision');await atRev(p,2);await p.click('#dismiss');
+  assert.deepEqual(dialogs,[]);
+  await p.click('#items button');await atRev(p,2);
+  await p.fill('#note','保留我的说明');
+  await a.fill('#note','另一个人核实了活动时间');await a.click('#save');await atRev(a,3);
+  await tick(p);await see(p,'#new-revision','第 3 版');
+  await p.fill('#note','保留我的最新说明');
+  assert.equal(await p.innerText('#save'),'核对更新');
+  await p.click('#save');await see(p,'#conflict','另一个人核实了活动时间');
+  assert.deepEqual(writes,[]);
+  await p.click('#rebase');await atRev(p,3);
+  assert.equal(await p.inputValue('#note'),'保留我的最新说明');
+  assert.equal(await p.innerText('#save'),'补充记录');
+  await p.click('#save');await atRev(p,4);
+  assert.equal(writes.length,1);
+  assert.equal((await list()).items[0].revision,4);
 });

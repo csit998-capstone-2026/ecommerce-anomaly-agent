@@ -28,8 +28,8 @@ function change(s){
   return '日均销量'+(s.changeRatio>0?'上升':'下降')+' '+amount;
 }
 
-export function cards(rows,openItem,choose){
-  const today=localDay(),q={status:$('#phase').value,when:$('#time').value,text:$('#search').value};
+export function cards(rows,openItem,choose,today=localDay()){
+  const q={status:$('#phase').value,when:$('#time').value,text:$('#search').value};
   const filtered=filterRows(rows,q,today);
   const counts={open:0,closed:0,today:0,late:0};
   for(const r of rows){
@@ -158,7 +158,7 @@ export function inputState(){
   const key=$('#action').value;
   $('#due').disabled=key==='finish';text('#count',Array.from($('#note').value).length+' / 500');
   const batch=key==='attach'?Number($('#record').dataset.steps||0):0;
-  text('#save',batch?'依次关联 '+(batch+1)+' 份补查':actionName[key]??'保存');
+  text('#save',$('#record').hasAttribute('data-newer')?'核对更新':batch?'依次关联 '+(batch+1)+' 份补查':actionName[key]??'保存');
   text('#note-label',({finish:'核实结果与依据',reopen:'重新打开的原因',attach:'补查变化与下一步'})[key]??'跟进说明');
   text('#rule',batch?'按顺序各留一条记录，说明写在最后一版。':({create:'确认后在本机登记，原始报告请另行下载。',attach:'将保留之前的记录，并追加此次补查。',finish:'办结后停止复查提醒。',reopen:'重新打开后进入核实中。'})[key]??'保存后保留旧版，供后续查看。');
 }
