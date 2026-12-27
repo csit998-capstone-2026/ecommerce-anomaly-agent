@@ -1,4 +1,5 @@
-import {parseCsv,metricValue} from './daily-csv.js';
+import {METRIC_UNITS,parseCsv,metricValue} from './daily-csv.js';
+import {browserVersion,snapshotDigest} from './intake.js';
 
 const labels={
   units_sold:['销量','件'],paid_orders:['支付订单','单'],visitors:['访客','人'],
@@ -62,4 +63,38 @@ export function planSheetFill(raw,run,entries){
   }
   if(!same&&!Object.keys(fills).length)throw Error('请至少填入一条已核实的数值，空白仍表示未知。');
   return {fills,blanks,same};
+}
+
+// Match the full ordered input used in applySupplement. A digest of the complete
+// result, including untouched and unqueried metrics, must match the preview.
+export async function revisionCopy(original,preview){
+  if(await browserVersion(original)!==preview.parentVersion)throw Error('原版输入与当前报告不符，请选择本报告诊断时的完整 JSON。');
+  const input=structuredClone(original);
+  const {schemaVersion,caseId,storeId,skuId}=input.diagnosisCase;
+  const patch=JSON.parse(preview.body);
+  const mismatch=()=>Error('补查后的数据与预览版本不符，请重新预览。');
+  if(!patch.entries.length||patch.entries.length!==preview.changes.length)throw mismatch();
+  const pending=new Map(patch.entries.map(entry=>[entry.metric+'|'+entry.observedDate,entry]));
+  const source=patch.source.trim();
+  for(const {metric,observedDate} of preview.changes){
+    const key=metric+'|'+observedDate;
+    const entry=pending.get(key);
+    if(!entry||!Object.hasOwn(METRIC_UNITS,metric)||!Number.isFinite(entry.value))throw mismatch();
+    pending.delete(key);
+    let prior=-1;
+    for(const [index,row] of input.observations.entries()){
+      if(row.metric!==metric||row.observedDate!==observedDate)continue;
+      if(row.status==='ok'&&!(row.sourceUpdatedAt!=null&&Date.parse(row.sourceUpdatedAt)<Date.parse(observedDate+'T00:00:00Z'))){
+        throw Error('已有有效值，请先核对原表。');
+      }
+      if(row.source===source)prior=index;
+    }
+    const fresh={schemaVersion,caseId,storeId,skuId,metric,observedDate,source,
+      sourceUpdatedAt:patch.sourceUpdatedAt,fetchedAt:patch.fetchedAt,value:entry.value,unit:METRIC_UNITS[metric]};
+    const row={...fresh,status:'ok',observationId:'supplement-'+await snapshotDigest(JSON.stringify(fresh))};
+    if(prior===-1)input.observations.push(row);
+    else input.observations[prior]=row;
+  }
+  if(pending.size||await browserVersion(input)!==preview.inputVersion)throw mismatch();
+  return input;
 }

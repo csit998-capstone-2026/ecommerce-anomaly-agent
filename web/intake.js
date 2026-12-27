@@ -8,7 +8,10 @@ function normalized(value,depth=0){
   return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+normalized(value[k],depth+1)).join(',')+'}';
 }
 export async function browserVersion(data){
-  const bytes=new TextEncoder().encode(normalized(data));
+  return snapshotDigest(normalized(data));
+}
+export async function snapshotDigest(text){
+  const bytes=new TextEncoder().encode(text);
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
 }

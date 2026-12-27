@@ -1,4 +1,4 @@
-const METRIC_UNITS = Object.freeze({
+export const METRIC_UNITS = Object.freeze({
   units_sold: 'items',
   paid_orders: 'orders',
   visitors: 'visitors',

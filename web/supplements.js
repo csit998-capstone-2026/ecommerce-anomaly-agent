@@ -1,4 +1,4 @@
-import {reviewSheet,planSheetFill} from './review-sheet.js';
+import {reviewSheet,planSheetFill,revisionCopy} from './review-sheet.js';
 import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
 import { publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
@@ -50,7 +50,7 @@ export function createReviewDrafts(changed=()=>{}){
   };
 }
 
-export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile}){
+export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile,originalText,parseOriginal}){
   const drafts=createReviewDrafts(draftsChanged);
   let active=null;
   function render(run){
@@ -162,11 +162,64 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
     const proposal=node(form,'div',null,{id:'revision-proposal',hidden:''});
     const summary=node(proposal,'div',null);
     const confirm=button(proposal,'revision-confirm','确认并重新诊断',publish,true);
-    let epoch=0,draft=null,submitting=false;
+    const copyArea=node(proposal,'section',null,{class:'revision-archive'});
+    const copyButton=button(copyArea,'revision-copy','另存补查后的输入',()=>{
+      if(!live()||submitting||!draft||copyButton.disabled)return;
+      if(originalText(run.inputVersion))void saveCopy();
+      else localFile.click();
+    });
+    const localFile=node(copyArea,'input',null,{type:'file',id:'revision-original',hidden:'',accept:'.json,application/json'});
+    const helpCopy=node(copyArea,'small','本地副本含原表全部指标和本次补查，请妥善保管。下载不会提交。',{id:'revision-copy-help'});
+    const copyNote=node(copyArea,'p',null,{role:'status',id:'revision-copy-note'});
+    copyButton.setAttribute('aria-describedby',helpCopy.id+' '+copyNote.id);
+    let epoch=0,draft=null,submitting=false,copyTicket=0;
+    function describeCopy(){
+      const here=!!originalText(run.inputVersion);
+      copyButton.textContent=here?'另存补查后的输入':'选择原版 JSON 并另存';
+      copyButton.disabled=false;
+      copyNote.dataset.state='';
+      copyNote.textContent=here?'':'请提供版本 '+run.inputVersion.slice(0,12)+' 的完整原版输入，仅在本机核对。';
+    }
+    localFile.addEventListener('change',()=>{
+      const file=localFile.files[0];
+      localFile.value='';
+      if(file)void saveCopy(file);
+    });
+    async function saveCopy(file){
+      if(!draft||!live()||submitting)return;
+      const current=draft,ticket=++copyTicket;
+      const valid=()=>live()&&!submitting&&draft===current&&ticket===copyTicket;
+      copyButton.disabled=true;
+      copyNote.dataset.state='';
+      copyNote.textContent='正在本机核对原版和补查后的输入版本…';
+      try{
+        if(file&&(!/\.json$/i.test(file.name)||file.size>1024*1024))throw Error('请选择 1 MiB 以内的原版 JSON。');
+        const text=file?await readFile(file):originalText(run.inputVersion);
+        if(!valid())return;
+        const revised=await revisionCopy(parseOriginal(text),current);
+        if(!valid())return;
+        if(JSON.stringify(read())!==current.body||(!file&&originalText(run.inputVersion)!==text))throw Error('输入已变化，请重新预览。');
+        const blob=new Blob([JSON.stringify(revised)],{type:'application/json;charset=utf-8'});
+        if(blob.size>1024*1024)throw Error('副本超过 1 MiB，请缩短日期范围后重新导入。');
+        const address=URL.createObjectURL(blob);
+        try{
+          const link=document.createElement('a');
+          link.href=address;
+          link.download='diagnosis-revised-'+current.inputVersion.slice(0,12)+'.json';
+          link.click();
+        }finally{setTimeout(()=>URL.revokeObjectURL(address),1200)}
+        copyNote.textContent='已生成版本 '+current.inputVersion.slice(0,12)+' 的预览副本。仍需确认才会重新诊断。';
+      }catch(error){
+        if(valid()){
+          copyNote.dataset.state='error';
+          copyNote.textContent=(error.message||'无法核对输入。')+' 未生成副本。';
+        }
+      }finally{if(valid())copyButton.disabled=false}
+    }
     const path='/api/runs/'+encodeURIComponent(run.runId)+'/supplements';
     const headers={'Content-Type':'application/json','X-Input-Version':run.inputVersion};
     const components=[source,updated,fetched,...values.map(r=>r.input),preview,confirm,demo,clear,undo,
-      download,choose,upload,revert].filter(Boolean);
+      download,choose,upload,revert,copyButton,localFile].filter(Boolean);
     let beforeSheet;
     function showBatch(text,state=''){
       feedback.textContent=text;
@@ -265,7 +318,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       edit();restore(prev);remember(recover);
     }
     form.addEventListener('input',event=>{
-      if(event.target===upload||submitting||!live())return;
+      if(event.target===upload||event.target===localFile||submitting||!live())return;
       cleared=undefined;
       edit();remember();
     });
@@ -316,6 +369,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         if(!live()||epoch!==ticket)return;
         if(data.intentVersion!==expected)throw Error('mismatch');
         draft={...data,body};
+        describeCopy();
         node(summary,'strong','共补充 '+payload.entries.length+' 条 · '+payload.source);
         for(const e of payload.entries)node(summary,'p',e.observedDate+'　'+metrics[e.metric]+'　'+e.value+(e.metric==='promotion_active'?'':' '+units[e.metric]));
         announce('确认后将新建报告，请核对日期和数值。');
@@ -333,6 +387,8 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
       if(!key){announce(pendingLimit,'error');return}
       submitting=true;
+      copyTicket++;
+      copyNote.textContent='';
       components.forEach(el=>el.disabled=true);
       announce('正在提交复核…');
       try{

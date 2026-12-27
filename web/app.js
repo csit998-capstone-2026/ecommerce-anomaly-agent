@@ -118,6 +118,14 @@ setUpReceipts($('#pending-receipts'),{request:fetchJson,changed:showSubmissionSc
 const renderReview = createReviewPanel($('#review-panel'),{
   metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory, readFile:fileText,
   open:(id,version)=>openHistoryRun(id,version,true),
+  originalText:version=>currentView.validation?.inputVersion===version&&
+    currentView.validatedBody===currentView.datasetBody?currentView.validatedBody:null,
+  parseOriginal:text=>{
+    const data=parseUniqueJson(text);
+    const issue=fileIssue(data);
+    if(issue)throw Error(describeIssue(issue));
+    return data;
+  },
   draftsChanged:()=>{if(currentView.history)renderRunHistory(currentView.history)}
 });
 function showStep(n) {
