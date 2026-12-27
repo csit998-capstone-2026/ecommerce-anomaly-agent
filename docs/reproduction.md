@@ -104,4 +104,8 @@ node scripts/operator-soak.ts --run operator-mycheck 2270 30000 --local-tokenize
 node scripts/operator-soak.ts --check operator-mycheck
 ```
 
+只想核对某份原始记录中成功报告和底层工具调用数，可以用 `node scripts/service-replay.ts eval/archive/operator-interrupted.ndjson`。命令会从新启动的服务中分别请求 13 份固定输入。它不会对整个批次给出通过结论。原先中断的一版只与当前版的 12 份报告一致，另 1 份涉及 11 月 4 日缺价格的描述，旧版误把当天的促销记录也列为缺失。两版读取次数均相同。详情见[复查协议](../specs/002-operator-reliability/service-replay.md)。
+
+运行 `node scripts/service-publication.ts --preview dist/soak-preview interrupted eval/archive/operator-interrupted.ndjson` 可对这份旧记录生成离线预览。请先确保父目录 `dist` 已存在，子目录没有使用过。预览会标注中断或未完成，不能代替完整交付核对。
+
 另开终端可执行 `node scripts/inspect-soak.ts eval/results/operator-mycheck.ndjson` 只读查看进度。未完成时返回码 2。中断的片段保留为排错材料，不拼接成一次连续运行。前一轮的[中断记录](../eval/archive/operator-interrupted.ndjson)单独保留。

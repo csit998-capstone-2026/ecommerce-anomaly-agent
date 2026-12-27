@@ -33,7 +33,8 @@
   function displayMetric(){
     const item=current(),metric=$('measure').querySelector('input:checked').value;
     const unit=['heap','rss'].includes(metric)?' MiB':' ms';
-    $('measure-info').textContent=info[metric]+' 按从小到大取第 ⌈轮数 × 95%⌉ 项为 P95，再取整显示。';
+    $('measure-info').textContent=info[metric]+
+      ' 从小到大排序，P95 取轮数乘以 95% 后向上取整的位置。少于 100 轮时，P99 就是最大值。表内读数四舍五入。';
     const list=Object.entries(labels).map(([key,name])=>[name,item.durations[key]]);
     list.push(['全部',item.overall]);
     const peak=Math.max(1,...list.map(([,v])=>v[metric]?.p95||0));
@@ -91,6 +92,11 @@
     $('explain').textContent='每轮都取消 1 个排队任务。预设失败包括执行异常 '+fmt(x.durations.error.n)+' 次、报告错配 '+fmt(x.durations.inconsistent.n)+' 次、超时 '+fmt(x.durations.timeout.n)+' 次。';
     dataList('reuse',[['并发请求',fmt(s.concurrentCopies)],['新任务',fmt(s.firstAccepted)],['直接复用',fmt(s.concurrentReplays)]]);
     dataList('safety',[['底层读取',fmt(x.reads.total)+' 次'],['终态再查',fmt(s.afterEndReplays)+' 次'],['过期后新受理',fmt(s.renewals)+' 次'],['轮末占用归零',fmt(s.idleChecks)+' 轮']]);
+    const comparison=x.comparison;
+    $('replay-note').hidden=!comparison;
+    $('replay-note').textContent=comparison?
+      '独立复算 '+comparison.reports+' 份固定输入，'+comparison.matching+' 份成功报告与当前服务一致，'+
+      comparison.sameReads+' 份读取次数相同。核对同一实现的返回，不能判定真实经营原因。':'';
     $('coverage').textContent=x.combinations+' / 65 种组合';
     paragraphs('accounting',
       '共收到 '+fmt(s.http)+' 个 HTTP 响应。每轮健康检查与概览各 1 次，扣除后运行概览计入 '+fmt(s.counted)+' 次。',
