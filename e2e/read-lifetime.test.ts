@@ -63,6 +63,7 @@ for(const lane of ['job','direct'])for(const ending of ['return','reject']){
       await p.click('#operations>summary');
       await p.locator('#operations-tools').filter({hasText:/访客/}).waitFor();
       await p.click('#operations-tools summary');
+      assert.match(await p.innerText('#operations-advice'),/退出.*近期任务/s);
       assert.match(await p.innerText('#operations-load'),/1 个.*退出/);
       assert.match(await p.innerText('#operations-tools'),/在途 1 次.*等待退出 1 次/);
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth+1));

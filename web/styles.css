@@ -70,7 +70,11 @@ button:disabled, .import-button:has(input:disabled) { cursor: not-allowed; opaci
 .sidebar-bottom p { color: var(--color-muted-foreground); font-size: 13px; }
 .main-content { width: calc(100% - 246px); max-width: 1640px; padding: 0 40px 40px; }
 .workspace-view[hidden] { display: none; }
-.topbar { min-height: 76px; height: auto; border-color: var(--color-border); }
+.topbar { min-height: 76px; height: auto; border-color: var(--color-border); container-type:inline-size; }
+.breadcrumb .breadcrumb-prefix, .breadcrumb #breadcrumb-current {padding:0}
+@container (max-width: 550px) {
+  .breadcrumb-prefix { display:none; }
+}
 .breadcrumb { color: var(--color-muted-foreground); font-size: 14px; }
 .breadcrumb span { color: var(--color-muted-foreground); }
 .updated-at { color: var(--color-muted-foreground); font-size: 13px; }

@@ -147,7 +147,84 @@ function validReads(adapters,capacity,count){
   return pending===active&&total===calls;
 }
 
-export function validOperations(data) {
+const requestFields=['total','active','responded','rejected','failed','disconnected'];
+function validDuration(row,samples){
+  return !!row&&row.samples===samples&&(samples===0?row.p50===null&&row.p95===null:
+    Number.isSafeInteger(row.p50)&&Number.isSafeInteger(row.p95)&&row.p50>=0&&row.p95>=row.p50);
+}
+function validRequests(http,count){
+  const {operations,issues,counts,window,unit,issueLimit}=http;
+  if(unit!=='ms'||!count(window,issueLimit)||!window||!issueLimit||!Array.isArray(operations)||!Array.isArray(issues)||
+     issues.length!==Math.min(issueLimit,counts.rejected+counts.failed+counts.disconnected))return false;
+  const totals=Object.fromEntries(requestFields.map(key=>[key,0]));
+  const remaining=new Map();
+  for(const row of operations){
+    const n=row?.counts;
+    if(!n||typeof row.operation!=='string'||!Object.hasOwn(operationNames,row.operation)||remaining.has(row.operation)||
+       !count(...requestFields.map(key=>n[key]))||n.total!==n.active+n.responded+n.rejected+n.failed+n.disconnected||
+       !validDuration(row.latency,Math.min(window,n.responded+n.failed+n.rejected)))return false;
+    for(const key of requestFields)totals[key]+=n[key];
+    remaining.set(row.operation,{...n});
+  }
+  if(!requestFields.every(key=>totals[key]===counts[key]))return false;
+  const ids=new Set();
+  for(const issue of issues){
+    if(!issue||Object.keys(issue).length!==6||typeof issue.id!=='string'||!requestReference({requestId:issue.id})||
+       ids.has(issue.id)||typeof issue.at!=='string'||!Number.isFinite(Date.parse(issue.at))||
+       !count(issue.elapsedMs)||!remaining.has(issue.operation))return false;
+    const code=issue.status;
+    if(code!==null&&(!count(code)||code<400||code>599))return false;
+    if(typeof issue.reason!=='string'||(code===null)!==(issue.reason==='interrupted')||
+      !(Object.hasOwn(remedies,issue.reason)||issue.reason==='unknown'))return false;
+    const type=code===null?'disconnected':code>=500?'failed':'rejected';
+    if(--remaining.get(issue.operation)[type]<0)return false;
+    ids.add(issue.id);
+  }
+  return true;
+}
+
+function validDetails(data,count){
+  const {capacity:c,ingress:i,counts:n,direct:d,latency:l,adapters:a,keys:k,integrity:v,receipts:r}=data;
+  if(!i||!v?.reasons||!r||!data.sharing||!a?.physical||!a.metrics||l?.unit!=='ms'||a.unit!=='us'||
+      !count(c.peak,n.revisions,n.queueTimedOut,n.rejected,n.preconditionFailed,n.conflicts,k.reclaimed,k.rejected,
+        d.disconnected,d.timedOut,d.shutDown,d.rejected,i.active,i.peak,i.limit,i.accepted,i.failed,i.rejected,
+        r.found,r.unknown,r.gone,r.conflicts,a.window,l.window,l.queue?.samples))return false;
+  if(c.maxConcurrent<1||c.maxConcurrent>c.maxRecords||c.peak<c.occupied||c.peak>c.maxConcurrent||
+     !i.limit||i.active>i.peak||i.peak>i.limit||i.peak>i.accepted||i.failed+i.active>i.accepted||
+     d.disconnected+d.timedOut+d.shutDown>d.failed||n.queueTimedOut>n.timedOut||n.revisions>n.accepted||
+     (k.protected>0?!count(k.nextReleaseMs):k.nextReleaseMs!==null))return false;
+  const samples=l.queue.samples;
+  // Cancellations before admission to a worker and queue deadlines do not enter this window.
+  if(!l.window||!a.window||samples>Math.min(l.window,n.completed+n.failed+n.cancelled-n.queueTimedOut)||
+     samples<Math.min(l.window,n.completed)||!validDuration(l.queue,samples)||!validDuration(l.run,samples))return false;
+  if(Object.keys(a.metrics).length!==Object.keys(names).length)return false;
+  for(const key of Object.keys(names)){
+    const m=a.metrics[key];
+    if(!m||!count(m.rows)||!validDuration(m.duration,Math.min(a.window,m.calls-m.active)))return false;
+  }
+  const reasons=['shape','version','length','member','content'].map(key=>v.reasons[key]);
+  return count(v.checked,v.rejected,v.verified,v.recovered,v.empty,v.reordered,...reasons)&&
+    v.checked===v.verified+v.rejected&&v.checked<=a.calls&&v.recovered<=Math.min(v.rejected,v.verified)&&
+    v.reordered+v.empty<=v.verified&&reasons.reduce((n,m)=>n+m,0)===v.rejected&&validRequests(data.http,count);
+}
+
+export function operationsAdvice(data){
+  const {capacity:c,keys:k,ingress:i,adapters:a}=data;
+  if(c.draining||a.physical.draining)
+    return {title:'后台读取或任务仍在退出',hint:'请先在近期任务核对受理情况，等待资源释放后再试。',warn:true};
+  if(i.active>=i.limit)
+    return {title:'文件接收已占满',hint:'请保留已选文件，稍后重新预检。',warn:true};
+  if(!k.available)
+    return {title:'提交回执暂时已满',hint:'先在近期任务找回原报告，再等待回执名额释放。',warn:true};
+  if(c.queued||c.occupied>=c.maxConcurrent)
+    return {title:c.queued?'已有任务排队':'执行名额已占满',hint:'已提交的任务无需重发。可在近期任务查看进度。',warn:true};
+  if(c.occupied)
+    return {title:'诊断执行中',hint:'等待执行结束即可，可在近期任务查看进度。',warn:false};
+  return {title:'当前有空余执行名额',hint:'可继续预检和诊断。',warn:false};
+}
+
+// A reduced snapshot can be used by isolated accounting tests. The panel requires every detail.
+export function validOperations(data,full=false) {
   if(!data||!Number.isFinite(Date.parse(data.startedAt)))return false;
   const {capacity:c,counts:n,direct:d,keys:k,sharing:s}=data;
   const h=data.http?.counts;
@@ -168,20 +245,38 @@ export function validOperations(data) {
       s.retainedAliases<=s.aliasLimit&&s.refused+k.rejected<=n.rejected&&k.retained<k.limit&&
       k.retained>=s.retainedAliases&&s.retainedAliases<=s.activeJoins+s.reportJoins&&k.retained-s.retainedAliases<=c.retained&&
       (s.retainedAliases===0||k.retained>s.retainedAliases))&&
-    h.total===h.active+h.responded+h.rejected+h.failed+h.disconnected);
+    h.total===h.active+h.responded+h.rejected+h.failed+h.disconnected&&(!full||validDetails(data,count)));
 }
 
 export function operationsChange(previous,current) {
-  if(!previous)return '首次读取，以下为本次启动以来的运行记录。';
+  if(!previous)return '首次读取，刷新后可查看新增记录。';
   if(previous.startedAt!==current.startedAt)return '本地服务已重启，计数重新开始。旧任务可能已失效，请刷新近期任务。';
-  const names=['completed','failed','cancelled','replayed'];
-  const diff=names.map(k=>current.counts[k]-previous.counts[k]);
-  const joins=['activeJoins','reportJoins'].map(key=>
-    previous.sharing&&current.sharing?current.sharing[key]-previous.sharing[key]:0);
-  if([...diff,...joins].some(n=>n<0))throw Error('Operating counters regressed');
-  if(!diff.some(Boolean)&&!joins.some(Boolean))return '自上次读取以来，没有新增终态任务或重复提交。';
-  return '自上次读取以来，完成 '+diff[0]+' 项，失败 '+diff[1]+' 项，取消 '+diff[2]+' 项，同键复用 '+diff[3]+' 次。'+
-    (joins.some(Boolean)?'加入进行中任务 '+joins[0]+' 次，复用同版报告 '+joins[1]+' 次。':'');
+  function changes(a,b,keys){
+    if(!a||!b)return keys.map(()=>0);
+    return keys.map(key=>{
+      // Older partial snapshots have no delta for counters they did not expose.
+      // Live responses have already passed the full schema and accounting checks.
+      if(a[key]===undefined||b[key]===undefined)return 0;
+      const delta=b[key]-a[key];
+      if(!Number.isSafeInteger(delta)||delta<0)throw Error('Operating counters regressed');
+      return delta;
+    });
+  }
+  const diff=changes(previous.counts,current.counts,['completed','failed','cancelled','replayed','accepted','rejected',
+    'timedOut','evictions','queueTimedOut','conflicts','preconditionFailed','revisions']);
+  const joins=changes(previous.sharing,current.sharing,['activeJoins','reportJoins','refused','guardedCancels']);
+  const issues=changes(previous.http?.counts,current.http?.counts,['rejected','failed','disconnected','total','responded']);
+  for(const [part,keys] of [
+    ['ingress',['accepted','failed','rejected','peak']],['direct',['accepted','completed','failed','rejected']],
+    ['keys',['reclaimed','rejected']],['integrity',['checked','rejected','verified','empty','recovered','reordered']],
+    ['adapters',['calls']],['receipts',['found','unknown','conflicts','gone']],
+  ])changes(previous[part],current[part],keys);
+  const tasks=diff.slice(0,4).some(Boolean)||joins[0]||joins[1];
+  const alerts=issues.slice(0,3).some(Boolean);
+  if(!tasks&&!alerts)return '自上次读取以来，没有新增终态任务、重复提交或异常请求。';
+  return '自上次读取以来，'+(tasks?'完成 '+diff[0]+' 项，失败 '+diff[1]+' 项，取消 '+diff[2]+' 项，同键复用 '+diff[3]+' 次。':'')+
+    (joins[0]||joins[1]?'加入进行中任务 '+joins[0]+' 次，复用同版报告 '+joins[1]+' 次。':'')+
+    (alerts?'请求被拒 '+issues[0]+' 次，服务异常 '+issues[1]+' 次，断开 '+issues[2]+' 次。可展开「请求排查」查看。':'');
 }
 
 export function operationsPanel(fetchJson) {
@@ -195,6 +290,7 @@ export function operationsPanel(fetchJson) {
   const requests=document.querySelector('#operations-http');
   const live=document.querySelector('#operations-live');
   const change=document.querySelector('#operations-change');
+  const advice=document.querySelector('#operations-advice');
   const view=document.querySelector('#view-workbench');
   const visible=()=>box.open&&!view.hidden&&!document.hidden;
   let epoch=0,enabled=false,busy=false,wanted=false,timer,previous=null;
@@ -204,6 +300,7 @@ export function operationsPanel(fetchJson) {
     showRequests(requests);
     keys.hidden=true;keys.textContent='';
     audit.hidden=true;audit.textContent='';
+    advice.hidden=true;advice.replaceChildren();
     change.textContent=load.textContent=stamp.textContent='';
   }
   function plan(){
@@ -232,8 +329,14 @@ export function operationsPanel(fetchJson) {
       const data=await fetchJson('/api/operations');
       if(turn!==epoch||!visible())return;
       inconsistent=true;
-      if(!validOperations(data))throw Error('Inconsistent snapshot');
+      if(!validOperations(data,true))throw Error('Inconsistent snapshot');
       change.textContent=operationsChange(previous,data);
+      const message=operationsAdvice(data);
+      const title=document.createElement('strong');
+      title.textContent=message.title;
+      advice.replaceChildren(title,' '+message.hint);
+      advice.classList.toggle('warning',message.warn);
+      advice.hidden=false;
       const {capacity:c,counts:n,latency:d}=data;
       const lines=[
         ['并发占用',c.occupied+' / '+c.maxConcurrent],
@@ -253,17 +356,20 @@ export function operationsPanel(fetchJson) {
       showAdapters(details,data.adapters);
       showRequests(requests,data.http);
       const k=data.keys;
-      keys.hidden=!k;
+      keys.hidden=false;
       const shared=data.sharing;
-      keys.classList.toggle('warning',k?.available===0||!!shared&&shared.retainedAliases===shared.aliasLimit);
-      keys.textContent=k?'提交回执 · 已关联 '+k.retained+' 项，淘汰后保护 '+k.protected+' 项，可用 '+k.available+' / '+k.limit+
-        ' 项。已回收 '+k.reclaimed+' 项，因保护记录已满拒绝 '+k.rejected+' 次。'+
-        (shared?'共享回执 '+shared.retainedAliases+' / '+shared.aliasLimit+' 项，因共享上限拒绝 '+shared.refused+' 次。':'')+
-        (k.nextReleaseMs===null?'':'预计约 '+Math.max(1,Math.ceil(k.nextReleaseMs/1000))+' 秒后释放下一项。'):'';
+      keys.classList.toggle('warning',!k.available||shared.aliasLimit>0&&shared.retainedAliases===shared.aliasLimit);
+      keys.textContent=['提交回执','已关联 '+k.retained+' 项',k.protected?'淘汰后保护 '+k.protected+' 项':'',
+        '可用 '+k.available+' / '+k.limit+' 项',k.reclaimed?'已回收 '+k.reclaimed+' 项':'',
+        k.rejected?'保护记录已满，拒绝 '+k.rejected+' 次':'',
+        shared.retainedAliases||shared.refused?'共享回执 '+shared.retainedAliases+' / '+shared.aliasLimit+' 项':'',
+        shared.refused?'共享上限拒绝 '+shared.refused+' 次':'',
+        k.nextReleaseMs===null?'':'预计约 '+Math.max(1,Math.ceil(k.nextReleaseMs/1000))+' 秒后释放下一项'
+      ].filter(Boolean).join(' · ');
       const check=data.integrity;
       audit.hidden=!check?.checked;
-      audit.textContent=audit.hidden?'':['核对 '+check.checked+' 批','一致 '+check.verified+' 批','拒绝 '+check.rejected+' 批',
-        '重新核对通过 '+check.recovered+' 次',check.empty?'原表无对应记录 '+check.empty+' 批':'',
+      audit.textContent=audit.hidden?'':['核对 '+check.checked+' 批','一致 '+check.verified+' 批',check.rejected?'拒绝 '+check.rejected+' 批':'',
+        check.recovered?'重新核对通过 '+check.recovered+' 次':'',check.empty?'原表无对应记录 '+check.empty+' 批':'',
         check.reordered?'已恢复原表顺序 '+check.reordered+' 批':''].filter(Boolean).join(' · ');
       const direct=data.direct;
       const ingress=data.ingress;
@@ -273,15 +379,18 @@ export function operationsPanel(fetchJson) {
         data.sharing?.guardedCancels?'共享取消提醒 '+data.sharing.guardedCancels+' 次':'',
         data.receipts?.found?'核对找回 '+data.receipts.found+' 次':'',
         n.revisions?'复核提交 '+n.revisions+' 次':'',
-        '后台拒绝 '+n.rejected+' 次','同步执行中 '+direct.active+' 个','同步拒绝 '+direct.rejected+' 次',
-        '正在接收 '+ingress.active+' / '+ingress.limit+' 份','接收拒绝 '+ingress.rejected+' 次',
-        '版本或键冲突 '+(n.conflicts+n.preconditionFailed)+' 次',n.queueTimedOut?'排队超时 '+n.queueTimedOut+' 次':'',
+        n.rejected?'后台拒绝 '+n.rejected+' 次':'',direct.active?'同步执行中 '+direct.active+' 个':'',
+        direct.rejected?'同步拒绝 '+direct.rejected+' 次':'',
+        ingress.active?'正在接收 '+ingress.active+' / '+ingress.limit+' 份':'',ingress.rejected?'接收拒绝 '+ingress.rejected+' 次':'',
+        n.conflicts+n.preconditionFailed?'版本或键冲突 '+(n.conflicts+n.preconditionFailed)+' 次':'',
+        n.queueTimedOut?'排队超时 '+n.queueTimedOut+' 次':'',
       ]:[];
       load.classList.toggle('warning',!!c.draining);
       load.textContent=(c.draining?c.draining+' 个已结束的诊断仍在等待后台退出，暂时占用执行名额。':'')+limits.filter(Boolean).join(' · ');
+      load.hidden=!load.textContent;
       stamp.textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 计数自本次启动起累计。耗时统计最近 '+
         d.run.samples+' 个已执行的终态任务，P95 表示其中约 95% 的耗时不超过该值。';
-      previous={startedAt:data.startedAt,counts:n,sharing:data.sharing};
+      previous=data;
     }catch{
       if(turn!==epoch||!visible())return;
       withdraw();

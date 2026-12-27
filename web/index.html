@@ -34,7 +34,7 @@
 
       <main id="main" class="main-content">
         <header class="topbar">
-          <div class="breadcrumb">电商经营异常诊断 <span>/</span> <span id="breadcrumb-current">智能问答</span></div>
+          <div class="breadcrumb"><span class="breadcrumb-prefix">电商经营异常诊断 <span>/</span></span><span id="breadcrumb-current">智能问答</span></div>
           <div class="top-actions">
             <span id="api-status" class="status-pill loading"><span class="status-dot"></span>正在加载</span>
             <span id="updated-at" class="updated-at">—</span>
@@ -112,6 +112,7 @@
             <details id="operations" aria-busy="false">
               <summary>运行状况</summary>
               <div class="operations-detail">
+                <p id="operations-advice" hidden></p>
                 <header class="operations-heading">
                   <p id="operations-change"></p>
                   <label for="operations-live"><input type="checkbox" id="operations-live" /> 每 5 秒刷新</label>

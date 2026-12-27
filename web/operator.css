@@ -23,6 +23,9 @@ body { color:var(--ink); background:#f7f9fc; }
   flex-wrap:wrap;margin:0 0 14px;padding:0 0 8px;border-bottom:1px solid var(--line)}
 .operations-heading label {display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-size:14px;color:#345074}
 #operations-live {width:17px;height:17px;margin:0;accent-color:#2454d9}
+#operations-advice {margin:0 0 8px;padding:10px 12px;line-height:1.65;background:#eef5ff;color:#284c76;border-radius:8px;font-size:14px}
+#operations-advice strong {margin-right:.4em}
+#operations-advice.warning {background:#fff5e4;color:#764000}
 #operations-change {flex:1 1 300px;color:#274d80;font-size:14px;margin:0;line-height:1.6}
 #operations-stats { display:grid; grid-template-columns:repeat(4,1fr); margin:0;gap:12px; }
 #operations-stats dt {color:var(--secondary);font-size:13px;}

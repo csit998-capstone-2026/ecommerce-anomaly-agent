@@ -98,6 +98,41 @@ test('R84: several clicks in flight produce one follow-up and a closed disclosur
   assert.equal(await page.locator('#operations-stats dd').count(),0);
   assert.equal(requests.length,3);
 });
+test('R226: advice follows valid snapshots and the operator keeps the original report on recovery',async t=>{
+  const {page,call}=await open(t);
+  await page.setViewportSize({width:320,height:680});
+  await page.click('#demo-run');await page.waitForSelector('#report-link');
+  const original=await page.getAttribute('#report-link','href');
+  await page.press('#operations>summary','Enter');await ready(page);
+  const advice=page.locator('#operations-advice');
+  assert.match(await advice.innerText(),/有空余/);
+  assert.equal(await page.isVisible('#operations-load'),false);
+  for(const area of ['keys','integrity'])assert.doesNotMatch(await page.innerText('#operations-'+area),/拒绝 0|通过 0|已回收 0/);
+  assert.match(await page.innerText('#operations-keys'),/已关联.*可用/);
+  assert.match(await page.innerText('#operations-integrity'),/一致/);
+  const result=await call('/api/datasets/validate',{});
+  assert.equal(result.status,400);
+  await page.click('#operations-refresh');
+  await page.locator('#operations-change').filter({hasText:/请求被拒 1 次/}).waitFor();
+  assert.match(await advice.innerText(),/有空余/);
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.route('**/api/operations',async r=>{
+    const data=await (await r.fetch()).json();
+    data.http.operations[0].latency.samples++;
+    await r.fulfill({json:data});
+  },{times:1});
+  await page.click('#operations-refresh');
+  await page.locator('#operations-stamp').filter({hasText:/不一致/}).waitFor();
+  assert.equal(await advice.isVisible(),false);
+  assert.equal(await advice.textContent(),'');
+  assert.equal(await page.locator('#operations-issues li').count(),0);
+  await page.click('#operations-refresh');await ready(page);
+  assert.match(await advice.innerText(),/有空余/);
+  assert.doesNotMatch(await page.innerText('#operations-change'),/请求被拒/);
+  await page.press('#operations>summary','Enter');
+  await page.waitForFunction(()=>document.querySelector('#operations-advice')?.textContent==='');
+  assert.equal(await page.getAttribute('#report-link','href'),original);
+});
 test('R85/R86: bad counters are withdrawn; restart changes the baseline without replacing the diagnosis',async t=>{
   const {page}=await open(t);
   await page.click('#demo-run');await page.waitForSelector('#report-link');

@@ -128,6 +128,14 @@ test('public historical replay preserves gaps, provenance and the reason for wit
     await page.setViewportSize({width,height:768});
     await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1,undefined,{timeout:2000});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'overflow at '+width);
+    assert.ok(await page.evaluate(()=>{
+      const label=document.querySelector('#breadcrumb-current')!;
+      const title=document.querySelector('.breadcrumb')!;
+      const badge=document.querySelector('#api-status')!;
+      return label.getClientRects().length===1&&label.getBoundingClientRect().width>0&&
+        title.getBoundingClientRect().height<=badge.getBoundingClientRect().height&&
+        title.getBoundingClientRect().right<=badge.getBoundingClientRect().left;
+    }),'broken section name at '+width);
   }
 });
 
