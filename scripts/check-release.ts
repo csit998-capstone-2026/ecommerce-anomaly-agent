@@ -27,6 +27,7 @@ export const checks=[
   ['scripts/standalone-site.ts','--check'],
   ['scripts/local-parity-study.ts','--check'],
   ['scripts/compact-study.ts','--check'],
+  ['scripts/revision-study.ts','--check'],
   ['scripts/retail-display.ts','--check'],
   ['scripts/desk-origin/replay.ts','--check'],
   ['scripts/desk-contention.ts','--check'],

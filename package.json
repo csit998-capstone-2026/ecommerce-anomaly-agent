@@ -11,6 +11,8 @@
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
     "repeat:copies": "node scripts/copy-study.ts --repeat",
+    "check:revisions": "node scripts/revision-study.ts --check",
+    "reproduce:revisions": "node scripts/revision-study.ts --reproduce && node scripts/revision-study.ts --check",
     "check:compact": "node scripts/compact-study.ts --check",
     "reproduce:compact": "node scripts/compact-study.ts --reproduce && node scripts/compact-study.ts --check",
     "check:local": "node scripts/standalone-site.ts --check && node scripts/local-parity-study.ts --check",
