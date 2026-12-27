@@ -65,10 +65,15 @@ test('W06/W08–10: offline keyboard, a fragile week, rescheduled review, an inc
   await p.fill('#post-start','2026-02-22');
   assert.equal(await visible(p,'result'),false);assert.equal(await p.isChecked('#post-confirm'),false);
   await compare(p);await hit(p,'result','两周');assert.equal(await p.getAttribute('#post-result','data-status'),'steady');
+  await hit(p,'result','不预测后续销量');await hit(p,'result','不会自动办结');
+  await hit(p,'result','按计划核对下一周');
+  await p.emulateMedia({media:'print'});await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));
+  for(const s of ['不预测后续销量','不会自动办结','按计划核对下一周'])await hit(p,'paper',s);
+  await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await p.emulateMedia({media:'screen'});
   await p.fill('#post-settled','2026-03-05');await compare(p);await hit(p,'result','2026-03-07');
   assert.equal(await p.getAttribute('#post-result','data-status'),'waiting');
   await p.emulateMedia({media:'print'});await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));
-  await hit(p,'paper','2026-03-07');
+  await hit(p,'paper','2026-03-07');await hit(p,'paper','不预测后续销量');
   assert.doesNotMatch(await p.innerText('body'),/选择日报|换一份|晨光杯/);
   await p.evaluate(()=>dispatchEvent(new Event('afterprint')));await p.emulateMedia({media:'screen'});
   await p.click('#post-reset');assert.equal(await visible(p,'result'),false);
@@ -140,7 +145,7 @@ test('W08/W10: paper must contain the same item, both week totals, exact two-wee
   await p.click('#post-from-saved');await p.click('#post-demo');await compare(p);
   await p.emulateMedia({media:'print'});await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));
   const text=await p.innerText('body');
-  for(const part of ['保温壶-02','384','397','781','55.79','276','02/18','2026-02-15','2026-02-28','不能证明'])
+  for(const part of ['保温壶-02','384','397','781','55.79','276','02/18','2026-02-15','2026-02-28','不能证明','不会自动办结','不预测后续销量'])
     assert.ok(text.includes(part),part);
   assert.doesNotMatch(text,/用已存报告|合成复查日报|晨光杯|主导航|多商品巡检/);
   assert.equal(text.split('2026-02-15').length,2);

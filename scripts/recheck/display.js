@@ -13,7 +13,7 @@ const psAction=(key,text,action,cls='ps-button')=>{
   node.type='button';node.onclick=action;return node;
 };
 const psVerdicts={
-  steady:['两周都在筛查线以上','每周各去掉任意一天和对应的对照日，结论都没变。可继续观察日常销量。'],
+  steady:['两周都在筛查线以上','依次去掉一天和对应的对照日，两周的判断都没变。记录本次结果，按计划核对下一周的日报。'],
   fragile:['两周均过线，但判断受单日影响','下列日期会改变当周判断。请核实活动、大单或补录，并补看下一周。'],
   limited:['两周均过线，对照过于集中','去掉部分日期后对照期没有成交。换用成交分布更完整的整周再查。'],
   relapse:['首周过线，次周又回落','请核对第二周的库存、访客和活动记录。单看两周合计可能看不到回落。'],
@@ -21,7 +21,7 @@ const psVerdicts={
   below:['两周都仍在筛查线或以下','核对有无持续缺货或访客下降，再用最新日报重新诊断。'],
   waiting:['两周尚未查齐','请按下方日期补齐成交件数或等待结算。已查齐的整周单独展示。']
 };
-const psNote='只复查销量。超过筛查线不代表每天恢复，也不能证明处理措施有效。';
+const psNote='只看所选两周，不预测后续销量，也不能证明措施有效。复查不会自动办结。';
 const psDayState=x=>x.state==='later'?'待结算':x.state==='missing'?'缺报':psNum(x.value);
 const psDaily=x=>'周'+'日一二三四五六'[x.dow];
 const psOmit=(week,x)=>{

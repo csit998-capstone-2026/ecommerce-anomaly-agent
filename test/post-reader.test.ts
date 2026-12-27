@@ -25,6 +25,10 @@ test('W09/W10: both views are derived from the same parser, sample and decision 
   assert.ok((await readFile('scripts/followup/ui/bridge.js','utf8')).includes(live));
   for(const code of [html,live]){
     assert.doesNotMatch(code,/localStorage|sessionStorage|indexedDB|eval\(|\.innerHTML\s*=|document\.write|new Function\(/);
+    assert.match(code,/不预测后续销量/);
+    assert.match(code,/不会自动办结/);
+    assert.match(code,/按计划核对下一周/);
+    assert.doesNotMatch(code,/retail-confirmation|4,653|49\.2%/);
     assert.ok(code.includes('function reviewSales(')&&code.includes('function readLater('));
   }
   assert.ok(Buffer.byteLength(html)<370000);
