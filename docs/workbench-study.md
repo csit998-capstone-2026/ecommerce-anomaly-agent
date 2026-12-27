@@ -40,3 +40,5 @@ node --test --test-concurrency=2 e2e/rechecks.test.ts e2e/assistant-pair.test.ts
 [预设条件与补充说明](../specs/002-operator-reliability/workbench-study.md) · [复查约定](../specs/002-operator-reliability/rechecks.md) · [批量程序](../scripts/workbench-study.ts) · [分组记录](../eval/results/workbench-study.json) · [故障注入测试](../e2e/workbench-study.test.ts)
 
 每两个版本组成一组，共 798 组。按组记录版本、报告正文、所提问题、回答和引用的摘要，可重复计算核对。并行执行次序、随机任务编号、请求时钟和轮询次数不纳入散列。此处评估的是已知数据的交互一致性，批量核对不等于 1,596 次浏览器操作。公开数据没有真实归因标签。复查和交互测试不能证明根因准确率、跨进程幂等性或生产负载上限。
+
+[读取顺序核对](attempt-consistency.md)进一步将每份报告的工具决策与服务端的逐次读取记录对应。全部 1,596 份中有 82 份在同一次诊断内复查同一指标，共多读 120 次。它们和两个浏览器共享同一个任务属于不同统计口径。合并请求可以少建任务，同一任务仍可能需要复查。另行记录的 460 个读取矛盾错例没有加入工作台原有 6,384 个摘要错例的分母。

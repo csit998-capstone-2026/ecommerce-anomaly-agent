@@ -8,7 +8,7 @@ import {versionOf} from '../src/runtime/requests.ts';
 import {publicReplay} from '../src/experiments/public-replay.ts';
 import {localTokenizer} from '../src/experiments/replay.ts';
 import type {BusinessDataset} from '../src/data/json-tools.ts';
-import {matchesRun,samePublication,publicSnapshot,pairTopics,comparisonMessage,alignedPair} from '../web/runtime-ui.js';
+import {matchesTask,samePublication,publicSnapshot,pairTopics,comparisonMessage,alignedPair} from '../web/runtime-ui.js';
 import {applicationHash} from './browser-rehearsal.ts';
 import {casesFor} from './market/generate.ts';
 import {confirmationData} from './confirmation.ts';
@@ -37,7 +37,7 @@ export async function selection():Promise<Group[]>{
 }
 function checkViews(done:any,version:string){
   const {runId,dashboard:b}=done;
-  const safe=(dashboard:any)=>matchesRun(runId,{...done,dashboard},version);
+  const safe=(dashboard:any)=>matchesTask(runId,{...done,dashboard},version);
   assert.ok(safe(b),'A valid dashboard was isolated: '+version);
   assert.ok(b.series.length&&b.sources.length&&b.causes.length===4);
   const changes=[
@@ -169,7 +169,7 @@ export async function exercise(samples:Group[],request:typeof fetch=fetch){
         return [message,ids,reply.answer];
       }));
       const last=await api(path);
-      assert.ok(matchesRun(runId,last,version)&&samePublication(done,last));
+      assert.ok(matchesTask(runId,last,version)&&samePublication(done,last));
       summary.runs++;summary.replayed++;summary.shared++;
       const {runId:ignored,...facts}=download;
       return digest([version,facts,answers]);
@@ -219,7 +219,7 @@ if(import.meta.main){
   const source=await signature();
   const audit=await exercise(await selection());
   assert.deepEqual(await signature(),source);
-  const result={version:'workbench-1',source,...audit};
+  const result={version:'workbench-2',source,...audit};
   if(mode==='--record')await saveOnce(output,result);
   else assert.equal(hash('sha256',await readFile(output)),hash('sha256',JSON.stringify(result)+'\n'));
   console.log(mode,audit.totals,digest(result));

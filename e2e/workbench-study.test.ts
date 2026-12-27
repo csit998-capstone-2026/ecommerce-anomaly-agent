@@ -27,7 +27,7 @@ test('R460: mismatched server replies or an incomplete replay must fail the expe
   const mini={...first,items:first.items.slice(0,2)};
   await assert.rejects(exercise([{...mini,items:mini.items.slice(0,1)}]));
   await assert.rejects(exercise([{...mini,items:[mini.items[0],mini.items[0]]}]));
-  for(const name of ['question','receipt','read','chart','replay','responseId','counter']){
+  for(const name of ['question','receipt','read','chart','actualPath','replay','responseId','counter']){
     await t.test(name,async()=>{
       let altered=false;
       const intercept:typeof fetch=async(url,options)=>{
@@ -41,6 +41,9 @@ test('R460: mismatched server replies or an incomplete replay must fail the expe
           data.observations[0].fetchedAt='2000-01-01T00:00:00Z';altered=true;
         }else if(name==='chart'&&data.dashboard){
           data.dashboard.series.pop();altered=true;
+        }else if(name==='actualPath'&&data.dashboard){
+          // An internally consistent report and dashboard can still misdescribe a physical operation.
+          data.readTrail.entries[0].route='scan';altered=true;
         }else if(name==='replay'&&data.replayed===true){
           data.replayed=false;altered=true;
         }else if(name==='responseId'){

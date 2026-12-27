@@ -62,7 +62,7 @@ function sameData(a,b,level=0){
 
 export function samePublication(first,next){
   // Successors, sharing, queue information and request timings may evolve during a refresh.
-  return ['runId','inputVersion','status','report','dashboard','supplementPlan','parentRunId','revisionNumber']
+  return ['runId','inputVersion','status','report','dashboard','supplementPlan','parentRunId','revisionNumber','progress','integrity','readTrail']
     .every(k=>sameData(first?.[k],next?.[k]));
 }
 
@@ -268,6 +268,82 @@ const failureHelp={
 };
 export const taskError=run=>known(failureHelp,run?.failureCode)?failureHelp[run.failureCode]:failureHelp.execution;
 
+// Keep dispatch order separate from return order. The first two metrics may finish
+// in either order. A retry supersedes a failed attempt, never a successful row.
+function acceptedReads(run){
+  const {report,progress,integrity,readTrail}=run;
+  if(!report||!Array.isArray(report.trace)||!Array.isArray(report.queriedMetrics)||readTrail.omitted||
+      progress.phase!=='completed'||progress.repairs!==report.repairRounds||
+      !natural(integrity.reordered)||integrity.reordered>integrity.verified||
+      !natural(integrity.empty)||integrity.empty>integrity.verified)return null;
+  const reasons=['shape','version','length','member','content'];
+  if(!integrity.reasons||Object.keys(integrity.reasons).length!==reasons.length||
+     !reasons.every(k=>natural(integrity.reasons[k]))||
+     reasons.reduce((n,k)=>n+integrity.reasons[k],0)!==integrity.rejected)return null;
+  const pending=new Map(),failed=new Set(),success=new Set();
+  const uses=[],accepted=[];
+  let firstRank=false,requested=null;
+  for(const step of report.trace){
+    if(!step||typeof step.kind!=='string'||typeof step.detail!=='string')return null;
+    const {kind,metric,decision,route}=step;
+    if(kind==='tool_decision'){
+      const index=uses.length;
+      const actual=readTrail.entries[index];
+      if(!actual||pending.has(metric)||actual.metric!==metric||
+         (firstRank?requested!==metric:!['units_sold','visitors'].includes(metric)))return null;
+      if(decision==='execute'){
+        if((route===undefined?'adapter':route?.kind)!==actual.route||
+            (route!==undefined&&(!known(routeLabels,route?.kind)||!Number.isFinite(route.cost)||
+              route.cost<0||route.fallback!==failed.has(metric)))||
+            !['verified','error','aborted','mismatch'].includes(actual.state))return null;
+        uses.push('未采用');pending.set(metric,index);
+      }else{
+        const expected=decision==='block'?'blocked':decision==='request_approval'?'approval':null;
+        if(!expected||actual.state!==expected||route!==undefined)return null;
+        uses.push('');
+      }
+    }else if(kind==='tool_result'){
+      const index=pending.get(metric);
+      if(index===undefined)return null;
+      pending.delete(metric);
+      if(step.detail.startsWith('补查 '+metric+' 失败')){
+        if(!firstRank||report.verification?.status!=='insufficient'||!report.verification.reason?.startsWith('补查 '+metric+' 失败'))return null;
+        continue;
+      }
+      if(readTrail.entries[index].state!=='verified'||accepted.length>=report.queriedMetrics.length||
+          report.queriedMetrics[accepted.length]!==metric)return null;
+      uses[index]=success.has(metric)?'复查采用':failed.has(metric)?'重试采用':'首次采用';
+      accepted.push(metric);success.add(metric);failed.delete(metric);
+    }else if(kind==='repair'){
+      if(metric!==undefined){
+        if(!pending.delete(metric))return null;
+        failed.add(metric);
+      }else{
+        if(!pending.size||!Array.isArray(step.rerunTaskIds))return null;
+        for(const key of pending.keys()){
+          if(!step.rerunTaskIds.includes(key==='units_sold'?'sales':'traffic'))return null;
+          failed.add(key);
+        }
+        pending.clear();
+      }
+    }else if(kind==='rank'){
+      if(pending.size)return null;
+      firstRank=true;requested=null;
+    }else if(kind==='verify'){
+      if(pending.size||!firstRank)return null;
+      requested=metric??null;
+    }else if(!['schedule','context','stop'].includes(kind))return null;
+  }
+  if(!firstRank||pending.size||accepted.length!==report.queriedMetrics.length||
+      uses.length!==readTrail.entries.length)return null;
+  return uses;
+}
+
+// A downloaded report has no physical access log. Only a live job detail can be checked here.
+export function matchesTask(id,run,version,parent=null){
+  return matchesRun(id,run,version,parent)&&(run.status!=='completed'||!!readDetails(run));
+}
+
 // Cross-check the terminal projection, not the global counters which include other requests.
 export function readDetails(run){
   const {runId,inputVersion,progress:p,integrity:a,readTrail:trail,status}=run||{};
@@ -299,6 +375,11 @@ export function readDetails(run){
     a.checked-verified-rejected>omitted-(p.blocked-holds))return null;
   if(!omitted&&(holds!==p.blocked||rejected!==a.rejected||verified!==a.verified||
     recovered!==a.recovered||unresolved.size!==a.unresolved))return null;
+  if(status==='completed'&&run.report){
+    const uses=acceptedReads(run);
+    if(!uses)return null;
+    rows.forEach((row,index)=>row.use=uses[index]);
+  }
   const notes=[];
   if(omitted)notes.push('仅保留前 32 条，另有 '+omitted+' 条未展开。');
   if(a.recovered)notes.push(a.recovered+' 项已恢复。');
@@ -329,7 +410,7 @@ export function renderReadTrail(host,run){
   list.replaceChildren(...data.rows.map(x=>{
     const row=document.createElement('li');
     row.dataset.tone=x.tone;
-    for(const [tag,value] of [['strong',x.n+'. '+x.metric],['span',x.route],['b',x.state],['small',x.duration]]){
+    for(const [tag,value] of [['strong',x.n+'. '+x.metric],['span',x.route],['b',x.use?x.state+' · '+x.use:x.state],['small',x.duration]]){
       const part=document.createElement(tag);part.textContent=value;row.append(part);
     }
     return row;

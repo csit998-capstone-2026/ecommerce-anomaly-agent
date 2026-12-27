@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {hash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {loadReference} from './operator-roundtrip-reference.ts';
-import {checkRoundTrip} from './check-rehearsal.ts';
+import {checkBrowser,checkRoundTrip} from './check-rehearsal.ts';
 import {scenarios} from './confirmation.ts';
 
-const keys={missed:'94e1c9311d8d6761ec1e2a76d8e28fe4f01166ea8c23c742a02129c0b3c03f4b',restored:'3bc5d69647271cfed547231869c72fb6b617f937f1dc5b4a42b8e4e94c992a16'};
+const keys={screen:'0c4f453f321e338c944e4c2aa42c7cfde823cfc53ae40859bd7f134bf11276ca',missed:'94e1c9311d8d6761ec1e2a76d8e28fe4f01166ea8c23c742a02129c0b3c03f4b',restored:'3bc5d69647271cfed547231869c72fb6b617f937f1dc5b4a42b8e4e94c992a16'};
 const releases=['11b3fe28871e41af7d0114b068d6e8854eff9bf6a0b56f47aee54359fcd6c555',
   '25a534583755f325f444fa93b4883bc020863411a4ffa691ba13eda72cfc5cdb'];
 type Rows=Awaited<ReturnType<typeof loadReference>>['rows'];
@@ -44,15 +44,32 @@ export function checkRegression(before:Session,after:Session,rows:Rows){
   return {inputs:rows.length,previouslyShown:before.passed,unavailable:before.failures.length,rechecks,
     previousUnaffected:unchanged.length,restored,replayed:after.events.length};
 }
+type BatchSet={version:string;totals:unknown;source:{application:string};groups:{batches:string[]}[]};
+export function compareBatches(original:Buffer,latest:BatchSet){
+  assert.equal(hash('sha256',original),'c7fbc224c7e8ecd90d3576bc9001e187b624f1b1eaf848896ef5509f81cf5da6');
+  const first=JSON.parse(original.toString());
+  assert.deepEqual([first.version,first.source.application,latest.version],['workbench-1',releases[1],'workbench-2']);
+  assert.notEqual(latest.source.application,first.source.application);
+  assert.deepEqual(latest.totals,first.totals);
+  assert.deepEqual(latest.groups,first.groups);
+  const n=latest.groups.reduce((sum,g)=>sum+g.batches.length,0);
+  assert.equal(n,798);
+  return n;
+}
+
 export async function archived(override:Partial<Record<keyof typeof keys,Buffer>>={}){
   async function session(name:keyof typeof keys){
     const data=override[name]??await readFile(new URL('../eval/archive/attempt-consistency/'+name+'.json',import.meta.url));
     assert.equal(hash('sha256',data),keys[name]);
     return JSON.parse(data.toString());
   }
+  checkBrowser(await session('screen'),releases[1]!);
   return checkRegression(await session('missed'),await session('restored'),(await loadReference()).rows);
 }
 if(import.meta.main){
   assert.deepEqual(process.argv.slice(2),['--check']);
-  console.log(await archived());
+  const results=new URL('../eval/',import.meta.url);
+  const previous=await readFile(new URL('archive/attempt-consistency/desk-before.json',results));
+  const latest=JSON.parse(await readFile(new URL('results/workbench-study.json',results),'utf8'));
+  console.log({...await archived(),identicalBatches:compareBatches(previous,latest)});
 }

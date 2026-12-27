@@ -26,3 +26,16 @@
 - `npm run check:records` 比对当前服务与页面、文件字节、编号、时间、计数、逐项摘要与原失败集合。当前运行使用 [界面记录](../eval/results/browser-rehearsal-operator.json)和[导入记录](../eval/results/roundtrip-operator.json)，与上述历史修复分开核对。
 - `npm run check:rehearsal -- --historical` 检查更早的 release 归档。检查不会改写文件或再次等待。重新运行的方法见[复现说明](reproduction.md)。
 - 历史筛查程序在 [attempt-consistency.ts](../scripts/attempt-consistency.ts)，操作记录核对在 [operator-records.ts](../scripts/operator-records.ts)。[测试要求](../specs/002-operator-reliability/attempt-consistency.md)列出了实际复查、故障重试和未执行动作的差别。
+
+## 如何分清复查和重试
+
+- 在“读取明细”里按发起顺序看工具、路径和耗时。首次成功取得一项指标为“首次采用”。一次失败后改用备用路径取得该项为“重试采用”。已经成功读过，又因证据缺口再次读取为“复查采用”。未进入报告的尝试标为“未采用”。审批和阻止不算一次已执行的读取。
+- 同时读销量和访客时，返回顺序可能与发起顺序不同。检查程序按每项指标匹配未完成请求，按实际接收顺序核对报告里的证据。读取计数与密度估算使用各自单位。界面不将并发耗时相加充当用户等待时间。
+- 以 23 份会复查的报告分别生成 20 个错例，其中有同时改变报告与页面摘要、伪造一次复查、对调读取次序、修改工具路径或审批状态的情况。[跨记录测试](../e2e/attempt-consistency.test.ts)要求拒绝全部 460 个错例，并保留真实的并行返回和后续重试。该检查用于识别记录间的矛盾，不能证明数据源提供的经营值真实。
+- 对照[加强核对之前的 798 组记录](../eval/archive/attempt-consistency/desk-before.json)和[当前工作台记录](../eval/results/workbench-study.json)，三组输入中 1,596 份报告的判断、对照问答及读取统计保持一致。命令会比对全部组的摘要并核对旧记录的原始字节。
+
+```sh
+node --test test/attempt-consistency.test.ts e2e/attempt-consistency.test.ts
+npm run check:records
+npm run check:workbench
+```

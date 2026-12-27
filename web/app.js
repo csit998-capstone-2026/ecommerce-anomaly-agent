@@ -4,7 +4,7 @@ import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.j
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
-import { matchesRun, samePublication, makePairPicker, alignedPair, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
+import { matchesTask, samePublication, makePairPicker, alignedPair, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
 
@@ -1847,7 +1847,7 @@ function isolateResponse(){
   $('#run-status').textContent='任务已受理，报告待核对。';
   $('#run-progress').replaceChildren();
   $('#run-refresh').hidden=false;
-  const error='任务或报告的数据范围不一致，已隔离本次响应。请刷新原任务，无需重复提交。';
+  const error='任务或报告的数据范围不一致，或执行记录与报告不一致，已隔离本次响应。请刷新原任务，无需重复提交。';
   $('#run-error').hidden=false;
   $('#run-error').textContent=error;
   $('#result-empty p').textContent='核对通过后才会显示趋势和建议。请先刷新原任务。';
@@ -1864,7 +1864,7 @@ async function pollRun(runId) {
     const run = await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
     const {expectedParent:parent,publication}=currentView;
-    if(!matchesRun(runId,run,currentView.activeVersion,parent)||publication&&!samePublication(publication,run)) {
+    if(!matchesTask(runId,run,currentView.activeVersion,parent)||publication&&!samePublication(publication,run)) {
       isolateResponse();
       return;
     }

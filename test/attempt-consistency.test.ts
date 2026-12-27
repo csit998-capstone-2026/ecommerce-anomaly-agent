@@ -33,3 +33,18 @@ test('R515: swapping a failed ID for an unrelated success, a dropped profile or 
     assert.throws(()=>checkRegression(a,b,rows),f.toString());
   }
 });
+
+test('R517: the UI cross-check preserves every original batch, not just grand totals',async()=>{
+  const {compareBatches}=await import('../scripts/attempt-consistency.ts');
+  const old=await file('desk-before');
+  const recent=JSON.parse((await readFile('eval/results/workbench-study.json')).toString());
+  assert.equal(compareBatches(old,recent),798);
+  assert.throws(()=>compareBatches(Buffer.concat([old,Buffer.from(' ')]),recent));
+  const copy=structuredClone(recent);
+  copy.groups[0].batches[5]='9'.repeat(64);
+  assert.throws(()=>compareBatches(old,copy));
+  const renamed=structuredClone(recent);renamed.version='workbench-1';
+  assert.throws(()=>compareBatches(old,renamed));
+  const screen=await file('screen');
+  await assert.rejects(archived({screen:Buffer.concat([screen,Buffer.from(' ')])}));
+});
