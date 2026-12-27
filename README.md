@@ -25,6 +25,8 @@ npm run demo
 
 **离线直接用**　下载[单文件诊断工作台](offline/diagnose.html)后双击打开。可导入、追问、核对逐日引用、补录缺报、打印和复读旧报告。试试「补查一天的价格」，先看初跌当天价格缺失，再假设补入 415 元，比较前后。见[离线操作](docs/standalone.md)和[1,596 份对照](docs/local-parity.md)。
 
+**隔天继续补查**　补查完成后点击「保存两版对照」。下次从首页打开这份对照，询问「补查后结论有什么变化？」。文件含两份原件和两份报告，未加密。[472 次补查的跨入口核对](docs/revision-pairs.md)记录了连续缺报时只补一天仍然不够的情形。
+
 **试算证据篇幅**　在离线工作台的首个示例中展开「本次运行记录 → 试算问答证据的篇幅」。把 32 调到 48，点一条反证查原始记录。见[八种计数方法与编号压力实验](docs/compact-count.md)。
 
 **离线演示资料**　将 [25 张实际操作截图](offline/diagnosis-current.html) 和 [五模块配对复核页](offline/defense-board.html) 下载到本机，双击打开。前者按业务、补查、算法单例、实验对照分为四段。后者可换条件、查看分母、负面结果和计算过程。历史版本的 [14 张截图](offline/diagnosis-offline.html) 与 [288 例首轮记录](offline/confirmation-report.html) 单独保留。
