@@ -37,6 +37,9 @@ npm run verify:full
 
 | 名称 | 核查什么 |
 |---|---|
+| `chain-study` | [1,608 个任务](chain.md)的重复受理、修复、正文预算与追问。单例用 `npm run demo:paths` |
+| `barrier-study` | 首次核对拒绝、备用路径需审批时，两类接口是否在两次读取后停止 |
+| `runtime-comparison` | [14 组归档](../eval/archive/review-r372/README.md)和 10 组常规实验。确认诊断结果与减少的底层调用 |
 | `repair-study`、`concurrency-study` | 真实只读链路中的受控缺行、错误路径、共享、取消、版本冲突、迟到与名额回收 |
 | `packet-study`、`focused-study` | 完整 JSON 证据正文的预算和回查、限制两条引用时的取舍 |
 | `paired-routing-study` | 正确与错误分组下的模拟共同故障、成功率和成本 |
@@ -79,8 +82,6 @@ npm run verify:full
 ## 旧版首轮与当前回归分开核对
 
 `npm run check:rehearsal -- --historical` 检查首轮的三份 `release` 归档与当时的版本。当前 `npm run check:rehearsal` 要求三份名为 `operator` 的完整记录，核对当前服务、网页和逐案参考，拒绝未完成记录。不要将已经观察过的 288 例另称一次盲测。
-
-
 
 离线复核面板使用 `npm run demo:review` 生成，双击 `dist/confirmation-report.html` 打开。可先选 E，再保持商品不变切换到 I，查看遮去库存记录时系统怎样停止归因。再选择“含失败的情景”查看 J 和 K。点击“下载当前诊断输入”取得不带参考答案的 JSON，可在数据与诊断页重新导入。需要支持本地 gzip 解压的现代浏览器。正式运行后只检查结果文件请执行 `node scripts/confirmation.ts --check`。
 

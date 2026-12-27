@@ -48,7 +48,11 @@ test('R34-R36: filter historical inputs and run a selected SKU through the norma
   await page.waitForSelector('#api-status:not(.loading)');
   assert.deepEqual(audit,[]);
   await page.click('[data-view=experiments]');
-  await page.locator('#public-replay summary').press('Enter',{timeout:3500});
+  // The route starts hidden until hashchange. Pressing a hidden summary sends Enter to the body.
+  const summary=page.locator('#public-replay summary');
+  await summary.waitFor({state:'visible'});
+  await summary.press('Enter',{timeout:3500});
+  await page.waitForSelector('#public-replay[open]');
   await page.waitForSelector('#public-sku');
   assert.equal(await page.locator('#public-sku option').count(),11);
   await page.selectOption('#public-filter','all');
