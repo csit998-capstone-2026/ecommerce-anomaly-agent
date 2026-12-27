@@ -1,3 +1,5 @@
+import {reviewWeek} from './week.js';
+
 export function roundRequest(send){
   return async (path,options={},timeout=12000,note=()=>{})=>{
     const get=typeof path==='string'&&/^\/api\/runs\/run-[a-f\d-]{36}$/.test(path);
@@ -57,8 +59,8 @@ export function createRoundQueue(input,api,notify=()=>{}){
   const sleepers=[];
   let started=false,paused=false,active=0;
   function view(){
-    const rows=entries.map(({skuId,storeId,phase,reason,id,before,after,delta,gaps,reads,reuse,request,recovered,recommendation,outcome})=>
-      ({skuId,storeId,phase,reason,id,before,after,delta,gaps:gaps?.slice(),reads,reuse,request,recovered,recommendation,outcome}));
+    const rows=entries.map(({skuId,storeId,phase,version,pairs,reason,id,before,after,delta,gaps,reads,reuse,request,recovered,recommendation,outcome})=>
+      ({skuId,storeId,phase,version,pairs:pairs&&structuredClone(pairs),reason,id,before,after,delta,gaps:gaps?.slice(),reads,reuse,request,recovered,recommendation,outcome}));
     const count=(...values)=>rows.filter(r=>values.includes(r.phase)).length;
     return {rows,started,paused,active,ready:count('ready'),blocked:count('blocked'),queued:count('queued'),
       done:count('completed'),failed:count('cancelled','failed'),unknown:count('unknown','unconfirmed'),
@@ -73,7 +75,7 @@ export function createRoundQueue(input,api,notify=()=>{}){
       e.last=run.status;
       if(run.status==='completed'){
         e.reads=run.progress.reads;e.phase=run.status;e.recommendation=run.report.recommendation;
-        e.outcome=run.outcome;return;
+        e.outcome=run.outcome;e.completed=structuredClone(run);return;
       }
       if(['failed','cancelled'].includes(run.status)){
         e.phase=run.status;
@@ -103,6 +105,7 @@ export function createRoundQueue(input,api,notify=()=>{}){
         if(!d||d.skuId!==e.skuId||d.storeId!==e.storeId||await intake.browserVersion(data)!==version){
           e.phase='blocked';e.reason='预检后数据变动，请重新选择。';return;
         }
+        e.pairs=reviewWeek(data.observations);
       }finally{release()}
       if(action==='task'){await follow(e,data,request);return}
       if(action==='send'){
@@ -186,5 +189,13 @@ export function createRoundQueue(input,api,notify=()=>{}){
     changed();return true;
   }
   const idle=()=>active===0?Promise.resolve():new Promise(resolve=>sleepers.push(resolve));
-  return {view,start,pause,resume,retry,idle};
+  function matches(id,task){
+    const row=entries.find(e=>e.id===id&&e.phase==='completed');
+    if(!row||!task||task.status!=='completed')return false;
+    try{
+      checkRoundTask(task,JSON.parse(row.body),row,api);
+      return runtime.samePublication(row.completed,task);
+    }catch{return false}
+  }
+  return {view,start,pause,resume,retry,idle,matches};
 }

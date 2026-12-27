@@ -232,3 +232,34 @@ test('S28–S30: bounded polling, stale owner and state regression never issue a
   hold=false;assert.ok(q.retry(0));await q.idle();assert.equal(q.view().done,1);
   assert.equal(sends().length,1);
 });
+
+test('S31: open only a currently available copy of this exact finished report, no fallback by partial identity',async t=>{
+  const {queue:q,store,sends}=await setup(t,2);
+  q.start();await q.idle();
+  const [first,second]=q.view().rows;
+  const detail=JSON.parse(JSON.stringify(store.get(first.id)!));
+  assert.equal(q.matches(first.id,detail),true);
+  assert.equal(q.matches(first.id,null),false);
+  assert.equal(q.matches(first.id,store.get(second.id)),false);
+  assert.equal(q.matches(first.id,{...detail,status:'queued'}),false);
+  const changed=structuredClone(detail);
+  changed.report!.recommendation='被其他资料替换';
+  changed.dashboard!.run.recommendation=changed.report!.recommendation;
+  assert.equal(q.matches(first.id,changed),false);
+  assert.equal(q.matches(first.id,{...detail,successorRunId:'run-'+randomUUID()}),true);
+  assert.equal(sends().length,2);
+});
+
+test('S40: a date pair with the largest delta can differ from the one that invalidates the threshold',async()=>{
+  const {reviewWeek}=await import('../scripts/rounds/week.js');
+  const check=(before:number[],after:number[])=>reviewWeek([...before,...after].map((value,i)=>({
+    metric:'units_sold',observedDate:new Date(Date.UTC(2025,11,23+i)).toISOString().slice(0,10),value
+  })).reverse());
+  const a=check([500,80,100,100,100,100,20],[440,25,97,97,97,97,17]);
+  assert.equal(a.support,6);assert.equal(a.largest.before,'2025-12-23');
+  assert.deepEqual(a.changes,[{before:'2025-12-24',after:'2025-12-31',delta:75,base:920}]);
+  const b=check([500,0,0,0,0,0,0],[400,0,0,0,0,0,0]);
+  assert.equal(b.changes[0].base,0);assert.equal(b.support,6);
+  const edge=check(Array(7).fill(10),Array(7).fill(9));assert.deepEqual(edge.changes,[]);
+  assert.throws(()=>check([],[]));assert.throws(()=>check([1,2],[3,4]));
+});
