@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN" class="local-desk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>跟进台账 · 商流诊断</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/operator.css">
+  <link rel="stylesheet" href="/followup/shared.css">
+  <link rel="stylesheet" href="/followup/desk.css">
+  <script type="module" src="/followup/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">跳转到正文</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="/#assistant" aria-label="返回智能问答">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><strong>商流诊断</strong><small>DIAGNOSIS AGENT</small></span>
+      </a>
+      <div class="nav-group-label">主导航</div>
+      <nav class="side-nav" aria-label="工作区切换">
+        <a href="/#assistant">智能问答</a><a href="/#workbench">数据与诊断</a>
+        <a href="/#experiments">算法实验</a><a href="/followup" aria-current="page" class="active">跟进台账</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="sidebar-caption">本地工作区</span><strong>仅保存在这台电脑</strong>
+        <p>登记后保留摘要和处理记录。完整报告需另行下载。</p>
+      </div>
+    </aside>
+    <main class="main-content" id="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span class="breadcrumb-prefix">电商经营异常诊断 <span>/</span></span>跟进台账</div>
+        <div class="top-actions"><span id="sync" role="status">正在读取</span><button type="button" id="refresh" class="light">刷新</button></div>
+      </header>
+      <section class="intro">
+        <div><h1>跟进台账</h1><p>登记异常，记录核实结果，到期时复查。</p></div>
+        <button class="solid" id="pick" type="button"><span aria-hidden="true">＋</span> 从报告登记</button>
+      </section>
+      <p id="notice" role="status" hidden></p>
+      <div class="summaries" role="group" aria-label="按处理进度筛选">
+        <button id="quick-open" data-group="open" type="button">未办结<b>—</b></button>
+        <button id="quick-late" data-group="late" type="button">已逾期<b>—</b></button>
+        <button id="quick-today" data-group="today" type="button">今天复查<b>—</b></button>
+        <button id="quick-closed" data-group="closed" type="button">已办结<b>—</b></button>
+      </div>
+      <section class="cases" aria-labelledby="list-heading">
+        <div class="case-top">
+          <h2 id="list-heading">跟进事项 <span id="number" aria-live="polite"></span></h2>
+          <div class="criteria">
+            <label for="search" class="sr-only">搜索门店、商品、经手人或最近说明</label>
+            <input type="search" placeholder="门店、商品、经手人或说明" id="search" autocomplete="off">
+            <select id="phase" aria-label="办理状态">
+              <option value="">全部状态</option><option value="open">未办结</option>
+              <option value="pending">待核实</option><option value="working">核实中</option><option value="closed">已办结</option>
+            </select>
+            <select id="time" aria-label="复查日">
+              <option value="">全部日期</option><option value="late">已逾期</option><option value="today">今天复查</option>
+              <option value="future">以后复查</option><option value="unset">未安排</option>
+            </select>
+            <button id="clear-filters" type="button" class="quiet">重置</button>
+          </div>
+        </div>
+        <div class="columns" aria-hidden="true"><span>商品与门店</span><span>诊断与最近说明</span><span>经手人</span><span>复查日</span><span>状态</span><span></span></div>
+        <div id="items"></div>
+        <section id="empty" hidden></section>
+        <p class="footnote" id="order">按复查日由近到远，逾期优先。同日按最近处理时间排序。</p>
+      </section>
+      <details id="monitor">
+        <summary>台账运行状况</summary>
+        <div id="runtime" role="status"></div>
+      </details>
+      <p class="footnote">摘要与记录仅保存在本机。经手人由填写者提供。请勿填写买家资料或账号密钥。</p>
+    </main>
+  </div>
+  <dialog id="editor" aria-labelledby="title">
+    <div class="drawer-head">
+      <div><h2 id="title" tabindex="-1">登记跟进</h2><p id="edition"></p></div>
+      <button type="button" id="dismiss" aria-label="关闭详情">×</button>
+    </div>
+    <div id="body-pane">
+      <div id="alerts" aria-live="polite">
+        <p id="feedback" hidden></p>
+        <section id="uncertain" hidden>
+          <p id="uncertain-text"></p>
+          <button id="resolve-save" class="light" type="button">核对保存结果</button>
+          <button id="repeat" class="light" type="button" hidden>按原内容重试</button>
+          <button id="abandon" type="button" class="quiet">移除提醒</button>
+        </section>
+        <section id="conflict" hidden><p></p><button id="rebase" type="button" class="light">核对新版并保留草稿</button></section>
+      </div>
+      <section id="choices" hidden></section>
+      <section id="reference" hidden></section>
+      <p id="report-state" hidden></p>
+      <form id="record" hidden autocomplete="off">
+        <fieldset id="fields">
+          <legend class="sr-only">处理跟进</legend>
+          <label id="change-label" for="action">处理方式<select id="action"></select></label>
+          <div class="form-row">
+            <label for="owner">经手人<input id="owner" required autocomplete="off" placeholder="填写姓名或简称"></label>
+            <label for="due">复查日 <small>可选</small><input type="date" id="due" min="0001-01-01" max="9999-12-31"></label>
+          </div>
+          <label for="note"><span id="note-label">跟进说明</span>
+            <textarea id="note" required rows="3" placeholder="记录要核实的情况和下一步安排"></textarea>
+          </label>
+          <div class="write-help"><span id="rule"></span><span id="count">0 / 500</span></div>
+          <button id="save" class="solid" type="submit">登记跟进</button>
+        </fieldset>
+      </form>
+      <section id="past" hidden><h3>处理记录</h3><ol id="entries"></ol></section>
+    </div>
+  </dialog>
+</body>
+</html>

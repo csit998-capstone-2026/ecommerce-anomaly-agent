@@ -4,6 +4,7 @@ import {createRunStore} from '../../src/runtime/run-store.ts';
 import {HttpRequestError} from '../../src/runtime/requests.ts';
 import {createRequestMetrics,requestId} from '../../src/runtime/http-telemetry.ts';
 import {openLedger} from './ledger.ts';
+import {deskPage,content} from './public.ts';
 import {Problem,command,exact,itemId,runId,sourceOf,keyDigest} from './model.ts';
 
 const root='/api/followup';
@@ -66,11 +67,11 @@ function routes(store:ReturnType<typeof createRunStore>,ledger:ReturnType<typeof
         if(!exact(body,[]))throw new Problem(400,'INVALID_FORM');
         const receipt=ledger.find(keyDigest(key));
         if(!receipt)throw new Problem(404,'UNKNOWN_RECEIPT');
-        return send(res,200,receipt);
+        return send(res,200,receipt,{'X-Followup-Key':keyDigest(key)});
       }
       const cmd=command(body,key,item,req.headers['if-match']);
       const receipt=ledger.save(cmd,ref=>sourceOf(store.get(ref.runId),ref));
-      return send(res,receipt.replayed?200:201,receipt);
+      return send(res,receipt.replayed?200:201,receipt,{'X-Followup-Key':cmd.key});
     }
     throw new Problem(405,'INVALID_ROUTE');
   };
@@ -90,13 +91,24 @@ export function createDesk(folder:string,options:RunStoreOptions={}){
         status===503||status===429?{'Retry-After':'1'}:{});
     }else send(res,500,{code:'INTERNAL'});
   }
+  async function dispatch(req:IncomingMessage,res:ServerResponse){
+    const path=req.url??'/';
+    if(path.startsWith(root))return api(req,res);
+    const target=path.split('?')[0]!;
+    if(req.method==='GET'&&deskPage(target)){
+      local(req);
+      const {type,html}=await content(target);
+      res.writeHead(200,{...protection,'Content-Type':type+'; charset=utf-8',
+        ...target==='/followup'&&{'Content-Security-Policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+      return res.end(html);
+    }
+    return handleAppRequest(req,res,store,options.contextTokenCounter,appMetrics);
+  }
   const server=createServer({headersTimeout:10000,requestTimeout:15000},(req,res)=>{
     if(closing)return send(res,503,{code:'SHUTDOWN'});
     pending.add(res);
     res.once('close',()=>pending.delete(res));
-    const path=req.url??'/';
-    const work=path.startsWith(root)?api(req,res):handleAppRequest(req,res,store,options.contextTokenCounter,appMetrics);
-    void work.catch(error=>report(res,error));
+    void dispatch(req,res).catch(error=>report(res,error));
   });
   server.once('close',()=>store.stop());
   async function stop(grace:number){
