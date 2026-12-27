@@ -80,7 +80,7 @@ function referencePage(rows,index){
   byId('proof').scrollTop=0;
 }
 function operations(r){
-  const audit=r.phase==='archive',box=byId('ops-content');
+  const audit=r.phase!=='diagnosed',box=byId('ops-content');
   const cost=r.accounting==='heuristic'?'启发式估算':'读取存档计费，未重新分词';
   const amountText=(r.kept-r.full)+' 项摘要、'+r.full+' 项全文、'+r.omitted+' 项省略。';
   box.replaceChildren(el('p',audit?'这里只核对存档结构和业务结果，没有调用工具或恢复原任务。':
@@ -130,13 +130,13 @@ function paintReport(r,readEvidence){
   const archive=r.phase==='archive',s=r.scope;
   const root=byId('report');root.dataset.phase=r.phase;root.dataset.outcome=r.outcome;
   show('download-input',!archive);show('download-report',!archive);show('match',archive);
-  const phase=archive?(r.fromOffline?'离线存档复读':'报告复读'):'离线诊断';
+  const phase=r.phase==='paired'?'两版对照':archive?(r.fromOffline?'离线存档复读':'报告复读'):'离线诊断';
   write('edition',phase+' · '+kind(r.synthetic)+(r.catalog?' · 与公开样本版本相符':'')+(r.revision?' · 补查版':''));
   write('report-title',s.storeId+' / '+s.skuId);
   byId('origin').replaceChildren(el('span','对照 '+when(s.baselineWindow)),el('span','观察 '+when(s.anomalyWindow)),
-    el('span','来源未经认证。'+(archive?'已复算业务判断，输入版本可另用原件核对。':'导出文件含经营信息。')));
+    el('span','来源未经认证。'+(r.phase==='paired'?'已核对相邻两版原件与补查记录。':archive?'已复算业务判断，输入版本可另用原件核对。':'导出文件含经营信息。')));
   const identity=byId('identity');identity.dataset.run=r.runId;
-  identity.textContent=(archive?'文件标识 ':'本次标识 ')+r.runId+'　·　输入版本 '+r.inputVersion.slice(0,12);
+  identity.textContent=(r.phase!=='diagnosed'?'文件标识 ':'本次标识 ')+r.runId+'　·　输入版本 '+r.inputVersion.slice(0,12);
   const verdict=byId('verdict');
   const title=el('h2');
   const [first,second]=titleOf(r).split('，');

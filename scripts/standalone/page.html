@@ -22,6 +22,7 @@
   <p id="error" class="problem" role="alert" tabindex="-1" hidden></p>
   <input type="file" accept=".csv,.json" id="input-file" aria-label="选择原始 CSV 日报或输入 JSON" hidden>
   <input type="file" accept=".json" id="saved-file" aria-label="选择已保存的单品报告" hidden>
+  <input type="file" accept=".json" id="pair-file" aria-label="选择两版对照文件" hidden>
   <input type="file" accept=".json" id="match-file" aria-label="选择原始输入核对版本" hidden>
   <section id="home" aria-labelledby="hero-heading">
     <div class="split">
@@ -38,6 +39,7 @@
           </button>
         </div>
         <p class="muted">日报限 1 MiB，单品报告限 16 MiB。</p>
+        <button class="plain" id="open-pair">打开两版对照 <span aria-hidden="true">→</span></button>
       </div>
       <article class="preview">
         <div class="row"><span class="tag">合成示例 02</span><span>5 月 21 日至 6 月 10 日</span></div>
@@ -59,7 +61,7 @@
         <div><b>导入自己的日报</b><p>UTF-8 编码。至少提供日期和成交件数，建议包含访客数、支付订单数、可售库存、商品价格和促销标记。可以多款一起导入，再选择一款诊断。</p>
         <button id="template" class="plain">下载 CSV 空表</button></div>
         <div><b>选好两个时段</b><p>对照期在前，观察期在后。建议各取完整周。填实际的更新时间和导出时间。缺失留空，确认没有成交才填 0。</p></div>
-        <div><b>继续昨天的核对</b><p>选择保存的单品报告 JSON。可核对报告中已读取的指标并继续提问。带有多款商品的巡检档案，请先在巡检复核页取回单品报告。</p></div>
+        <div><b>继续昨天的核对</b><p>选择单品报告 JSON 继续提问。需比较补查前后时，请用「打开两版对照」选择已保存的对照文件，限 35 MiB。带有多款商品的巡检档案，请先在巡检复核页取回单品报告。</p></div>
       </div>
     </details>
   </section>
@@ -116,7 +118,11 @@
       <button id="compare" class="plain">用原始输入核对</button><span class="muted">匹配后可补查缺报日期。</span><span id="binding" role="status"></span>
     </div>
     <section id="delta" class="notice" hidden aria-label="本页补查前后"><div id="delta-body"></div>
-      <div class="prior-links"><button id="previous-input" class="plain">下载上版原件</button><button id="previous-report" class="plain">下载上版报告</button></div>
+      <div class="pair-controls">
+        <div class="prior-links"><button id="save-pair">保存两版对照</button><button id="previous-input" class="plain">下载上版原件</button><button id="previous-report" class="plain">下载上版报告</button></div>
+        <p class="muted" id="pair-note">对照文件含两版完整原件和报告，可能包含未查询资料。文件未加密，请妥善保管。</p>
+        <p id="pair-status" role="status"></p>
+      </div>
     </section>
     <div class="row result-nav"><button class="plain" id="to-chat">追问这份报告 ↓</button><button class="plain" id="to-proof">查看证据 ↓</button></div>
     <div class="results">

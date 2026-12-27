@@ -195,6 +195,11 @@ dialog .row{margin-bottom:10px}
 #update-busy progress{width:100%}
 #delta{padding:13px 17px}
 #delta-body p{margin:4px 0}
+.pair-controls{margin-top:8px}
+.prior-links #save-pair{padding-inline:14px}
+#pair-note,#pair-status{font-size:13px}
+#pair-status:empty{display:none}
+#open-pair{padding-inline:0}
 .prior-links{font-size:14px}
 .prior-links .plain{min-height:38px}
 @media(max-width:600px){
@@ -296,7 +301,7 @@ dialog .row{margin-bottom:10px}
   #focus-day,#origin,.form-end,.muted,#summary span,.fact p{font-size:11px}
   #delta{font-size:11px;break-inside:avoid}
   #delta-body p{margin:0}
-  .prior-links{display:none}
+  .prior-links,.pair-controls{display:none}
   #evidence h2{font-size:15px}
   .fact{padding:5px 0;grid-template-columns:auto 1fr}
   .fact .tag{font-size:10px}

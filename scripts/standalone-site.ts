@@ -49,19 +49,24 @@ async function updateTools(script:string){
   const boundary=script.length-base.length;
   const update=await file('scripts/local-update/session.js');
   const api=update.replace(/^export function (changeFromForm|createUpdate)\(/gm,'function $1(');
-  const extension='const revisionAPI='+await updateBundle()+';\n'+api+'\n'+
+  const common='const revisionAPI='+await updateBundle()+';\n';
+  const extension=common+api+'\n'+
     base.replace('agent.createSession(','createUpdate(revisionAPI,agent,');
   safeWorkerSource(script.slice(0,boundary)+extension);
+  const read=(await engineBundle('src/runtime/input-format.ts')).source;
+  const checks=(await file('scripts/local-update/pair.js')).replace('export function createPair(','function createPair(');
+  const pair=checks+'\nconst work=createPair({...revisionAPI,...'+read+'},agent);\n'+base.slice(base.indexOf('\n')+1);
+  safeWorkerSource(script.slice(0,boundary)+common+pair);
   const raw=await file('data/rehearsal/gap.json');
   const {input,inputVersion}=await inspectInput(raw);
   assert.equal(input.synthetic,true);
   assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
-  return {extension,boundary,gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
+  return {extension,boundary,common:common.length,pair,gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
 }
 export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
-  const controller=(await Promise.all(['chart','result','followup','meter','page'].map(k=>source(k+'.js')))).join('\n');
+  const controller=(await Promise.all(['chart','result','followup','meter','pair','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
   const options={...await materials(),review:await updateTools(worker)};
   const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';

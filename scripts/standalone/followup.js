@@ -39,6 +39,7 @@ function mountUpdates({current,selected,channel,command,publish}){
   }
   function showPlan(p){
     plan=p;note.replaceChildren();pop.scrollTop=0;
+    if(!p.bulkRequired)updateLabel({remaining:p.total,conflicts:p.conflictCount});
     if(p.bulkRequired){
       note.append(el('p','单段超过 366 天，请回原报表拆分后再导入。'));return;
     }
@@ -47,7 +48,9 @@ function mountUpdates({current,selected,channel,command,publish}){
       note.append(el('p','另有 '+p.conflictCount+' 项同日数据冲突，不能直接覆盖。请核对原表后重新导入。示例有 '+items+'。','notice warn'));
     }
     if(!p.total){
-      note.append(el('p','本次已读取的指标没有可以补录的空缺。未读取的指标请在原表中核对。'));return;
+      const read=[...new Set(selected().reads)].map(k=>names[k]).join('、');
+      note.append(el('p','本次已读取的指标没有可以补录的空缺。'),
+        el('p','已核对'+read+'。未读取的指标请在原表中确认。','muted'));return;
     }
     const rest=p.total>p.slots.length?'先列出前 '+p.slots.length+' 项，完成后可继续。':'';
     note.append(el('p','已读数据有 '+p.total+' 项可补。'+rest+'只填同一来源已核实的值，未知留空，确认是零请填 0。'));
@@ -111,15 +114,21 @@ function mountUpdates({current,selected,channel,command,publish}){
     show('update-preview',true);
     byId('confirm-update').focus();
   }
+  function updateLabel(scope){
+    const label=!scope?'核对并补充缺报日期':scope.remaining?'已读指标可补 '+scope.remaining+' 项':
+      scope.conflicts?'查看 '+scope.conflicts+' 项冲突及核对范围':'查看已读指标的核对范围';
+    const arrow=el('span','→');arrow.setAttribute('aria-hidden','true');
+    byId('start-update').replaceChildren(label+' ',arrow);
+  }
   function present(r){
-    show('start-update',r.phase!=='archive');
+    updateLabel(r.delta);show('start-update',r.phase!=='archive');
     if(!r.delta)return;
     const {previous:p,changes:list,remaining,conflicts}=r.delta;
     const items=list.slice(0,3).map(x=>x.observedDate+' '+names[x.metric]).join('，');
     const text=remaining?'新报告还有 '+remaining+' 项可补。':'新报告已读指标没有其他可补空缺。';
     byId('delta-body').replaceChildren(
       el('strong','上版'+titleOf(p)+'　→　本次'+titleOf(r)),
-      el('p','本次补充 '+list.length+' 项，含 '+items+(list.length>3?' 等':'')+'。'+text+
+      el('p','本次补充 '+list.length+' 项，含 '+items+(list.length>3?' 等':'')+'。'+deltaLine(p,r)+text+
         (conflicts?'另有 '+conflicts+' 项冲突。':'')),
       el('p',p.inputVersion.slice(0,12)+' → '+r.inputVersion.slice(0,12)+' · 离线复核仅保留最近两版，请及时下载。','muted')
     );

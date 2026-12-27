@@ -32,8 +32,10 @@ function launchLocal({samples,plot,review},sourceText){
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>release(key),1500);
   }
-  function channel(observer){
-    const chunks=observer?[sourceText.slice(0,review.boundary),observer.meter?review.meter:review.extension]:[sourceText];
+  function channel(observer,paired=false){
+    const common=sourceText.slice(0,review.boundary);
+    const chunks=paired||observer?.pair?[common,review.extension.slice(0,review.common),review.pair]:
+      observer?[common,observer.meter?review.meter:review.extension]:[sourceText];
     const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}));
     let worker;
     try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
@@ -76,7 +78,7 @@ function launchLocal({samples,plot,review},sourceText){
     return api;
   }
   function reset(reveal=true){
-    changes.clear();meter.clear();
+    changes.clear();meter.clear();pairs.clear();
     const prior=current;current=null;prior?.end();
     for(const key of [...urls])release(key);
     report=null;topic=undefined;ready='';matchTurn++;proofTurn++;proofRows=[];proofIndex=0;
@@ -89,7 +91,7 @@ function launchLocal({samples,plot,review},sourceText){
     for(const id of ['report','identity','binding'])for(const key of Object.keys(view(id).dataset))delete view(id).dataset[key];
     for(const item of document.querySelectorAll('details'))item.open=false;
     for(const id of ['sheet-fields','ask'])view(id).reset();
-    for(const id of ['input-file','saved-file','match-file','store','sku','question'])view(id).value='';
+    for(const id of ['input-file','saved-file','match-file','pair-file','store','sku','question'])view(id).value='';
     for(const id of ['product','run','preview-csv','send','compare','end-topic'])view(id).disabled=false;
     show('home',true);hideError();
     if(reveal){focus('hero-heading');window.scrollTo(0,0)}
@@ -147,7 +149,7 @@ function launchLocal({samples,plot,review},sourceText){
   }
   function present(r){
     report=r;paintReport(r,showProof);changes.present(r);
-    suggestions(['主要证据有哪些？','有没有反对证据？','还缺哪些数据？','单日会改变判断吗？']);
+    suggestions(['主要证据有哪些？','有没有反对证据？','还缺哪些数据？',r.delta?'补查后结论有什么变化？':'单日会改变判断吗？']);
     view('report').hidden=false;busy(false);focus('report-title');window.scrollTo(0,0);
   }
   async function execute(work,version){
@@ -161,15 +163,16 @@ function launchLocal({samples,plot,review},sourceText){
   }
   async function open(file,type,example=false){
     reset(false);show('home',false);show('clear',true);
-    busy(true,type==='open'?'正在复算存档':'正在核对资料');
+    busy(true,type==='open'?'正在复算存档':type==='pair'?'正在核对相邻两版':'正在核对资料');
     let work=null;
     try{
-      work=channel();current=work;
+      work=channel(null,type==='pair');current=work;
       const out=await work.send({type,file});
       if(current!==work)return;
       if(example)return execute(work,out.inputVersion);
       busy(false);
-      if(type==='open'){changes.archive(file);present(out)}
+      if(type==='pair')present(out);
+      else if(type==='open'){changes.archive(file);present(out)}
       else if(type==='csv')sheet(out);
       else approve(out);
     }catch(e){if(current===work){reset(false);message(e)}}
@@ -183,6 +186,8 @@ function launchLocal({samples,plot,review},sourceText){
   on('example-gap',()=>open(new Blob([review.gap]),'input',true));
   on('open-input',()=>view('input-file').click());
   on('open-saved',()=>view('saved-file').click());
+  on('open-pair',()=>view('pair-file').click());
+  picker('pair-file',f=>open(f,'pair'));
   picker('input-file',f=>open(f,/\.csv$/i.test(f.name)?'csv':'input'));
   picker('saved-file',f=>open(f,'open'));
   for(const id of ['02','04'])on('example'+Number(id),()=>open(new Blob([samples[id]]),'input',true));
@@ -206,6 +211,7 @@ function launchLocal({samples,plot,review},sourceText){
   });
   on('run',()=>execute(current,ready));
   const command=action=>({...action,runId:report.runId,inputVersion:report.inputVersion});
+  const pairs=mountPairs({current:()=>current,selected:()=>report,channel,command,download});
   const meter=mountMeter({
     current:()=>current,selected:()=>report,channel,showProof,
     async artifact(){
@@ -303,7 +309,7 @@ function bindQuestions(get,command,current,selected,active,setTopic,showProof){
     get('send').disabled=true;get('end-topic').disabled=true;
     write('chat-status','正在核对已读证据…');
     try{
-      const answer=await work.send(command({type:'question',text,topic:active()}));
+      const answer=aboutChange(text,report)??await work.send(command({type:'question',text,topic:active()}));
       if(work!==current()||selected()!==report)return;
       const pair=el('section',null,'exchange');
       const p=el('p',answer.answer);p.dataset.answer='';
