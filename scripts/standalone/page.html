@@ -53,6 +53,7 @@
         <div class="other-examples" aria-label="其他合成示例">
           <button id="example4" class="plain">证据不足时</button>
           <button id="example-gap" class="plain">补查一天的价格</button>
+          <button id="example-stock" class="plain">补回六天库存</button>
         </div>
       </article>
     </div>
@@ -181,6 +182,28 @@
   <div id="update-note" role="status"></div>
   <form id="update-form" hidden autocomplete="off">
     <button type="button" id="fill-update" class="plain" hidden>填入合成示例值 415 元</button>
+    <section id="daily-area" aria-label="批量核对日报" hidden>
+      <input type="file" accept=".csv" id="daily-file" aria-label="选择核实日报" hidden>
+      <div class="daily-actions">
+        <button type="button" id="daily-choose">用另一张日报核对</button>
+        <button type="button" id="daily-demo" class="plain" hidden>试用核实表</button>
+        <button type="button" id="daily-export" class="plain" hidden>下载练习 CSV</button>
+      </div>
+      <p class="muted">CSV 限 1 MiB，需门店 ID、商品 SKU、日期和要补的指标。可只交库存表。</p>
+      <p id="daily-status" role="status" tabindex="-1"></p>
+      <div hidden id="daily-result">
+        <div id="daily-summary"></div><div id="daily-table" role="region" aria-label="本次可带入的原表记录" tabindex="0"></div>
+        <div class="daily-actions"><button type="button" id="daily-transfer" class="primary">带入表单</button>
+          <button type="button" id="daily-dismiss" class="plain">关闭核对结果</button></div>
+      </div>
+      <div id="daily-filled" hidden>
+        <p id="daily-badge"></p>
+        <div class="daily-actions">
+          <button type="button" id="daily-to-source" class="plain">核对来源和时间 ↓</button>
+          <button type="button" id="daily-undo" class="plain">撤销带入</button>
+        </div>
+      </div>
+    </section>
     <div id="update-slots"></div>
     <label>补查来源<input id="update-source" maxlength="128" required placeholder="如门店价格周报"></label>
     <div class="form-pair">

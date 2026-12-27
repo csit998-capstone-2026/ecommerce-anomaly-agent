@@ -34,7 +34,8 @@ function launchLocal({samples,plot,review},sourceText){
   }
   function channel(observer,paired=false){
     const common=sourceText.slice(0,review.boundary);
-    const chunks=paired||observer?.pair?[common,review.extension.slice(0,review.common),review.pair]:
+    const chunks=paired||observer?.pair||observer?.daily?
+      [common,review.extension.slice(0,review.common),observer?.daily?review.daily:review.pair]:
       observer?[common,observer.meter?review.meter:review.extension]:[sourceText];
     const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}));
     let worker;
@@ -183,6 +184,7 @@ function launchLocal({samples,plot,review},sourceText){
       if(f)void take(f);
     });
   }
+  on('example-stock',()=>open(new Blob([JSON.stringify(review.stock.input)]),'input',true));
   on('example-gap',()=>open(new Blob([review.gap]),'input',true));
   on('open-input',()=>view('input-file').click());
   on('open-saved',()=>view('saved-file').click());
@@ -220,7 +222,7 @@ function launchLocal({samples,plot,review},sourceText){
     }
   });
   const changes=mountUpdates({
-    current:()=>current,selected:()=>report,channel,command,
+    current:()=>current,selected:()=>report,channel,command,stock:review.stock,download,
     publish(next,child){
       reset(false);current=next;
       show('home',false);show('clear',true);present(child);

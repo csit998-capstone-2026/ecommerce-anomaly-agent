@@ -1,9 +1,15 @@
-function mountUpdates({current,selected,channel,command,publish}){
+function mountUpdates({current,selected,channel,command,publish,stock,download}){
   const pop=byId('update'),form=byId('update-form'),note=byId('update-note');
   const controls=()=>Array.from(form.querySelectorAll('[data-slot]'));
   const fields={source:'update-source',updated:'update-time',fetched:'update-fetched'};
   const reason={absent:'无记录',missing:'缺报',stale:'来源过期',error:'读取失败'};
   let archive,original,candidate,plan,approved,busy=false,round=0;
+  const daily=mountDaily({current,selected,controls,fields,channel,download,stock,command,invalidate:edit,
+    async artifact(){
+      if(selected().phase==='archive')return archive;
+      return new Blob([await current().send(command({type:'export',which:'report'}))]);
+    }
+  });
   function clearPreview(){
     approved=null;round++;
     show('update-preview',false);byId('update-details').replaceChildren();
@@ -12,7 +18,7 @@ function mountUpdates({current,selected,channel,command,publish}){
   }
   function stop(){
     const prev=candidate;candidate=null;prev?.end();
-    busy=false;plan=null;clearPreview();form.reset();
+    busy=false;plan=null;daily.clear();clearPreview();form.reset();
     for(const k of ['update-note','update-scope','update-slots','update-zone','update-progress'])byId(k).replaceChildren();
     for(const k of ['update-form','update-busy','fill-update'])show(k,false);
   }
@@ -57,7 +63,8 @@ function mountUpdates({current,selected,channel,command,publish}){
     show('fill-update',!!p.example);
     const host=byId('update-slots');
     for(const [i,x] of p.slots.entries()){
-      const label=el('label',x.observedDate+'　'+names[x.metric]+units[x.metric]);
+      const title=names[x.metric]+(units[x.metric]?'（'+units[x.metric].trim()+'）':'');
+      const label=el('label',x.observedDate+'　'+title);
       const tag=x.priority==='onset'?' · 先核对初跌日期':'';
       label.append(el('small',(x.window==='anomaly'?'观察期':'对照期')+' · '+reason[x.reason]+tag));
       const control=el(x.metric==='promotion_active'?'select':'input');
@@ -71,7 +78,7 @@ function mountUpdates({current,selected,channel,command,publish}){
       label.append(control);host.append(label);
     }
     write('update-zone','按 '+Intl.DateTimeFormat().resolvedOptions().timeZone+' 当地时间填写，以实际来源的时刻为准。');
-    show('update-form',true);
+    daily.begin(p);show('update-form',true);
   }
   function progress(e){
     const where=e.metric?' · '+names[e.metric]:'';
@@ -137,15 +144,18 @@ function mountUpdates({current,selected,channel,command,publish}){
   on('start-update',start);on('cancel-update',abandon);
   pop.addEventListener('cancel',e=>{e.preventDefault();abandon()});
   pop.addEventListener('close',()=>{if(!pop.open&&candidate)stop()});
-  form.addEventListener('input',edit);
+  form.addEventListener('input',e=>{
+    if(e.target.id==='daily-file')return;
+    daily.changed(e.target);edit();
+  });
   on('fill-update',()=>{
     if(!plan?.example||busy)return;
-    edit();
+    daily.begin(plan);edit();
     for(const [key,id] of Object.entries(fields))byId(id).value=plan.example[key];
     controls().forEach((x,i)=>x.value=plan.example.values[i]);controls()[0]?.focus();
   });
   form.addEventListener('submit',async e=>{
-    e.preventDefault();if(!candidate||busy||!plan||byId('preview-update').disabled)return;
+    e.preventDefault();if(!candidate||busy||!plan||daily.blocked()||byId('preview-update').disabled)return;
     clearPreview();
     const id=round,work=candidate;
     byId('preview-update').disabled=true;

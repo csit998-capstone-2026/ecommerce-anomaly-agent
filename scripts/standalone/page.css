@@ -181,6 +181,28 @@ dialog .row{margin-bottom:10px}
 #update .muted{font-size:13px}
 #update-note{padding-top:8px}
 #update-note p{margin-bottom:6px}
+#daily-area{border-top:1px solid var(--line);margin-top:14px;padding:14px 0 4px}
+.daily-actions{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+#daily-area .muted{margin:4px 0}
+#daily-area p:not(.muted){margin:8px 0;font-size:14px}
+#daily-status:empty{display:none}
+#daily-status.warn{color:#8a4600}
+#daily-summary strong{color:#134864}
+#daily-table:empty{display:none}
+#daily-table:not(:empty){margin:8px 0;max-height:292px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+#daily-table table{margin:0;font-size:13px}
+#daily-table th{position:sticky;top:0;background:#f2f7ff;z-index:1}
+#daily-table td,#daily-table th{padding:7px 5px}
+#daily-table td:first-child,#daily-table th:first-child{width:17%;text-align:center}
+#daily-table th:first-child{white-space:nowrap}
+#daily-table:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#daily-table td:nth-child(2),#daily-table th:nth-child(2){width:28%}
+#daily-table td:nth-child(3),#daily-table th:nth-child(3){width:24%}
+#daily-table tbody tr:last-child td{border:0}
+@media(max-width:480px){#daily-table:not(:empty){max-height:245px}}
+#daily-table td time{font-variant-numeric:tabular-nums}
+#daily-filled{background:#eff9f6;border-radius:9px;padding:4px 14px;margin-top:12px;color:#155b53}
+#update-slots label.from-daily{background:#eff9f6;box-shadow:inset 3px 0 #16857b}
 #update-slots{display:grid;gap:9px 16px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px auto}
 #update-slots>label{padding:11px 12px;border-radius:9px;background:#eff5fc}
 #update-slots small{display:block;font-size:13px}

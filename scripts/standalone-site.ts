@@ -6,6 +6,7 @@ import {engineBundle} from './standalone/build.ts';
 import {safeWorkerSource,updateBundle} from './local-update/build.ts';
 import {compileTable} from './compact-count/table.ts';
 import {inspectInput} from './standalone/engine.js';
+import {checkedLesson} from './local-update/lesson.ts';
 import {dailyProjection} from '../src/runtime/measurements.ts';
 
 const file=(n:string)=>readFile(n,'utf8');
@@ -57,16 +58,22 @@ async function updateTools(script:string){
   const checks=(await file('scripts/local-update/pair.js')).replace('export function createPair(','function createPair(');
   const pair=checks+'\nconst work=createPair({...revisionAPI,...'+read+'},agent);\n'+base.slice(base.indexOf('\n')+1);
   safeWorkerSource(script.slice(0,boundary)+common+pair);
+  const csv=(await engineBundle('web/daily-csv.js')).source;
+  const scan=(await file('scripts/local-update/daily.js')).replace(/^export (?=(?:async )?function )/gm,'');
+  const daily=scan+'\nconst csvApi={...revisionAPI,...'+csv+',...'+read+'};\n'+
+    'const work={perform:m=>matchSheet(csvApi,agent,m)};\n'+base.slice(base.indexOf('\n')+1);
+  safeWorkerSource(script.slice(0,boundary)+common+daily);
   const raw=await file('data/rehearsal/gap.json');
   const {input,inputVersion}=await inspectInput(raw);
   assert.equal(input.synthetic,true);
   assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
-  return {extension,boundary,common:common.length,pair,gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
+  return {extension,boundary,common:common.length,pair,daily,stock:await checkedLesson(),
+    gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
 }
 export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
-  const controller=(await Promise.all(['chart','result','followup','meter','pair','page'].map(k=>source(k+'.js')))).join('\n');
+  const controller=(await Promise.all(['chart','result','followup','meter','pair','daily','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
   const options={...await materials(),review:await updateTools(worker)};
   const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';
