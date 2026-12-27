@@ -168,5 +168,7 @@ export function runtime({session:s,totals:t,limits}){
     el('p','本次启动　写入 '+s.written+' 次 · 同键重放 '+s.replayed+' 次 · 拦截重复登记 '+s.duplicates+' 次'),
     ...(s.batches?[el('p','连续补查　一并关联 '+s.batches+' 次 · '+s.batchReports+' 份补查')]:[]),
     el('p','并发核对　版本冲突 '+s.stale+' 次 · 其他冲突 '+s.conflicts+' 次 · 暂忙 '+s.busy+' 次 · 存储异常 '+s.errors+' 次'),
+    ...(s.reopened||s.uncertain?[el('p','存储连接　重新连接 '+s.reopened+' 次 · 自动重读成功 '+s.retriedReads+' 次 · 提交时中断 '+
+      s.uncertain+' 次。中断为累计次数，每次保存以回执为准。')]:[]),
     el('p','自 '+dateLabel(s.since)+' 起，仅统计此服务进程。'));
 }

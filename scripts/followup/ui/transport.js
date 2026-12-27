@@ -17,6 +17,7 @@ const messages={
   STALE_EDIT:'已有新版本，请先核对。',REVISION_LIMIT:'此事项已达到记录条数上限。',
   ITEM_LIMIT:'台账已达到容量上限。请联系本机管理员。',
   UNKNOWN_RECEIPT:'未查到保存记录。可以再次核对，或在本页用原请求重试。',
+  LEDGER_CHANGED:'原台账文件、权限或记录发生变化。请核对原数据盘和文件，保留页面并核对保存回执。',
   LEDGER_BUSY:'台账暂忙。请稍后重试。',STORAGE_UNAVAILABLE:'台账暂时不可用，请检查本机储存空间和权限。',
   SHUTDOWN:'服务正在关闭，请重启跟进版后核对。',LOCAL_ONLY:'请从跟进版本机地址重新打开。'
 };
@@ -191,6 +192,8 @@ export function sameTotals(rows,reply){
   const {session:s,limits:l,totals:t}=reply??{};
   ensure(l?.items===500&&l.revisions===200&&instant(s?.since)&&
     ['written','replayed','batches','batchReports','duplicates','conflicts','stale','busy','errors'].every(k=>count(s[k]))&&
+    (!['reopened','retriedReads','uncertain'].some(k=>Object.hasOwn(s,k))||
+      [s.reopened,s.retriedReads,s.uncertain].every(count)&&s.retriedReads<=s.reopened&&s.uncertain<=s.errors)&&
     count(t?.items)&&count(t.events)&&count(t.closed)&&t.items<=l.items&&t.closed<=t.items&&
     t.items<=t.events&&t.events<=t.items*l.revisions);
   return t.items===rows.length&&t.events===rows.reduce((n,r)=>n+r.revision,0)&&

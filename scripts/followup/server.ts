@@ -4,6 +4,7 @@ import {createRunStore} from '../../src/runtime/run-store.ts';
 import {HttpRequestError} from '../../src/runtime/requests.ts';
 import {createRequestMetrics,requestId} from '../../src/runtime/http-telemetry.ts';
 import {openLedger} from './ledger.ts';
+import type {OpenFile} from './connection.ts';
 import {deskPage,content} from './public.ts';
 import {type Source,Problem,command,exact,itemId,runId,sourceOf,keyDigest} from './model.ts';
 
@@ -93,9 +94,9 @@ function routes(store:ReturnType<typeof createRunStore>,ledger:ReturnType<typeof
   };
 }
 
-export function createDesk(folder:string,options:RunStoreOptions={}){
+export function createDesk(folder:string,options:RunStoreOptions={},make?:OpenFile){
   const store=createRunStore(buildDashboard,options);
-  const appMetrics=createRequestMetrics(),ledger=openLedger(folder);
+  const appMetrics=createRequestMetrics(),ledger=openLedger(folder,make);
   const api=routes(store,ledger);
   const pending=new Set<ServerResponse>();
   let closing:Promise<void>|undefined;

@@ -12,7 +12,8 @@ export async function identity(edition:Edition='current'){
     ...['model','ledger','server','start','public'].map(f=>'scripts/followup/'+f+'.ts'),
     ...['client','live','review','worker'].map(f=>'scripts/desk-study/'+f+'.ts'),
     'scripts/desk-study.ts','test/desk-capacity.test.ts','e2e/desk-capacity.test.ts'];
-  if(edition==='current')paths.push('scripts/desk-origin/version.ts','specs/003-operator-followup/reconnection.md');
+  if(edition==='current')paths.push('scripts/followup/connection.ts','scripts/desk-origin/version.ts',
+    'specs/003-operator-followup/reconnection.md','test/desk-reconnection.test.ts','e2e/desk-reconnection.test.ts');
   const files=Object.fromEntries(await editionFiles(paths,edition));
   const engine=(await sourceSnapshot()).sourceSha256;
   return {files,engine,digest:sha(JSON.stringify({files,engine}))};

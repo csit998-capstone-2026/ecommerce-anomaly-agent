@@ -88,3 +88,11 @@ test('F60,64 a healthy diagnosis is not evidence of readable follow-up records',
   assert.match(describe(result),/诊断已连接/);assert.match(describe(result),/暂时无法读取/);
   assert.match(describe(result),/重启.*清空/);
 });
+
+test('F124: connection events are optional for prior servers but must agree when reported',()=>{
+  const x=counts(),v={...x,session:{...x.session,reopened:3,retriedReads:1,uncertain:2}};
+  const output=ledgerSnapshot(v);
+  assert.equal(output.reopened,3);assert.equal(output.uncertain,2);assert.equal(output.retriedReads,1);
+  for(const bad of [{reopened:0},{uncertain:4},{retriedReads:null},{uncertain:-1},{reopened:1.2},{retriedReads:undefined}])
+    assert.deepEqual(ledgerSnapshot({...v,session:{...v.session,...bad}}),{state:'invalid'});
+});

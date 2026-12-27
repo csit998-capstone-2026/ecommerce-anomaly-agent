@@ -43,7 +43,9 @@ function installLedgerCheck(css){
     const summary=canRead?
       '本机 '+current.items+' / '+current.max+' 项，未办结 '+current.open+' 项，'+current.events+' 条处理记录。本次启动暂忙 '+current.busy+' 次，存储异常 '+current.errors+' 次。':
       '上次统计已撤下。';
-    readout.textContent='跟进台账　'+stamp+' 核对　'+(canRead?'已读统计。':title)+summary+' 保存是否完成请核对回执。';
+    const restored=canRead&&(current.reopened||current.uncertain)?
+      ' 重新连接 '+current.reopened+' 次，自动重读成功 '+current.retriedReads+' 次，提交时中断 '+current.uncertain+' 次。':'';
+    readout.textContent='跟进台账　'+stamp+' 核对　'+(canRead?'已读统计。':title)+summary+restored+' 保存是否完成请核对回执。';
     const help=canRead?'':' 请先下载报告。保存中断时，先核对回执再决定是否重试。';
     const recovery=!next&&(unclear||manual||!notice.hidden);
     label.textContent=title+help+(recovery?'。已于 '+stamp+' 读取统计，保存结果仍需核对。':'');

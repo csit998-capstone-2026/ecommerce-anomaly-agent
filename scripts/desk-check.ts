@@ -22,6 +22,8 @@ export function describe(report:Awaited<ReturnType<typeof inspect>>){
     readMessage(l)];
   if(['ok','full'].includes(l.state))rows.push('台账事项　'+l.items+' / '+l.max+'，已办结 '+l.closed+'，处理记录 '+l.events+
     '。本次进程暂忙 '+l.busy+' 次，存储异常 '+l.errors+' 次。');
+  if(l.reopened||l.uncertain)rows.push('存储连接　重新连接 '+l.reopened+' 次，自动重读成功 '+l.retriedReads+
+    ' 次，提交时中断 '+l.uncertain+' 次。次数为本次进程累计，单次保存以原回执为准。');
   rows.push('此检查没有写入台账。重启会清空内存任务，请先核对各窗口、下载报告并保留待确认的回执。');
   return rows.join('\n');
 }

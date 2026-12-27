@@ -2363,8 +2363,11 @@ function ledgerSnapshot(data){
     s.batches>s.written||s.batchReports<2*s.batches||s.batchReports>20*s.batches||
     ![t?.items,t?.closed,t?.events].every(count)||t.items>l.items||t.closed>t.items||
     t.events<t.items||t.events>t.items*l.revisions)return invalid();
+  const connection=['reopened','retriedReads','uncertain'];
+  const reports=connection.some(k=>Object.hasOwn(s,k));
+  if(reports&&(!connection.every(k=>count(s[k]))||s.retriedReads>s.reopened||s.uncertain>s.errors))return invalid();
   return {state:t.items===l.items?'full':'ok',items:t.items,max:l.items,closed:t.closed,open:t.items-t.closed,
-    events:t.events,busy:s.busy,errors:s.errors};
+    events:t.events,busy:s.busy,errors:s.errors,...reports&&{reopened:s.reopened,retriedReads:s.retriedReads,uncertain:s.uncertain}};
 }
 
 function operationSnapshot(value){
@@ -2415,6 +2418,7 @@ async function probe(name,get=fetch,parent,timeout=4000){
     if(reply.status===404)return {state:'missing'};
     if(reply.status===503&&name==='ledger'){
       if(data?.code==='STORAGE_UNAVAILABLE')return {state:'storage'};
+      if(data?.code==='LEDGER_CHANGED')return {state:'changed'};
       if(data?.code==='LEDGER_BUSY')return {state:'busy'};
     }
     if(reply.status!==200)return {state:'unavailable'};
@@ -2455,6 +2459,7 @@ function readMessage(result){
   switch(result.state){
     case 'ok':return '台账可读 · 未办结 '+result.open+' 项';
     case 'full':return '台账已达上限，仍可查看和处理原有事项。';
+    case 'changed':return '原台账的文件、权限或记录已变化。请核实原数据盘和文件，勿用空文件替换。';
     case 'busy':return '台账暂忙，稍后再核对。';
     case 'storage':return '台账暂时无法读取，请检查本机数据盘是否连接、剩余空间和目录权限。';
     case 'missing':return '未找到台账接口，请确认打开了跟进版和正确的端口。';
@@ -2510,7 +2515,9 @@ function installLedgerCheck(css){
     const summary=canRead?
       '本机 '+current.items+' / '+current.max+' 项，未办结 '+current.open+' 项，'+current.events+' 条处理记录。本次启动暂忙 '+current.busy+' 次，存储异常 '+current.errors+' 次。':
       '上次统计已撤下。';
-    readout.textContent='跟进台账　'+stamp+' 核对　'+(canRead?'已读统计。':title)+summary+' 保存是否完成请核对回执。';
+    const restored=canRead&&(current.reopened||current.uncertain)?
+      ' 重新连接 '+current.reopened+' 次，自动重读成功 '+current.retriedReads+' 次，提交时中断 '+current.uncertain+' 次。':'';
+    readout.textContent='跟进台账　'+stamp+' 核对　'+(canRead?'已读统计。':title)+summary+restored+' 保存是否完成请核对回执。';
     const help=canRead?'':' 请先下载报告。保存中断时，先核对回执再决定是否重试。';
     const recovery=!next&&(unclear||manual||!notice.hidden);
     label.textContent=title+help+(recovery?'。已于 '+stamp+' 读取统计，保存结果仍需核对。':'');
