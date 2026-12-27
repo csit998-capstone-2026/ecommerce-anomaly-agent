@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>诊断服务长时复核 · 电商经营异常诊断系统</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header><div class="rail">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+<rect width="40" height="40" rx="11" fill="#274cc2"/><path d="M10 28V17M20 28V23M30 28V12" stroke="#cfdeff" stroke-width="4" stroke-linecap="round"/>
+<path d="m9 12 11 5 11-10" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span>电商经营异常诊断系统</span></div>
+<span id="state" role="status">@@VERSION@@</span>
+<select id="trial" aria-label="选择独立运行批次"></select>
+</div></header>
+<noscript>请在浏览器允许本文件的离线脚本以查看汇总。</noscript>
+<main>
+<section class="heading">
+<div><p class="kicker">CSIT998 &nbsp; / &nbsp; 诊断服务运行复核</p>
+<h1 id="title">长时运行记录</h1></div>
+<div id="times"></div>
+</section>
+<p id="warning"></p>
+<div class="hero">
+<section class="card">
+<h2>受理的任务去了哪里？</h2>
+<div id="balance"></div>
+<div id="parts" aria-hidden="true"></div>
+<p id="explain"></p>
+</section>
+<section class="card">
+<h2>同一请求会执行几次？</h2>
+<dl id="reuse"></dl>
+<p>一次并发提交 6 份，只创建 1 个任务。运行结束后再查一次，仍指向同一结果。</p>
+</section>
+</div>
+<section class="card">
+<div class="topline"><h2>按首个任务的结果查看</h2><div id="measure" role="radiogroup" aria-label="切换比较指标">
+<label><input type="radio" name="metric" value="ack" checked><span>并发受理</span></label>
+<label><input type="radio" name="metric" value="elapsed"><span>整轮耗时</span></label>
+<label><input type="radio" name="metric" value="rss"><span>常驻内存</span></label>
+<label><input type="radio" name="metric" value="heap"><span>JS 堆</span></label>
+</div></div>
+<p id="measure-info"></p>
+<table id="distribution">
+<thead><tr><th scope="col">首任务</th><th scope="col">轮数</th><th scope="col">中位数</th><th scope="col">P95</th><th scope="col">P99</th><th scope="col">最高</th></tr></thead>
+<tbody></tbody></table>
+<p id="drift" role="status"></p>
+</section>
+<section class="card">
+<div class="topline"><h2>每轮核对</h2><strong id="coverage"></strong></div>
+<dl id="safety"></dl>
+<details><summary>核对 HTTP 拒绝、并发重放和读取次数</summary><div id="accounting"></div></details>
+<details><summary>查看 13 份输入与 5 种结果的覆盖</summary>
+<table id="grid"><thead><tr><th scope="col">输入</th><th scope="col">正常</th><th scope="col">取消</th><th scope="col">异常</th><th scope="col">错配</th><th scope="col">超时</th></tr></thead><tbody></tbody></table>
+<p>格内是实测轮数，空缺表示该组合尚未测到。同一输入的重复执行只用于观察系统行为。</p></details>
+<details><summary>查看运行条件、时钟与文件指纹</summary><div id="protocol"></div></details>
+</section>
+<footer>单机回环 HTTP · 本地分词 · 仅用于受控稳定性试验。多次重放共用 13 份输入，不能据此估计真实店铺可用率、生产吞吐量或诊断准确率。</footer>
+</main><script>@@SCRIPT@@</script>
+</body>
+</html>

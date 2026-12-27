@@ -148,7 +148,7 @@ export async function reviewTrial(trial:Trial,bytes:Buffer){
   const state=originalTimingFailure?'timing-failed':audit.state;
   return {trial,checksum:hash('sha256',bytes),version:header.source.digest as string,
     state,qualified:state==='closed'&&!audit.early.length&&!audit.longGaps&&!audit.timing?.longGaps,
-    startedAt:audit.startedAt,lastAt:audit.lastAt,finished:audit.finished,planned:audit.planned,
+    startedAt:audit.startedAt,firstAt:new Date(rows[0]!.at).toISOString(),lastAt:audit.lastAt,finished:audit.finished,planned:audit.planned,
     early:audit.early,longGaps:audit.longGaps,trailingBytes:audit.trailingBytes,clocks:audit.timing,
     maxGap:s.maxStartGapMs,elapsedMs:s.elapsedMs,matrix,combinations:s.cellsCovered,status,reads,probes,
     overall:distribution(rows),durations,paired:{ack:drift(r=>r.waveMs),elapsed:drift(elapsed),rss:drift(r=>r.rssMiB),heap:drift(r=>r.heapMiB)}};
