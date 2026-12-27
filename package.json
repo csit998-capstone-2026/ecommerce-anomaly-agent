@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=2 test/*.test.ts",
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
+    "doctor": "node scripts/desk-check.ts",
     "desk": "node scripts/followup/start.ts",
     "demo:rounds": "node scripts/round-http.ts --demo",
     "check:rounds": "node scripts/round-study.ts --check && node scripts/round-http.ts --check && node scripts/round-reader.ts --check && node scripts/round-preservation.ts --check",
