@@ -289,7 +289,9 @@ export function renderCalendarFacts(host,report,makeLink,observations=[]) {
   }
   const timing=check.timing;
   if(check.timingGap){
-    const scope=check.timingGap.cause==='stockout'?'库存':'价格或促销';
+    const gap=check.timingGap;
+    const scope=gap.metrics?(gap.metrics.map(m=>names[m]).join('和')||'相关'):
+      gap.cause==='stockout'?'库存':'价格或促销';
     add(check.timingGap.day,'起跌日缺少'+scope+'记录','补齐这一天的数据，才能判断变化的先后顺序。',
       facts.find(e=>e.temporalRole==='uncertain'));
   }else if(timing){

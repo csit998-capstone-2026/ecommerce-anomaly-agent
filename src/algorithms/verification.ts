@@ -10,6 +10,7 @@ import {
   type Verification,
 } from '../domain/contracts.ts';
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
+import {missingAtOnset,onsetLabel} from './onset-gap.ts';
 import { inspectOrders } from './order-accounting.ts';
 import { evaluateSales,DEFAULT_MIN_SALES_DECLINE_RATIO,type SalesSummary } from './sales-screen.ts';
 export type { SalesSummary } from './sales-screen.ts';
@@ -482,9 +483,9 @@ export function verifyConclusion(
     (top.cause==='price_or_promotion_change'||top.cause==='stockout')&&
     supports.every(e=>e.temporalRole==='uncertain'&&e.salesDropDay)){
     const day=supports[0]!.salesDropDay!;
-    const metric=top.cause==='stockout'?'可售库存':'价格和促销';
-    return {caseId:diagnosisCase.caseId,status:'insufficient',timingGap:{day,cause:top.cause},
-      reason:'销量起跌日（'+day+'）缺少可核对的'+metric+'记录，不能用之后的变化解释最初下跌'};
+    const timingGap={day,cause:top.cause,metrics:missingAtOnset(day,top.cause,supports,fresh)};
+    return {caseId:diagnosisCase.caseId,status:'insufficient',timingGap,
+      reason:'销量起跌日（'+day+'）缺少可核对的'+onsetLabel(timingGap)+'记录，不能用之后的变化解释最初下跌'};
   }
   const orderCheck = controls.accounting && !conflicts.length && top.cause === 'conversion_decline'
     ? inspectOrders(diagnosisCase, fresh) : undefined;

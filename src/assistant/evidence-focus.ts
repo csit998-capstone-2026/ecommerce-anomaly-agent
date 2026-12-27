@@ -1,3 +1,4 @@
+import {onsetLabel} from '../algorithms/onset-gap.ts';
 import type {DiagnosisReport} from '../agent/diagnose.ts';
 import type {Cause,Evidence,Metric} from '../domain/contracts.ts';
 import type {LocalReportAnswer} from './local-report.ts';
@@ -165,7 +166,12 @@ export function focusedAnswer(report:DiagnosisReport,focus:Focus,describe:(item:
       else details.push(summary+'。');
     }
     if(!items.length)details.push(unavailable(report,cause,focus));
-    if(v.timingGap?.cause===cause&&items.length)details.push('请补齐起跌日记录，复核变化先后。');
+    const gap=v.timingGap;
+    if(gap?.cause===cause&&items.some(e=>e.temporalRole==='uncertain')&&
+        (!focus.offer||cause==='stockout'||!gap.metrics||gap.metrics.includes(focus.offer))){
+      const label=onsetLabel(gap,cause==='stockout'?undefined:focus.offer);
+      details.push('请补齐起跌日 '+gap.day+' 的'+label+'记录，复核变化先后。');
+    }
     if(items.length&&candidates.some(e=>e.cause===cause&&!items.some(c=>c.polarity===e.polarity))){
       details.push('引用条数受限，请在完整报告核对另一方向的证据。');
     }

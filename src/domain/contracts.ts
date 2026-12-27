@@ -129,7 +129,12 @@ export interface OrderCheck {
 
 export interface Verification {
   timing?: FunnelTiming;
-  timingGap?: {day:string; cause:'stockout'|'price_or_promotion_change'};
+  timingGap?: {
+    day:string;
+    cause:'stockout'|'price_or_promotion_change';
+    /** A missing key denotes an older report which did not track each signal. */
+    metrics?: ('price'|'promotion_active'|'stock_on_hand')[];
+  };
   /** A normal comparison and a missing baseline lead to different actions. */
   screening?: { outcome:'normal'|'zero_baseline'; threshold:number };
   orderCheck?: OrderCheck;

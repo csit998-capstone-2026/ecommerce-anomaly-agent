@@ -1,3 +1,4 @@
+import {onsetLabel} from '../algorithms/onset-gap.ts';
 import {boundedRequest,focusedAnswer,parseFocus} from './evidence-focus.ts';
 import type { ScreenReview } from '../runtime/screen-review.ts';
 import type { Revision } from '../runtime/supplements.ts';
@@ -152,8 +153,8 @@ function evidenceSummary(item: Evidence): string {
 
 function gapFromVerdict(report: DiagnosisReport): string | undefined {
   if(report.verification.timingGap){
-    const metric=report.verification.timingGap.cause==='stockout'?'可售库存':'价格与促销';
-    return '请补充销量起跌日的'+metric+'记录，确认变化发生的先后顺序。';
+    const gap=report.verification.timingGap;
+    return '请补充销量起跌日 '+gap.day+' 的'+onsetLabel(gap)+'记录，确认变化发生的先后顺序。';
   }
   if (report.salesSummary?.gap === 'zero_baseline') return '对照期日均销量为零，无法计算相对变化。请核对对照期选择。';
   switch (report.verification.salesGap) {

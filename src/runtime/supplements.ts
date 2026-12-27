@@ -56,8 +56,8 @@ export function buildSupplementPlan(report:DiagnosisReport,inputVersion:string):
           continue;
         }
         if(state!=='absent'&&state!=='missing'&&state!=='error'&&state!=='stale')continue;
-        const onset=timing?.day===observedDate&&(timing.cause==='stockout'?metric==='stock_on_hand':
-          metric==='price'||metric==='promotion_active');
+        const onset=timing?.day===observedDate&&(timing.metrics?timing.metrics.some(m=>m===metric):
+          timing.cause==='stockout'?metric==='stock_on_hand':metric==='price'||metric==='promotion_active');
         plan.slots.push({metric,observedDate,reason:state,window,
           priority:onset?'onset':metric==='units_sold'?'sales':'detail'});
       }

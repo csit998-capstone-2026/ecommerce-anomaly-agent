@@ -8,6 +8,7 @@ import { executeTaskGraph, type ExecutableTask } from './task-executor.ts';
 import { budgetFromContextWindow, selectContext } from '../algorithms/context-budget.ts';
 import type { ReadPolicyAdapter } from '../algorithms/tool-gate.ts';
 import { createReadPlanner, type ReadRouting } from '../algorithms/read-routing.ts';
+import {onsetLabel} from '../algorithms/onset-gap.ts';
 import { rankCauses } from '../algorithms/ranking.ts';
 import { summarizeSales, verifyConclusion, type SalesSummary, type VerificationOptions } from '../algorithms/verification.ts';
 
@@ -108,7 +109,7 @@ interface QueryOutcome {
 
 export function recommendation(verification: Verification, ranking: RankedHypothesis[]): string {
   if(verification.timingGap){
-    const metric=verification.timingGap.cause==='stockout'?'可售库存':'价格与促销';
+    const metric=onsetLabel(verification.timingGap);
     return '先补齐 '+verification.timingGap.day+' 的'+metric+'记录，再比较起跌前后的变化。';
   }
   if(verification.screening?.outcome==='normal')return '继续观察日均销量与访客趋势，当前无需针对异常采取经营动作。';
