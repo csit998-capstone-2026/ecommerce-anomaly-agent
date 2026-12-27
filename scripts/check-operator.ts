@@ -18,7 +18,7 @@ for(const task of ['dispatch-study','evidence-study','routing-study','operator-s
 }
 const {stamp}=await reviewInputs();
 assert.deepEqual(stamp,before.stamp,'Study inputs changed while checking');
-if(mode==='--index')await writeFile(new URL('eval/results/operator-index-v4.json',dir),JSON.stringify(stamp,null,2)+'\n',{flag:'wx'});
+if(mode==='--index')await writeFile(new URL('eval/results/operator-index-v5.json',dir),JSON.stringify(stamp,null,2)+'\n',{flag:'wx'});
 const data=await operatorReview();
 assert.equal(data.fingerprint,stamp.digest);
 console.log('Operator review OK',data.fingerprint);

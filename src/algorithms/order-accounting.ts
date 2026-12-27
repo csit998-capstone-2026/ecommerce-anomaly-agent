@@ -1,4 +1,5 @@
 import type { DiagnosisCase, Metric, Observation, OrderCheck } from '../domain/contracts.ts';
+import {add,comparePercent,divide,printed,quantity} from './count-ratios.ts';
 import { predatesObservedDay } from './daily-observations.ts';
 
 const DAY=86_400_000;
@@ -24,18 +25,18 @@ export function inspectOrders(scope: DiagnosisCase, observations: Observation[])
     byDay.set(row.observedDate,day);
   }
   const {baselineWindow:base,anomalyWindow:now}=scope;
-  const references=Array.from({length:7},()=>({days:0,orders:0,units:0,traffic:0}));
+  const references=Array.from({length:7},()=>({days:0,orders:0n,units:0n,traffic:0n}));
   for(const [key,v] of byDay) {
     if(key<base.start || key>base.end || !comparable(v) || v.stock_on_hand===0) continue;
     const ref=references[weekday(key)];
     ref.days++;
-    ref.orders+=v.paid_orders;
-    ref.units+=v.units_sold;
-    ref.traffic+=v.visitors;
+    ref.orders+=BigInt(v.paid_orders);
+    ref.units+=BigInt(v.units_sold);
+    ref.traffic+=BigInt(v.visitors);
   }
   const windowDays=Math.round((Date.parse(now.end)-Date.parse(now.start))/DAY)+1;
   const minimum=Math.max(2,Math.ceil(windowDays/2));
-  let currentUnits=0,currentOrders=0,expectedUnits=0,expectedOrders=0,days=0;
+  let actualUnits=quantity(0),actualOrders=quantity(0),normalUnits=quantity(0),normalOrders=quantity(0),days=0;
   let stablePrefix=true;
   let beforeGap=false;
   for (let i=0;i<windowDays;i++) {
@@ -51,22 +52,23 @@ export function inspectOrders(scope: DiagnosisCase, observations: Observation[])
       stablePrefix=false;
       continue;
     }
-    const expectedOrderDay=ref.orders/ref.days;
-    const expectedUnitDay=ref.units/ref.days;
-    stablePrefix &&= v.paid_orders>0 && v.units_sold>0 && v.paid_orders<0.9*expectedOrderDay &&
-      v.units_sold<0.9*expectedUnitDay && v.paid_orders/v.visitors<0.9*(ref.orders/ref.traffic);
+    const expectedOrderDay=quantity(ref.orders,ref.days),expectedUnitDay=quantity(ref.units,ref.days);
+    const paid=quantity(v.paid_orders),units=quantity(v.units_sold);
+    stablePrefix &&= v.paid_orders>0 && v.units_sold>0 && comparePercent(paid,expectedOrderDay,90)<0 &&
+      comparePercent(units,expectedUnitDay,90)<0 &&
+      comparePercent(quantity(v.paid_orders,v.visitors),quantity(ref.orders,ref.traffic),90)<0;
     days++;
-    currentOrders+=v.paid_orders;
-    currentUnits+=v.units_sold;
-    expectedOrders+=expectedOrderDay;
-    expectedUnits+=expectedUnitDay;
+    actualOrders=add(actualOrders,paid);
+    actualUnits=add(actualUnits,units);
+    normalOrders=add(normalOrders,expectedOrderDay);
+    normalUnits=add(normalUnits,expectedUnitDay);
   }
-  if (days<minimum || currentOrders<=0 || currentUnits<=0) return;
-  const expectedUnitsPerOrder=expectedUnits/expectedOrders;
-  const currentUnitsPerOrder=currentUnits/currentOrders;
-  const details = {days,currentOrders,currentUnits,expectedOrders,expectedUnits,
-    expectedUnitsPerOrder,currentUnitsPerOrder};
-  if (currentOrders>=expectedOrders*0.9 && currentUnits<expectedUnits*0.9 &&
-      currentUnitsPerOrder<expectedUnitsPerOrder*0.9) return {outcome:'basket_change',...details};
+  if(days<minimum||!actualOrders.n||!actualUnits.n)return;
+  const normalBasket=divide(normalUnits,normalOrders),actualBasket=divide(actualUnits,actualOrders);
+  const details = {days,currentOrders:printed(actualOrders),currentUnits:printed(actualUnits),
+    expectedOrders:printed(normalOrders),expectedUnits:printed(normalUnits),
+    expectedUnitsPerOrder:printed(normalBasket),currentUnitsPerOrder:printed(actualBasket)};
+  if(comparePercent(actualOrders,normalOrders,90)>=0&&comparePercent(actualUnits,normalUnits,90)<0&&
+      comparePercent(actualBasket,normalBasket,90)<0)return {outcome:'basket_change',...details};
   if (beforeGap) return {outcome:'before_gap',...details};
 }

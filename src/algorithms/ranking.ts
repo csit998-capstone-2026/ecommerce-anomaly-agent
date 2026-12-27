@@ -12,6 +12,7 @@ import {
 import { validateDiagnosisCase, validateObservation } from '../domain/validation.ts';
 import { dailyDisagreement, predatesObservedDay, usableSalesMetric } from './daily-observations.ts';
 import {equalDayPrice,priceRise} from './price-threshold.ts';
+import { add,average,comparePercent,divide,printed,quantity,reading,type Quantity } from './count-ratios.ts';
 import { inspectFunnel } from './funnel-timeline.ts';
 
 /** Scores order hypotheses; they are neither probabilities nor proof of causation. */
@@ -37,11 +38,17 @@ interface Series {
   idsByDate: Map<string, string[]>;
 }
 
+interface CountSeries extends Series {
+  daily: Map<string,Quantity>;
+  level?: Quantity;
+}
+
 interface PairedRateSeries {
   mean: number | null;
+  level?: Quantity;
   quality: number;
   observationIds: string[];
-  byDate: Map<string, number>;
+  byDate: Map<string,Quantity>;
 }
 
 const CAUSES: Cause[] = [
@@ -113,23 +120,32 @@ function series(observations: Observation[], metric: Metric, window: DateWindow)
   };
 }
 
+/** Preserve equal day weighting after all freshness and source checks. */
+function counts(series:Series):CountSeries{
+  const daily=new Map<string,Quantity>();
+  for(const [date,values] of series.rawByDate)daily.set(date,reading(values));
+  const level=average(daily.values());
+  return {...series,daily,level,mean:level?printed(level):null};
+}
+
 /** Only same-day paid orders and positive visitor counts define a conversion rate. */
-function pairedConversion(orders: Series, visitors: Series, window: DateWindow): PairedRateSeries {
-  const byDate = new Map<string, number>();
+function pairedConversion(orders: CountSeries, visitors: CountSeries, window: DateWindow): PairedRateSeries {
+  const byDate = new Map<string, Quantity>();
   const observationIds: string[] = [];
-  let totalOrders = 0;
-  let totalVisitors = 0;
-  for (const [day, orderCount] of orders.byDate) {
-    const visitorCount = visitors.byDate.get(day);
-    if (visitorCount === undefined || visitorCount <= 0) continue;
-    byDate.set(day, orderCount / visitorCount);
-    totalOrders += orderCount;
-    totalVisitors += visitorCount;
+  let totalOrders = quantity(0);
+  let totalVisitors = quantity(0);
+  for (const [day, orderCount] of orders.daily) {
+    const visitorCount = visitors.daily.get(day);
+    if (!visitorCount?.n) continue;
+    byDate.set(day, divide(orderCount,visitorCount));
+    totalOrders = add(totalOrders,orderCount);
+    totalVisitors = add(totalVisitors,visitorCount);
     observationIds.push(...(orders.idsByDate.get(day) ?? []), ...(visitors.idsByDate.get(day) ?? []));
   }
   const pairedCoverage = byDate.size / windowLength(window);
+  const level=totalVisitors.n?divide(totalOrders,totalVisitors):undefined;
   return {
-    mean: totalVisitors > 0 ? totalOrders / totalVisitors : null,
+    level,mean:level?printed(level):null,
     quality: clamp(Math.min(orders.quality, visitors.quality) * (0.5 + pairedCoverage * 0.5)),
     observationIds: [...new Set(observationIds)],
     byDate,
@@ -141,7 +157,7 @@ function decline(baseline: number | null, current: number | null): number | null
   return clamp((baseline - current) / baseline);
 }
 
-function firstDay(values: Map<string, number>, predicate: (value: number) => boolean): string | undefined {
+function firstDay<T>(values: Map<string, T>, predicate: (value: T) => boolean): string | undefined {
   return [...values].sort(([a], [b]) => a.localeCompare(b)).find(([, value]) => predicate(value))?.[0];
 }
 
@@ -151,46 +167,44 @@ function temporalMatch(eventDay: string | undefined, salesDropDay: string | unde
 }
 
 /** Require a change against both the period and the normal weekday when known. */
-function firstDecline(current: Series, baseline: Series, fraction: number, weekly: boolean) {
-  if (baseline.mean === null) return;
-  if (!weekly) return firstDay(current.byDate, v => v < baseline.mean! * fraction);
+function firstDecline(current: CountSeries, baseline: CountSeries, percent: number, weekly: boolean) {
+  const anchor=baseline.level;
+  if(!anchor?.n)return;
   const weekday = (key:string) => new Date(dayNumber(key)).getUTCDay();
-  const buckets = Array.from({length:7},()=>({sum:0,count:0}));
-  for(const [date,value] of baseline.byDate) {
-    const group=buckets[weekday(date)];
-    group.sum+=value;
-    group.count++;
-  }
-  for(const [date,value] of [...current.byDate].sort(([a],[b])=>a.localeCompare(b))) {
-    const group=buckets[weekday(date)];
-    const ref=group.count?group.sum/group.count:baseline.mean;
-    if(value<Math.min(baseline.mean,ref)*fraction)return date;
+  const buckets=Array.from({length:7},()=>[] as Quantity[]);
+  if(weekly)for(const [day,value] of baseline.daily)buckets[weekday(day)]!.push(value);
+  const byWeekday=buckets.map(average);
+  for(const [date,value] of [...current.daily].sort(([a],[b])=>a.localeCompare(b))){
+    const ref=byWeekday[weekday(date)];
+    if(comparePercent(value,anchor,percent)<0&&(!ref||comparePercent(value,ref,percent)<0))return date;
   }
 }
 
 /** Separate an early, in-stock change in conversion from later forced zeros. */
 function preStockoutRate(
-  onset: string | undefined, stock: Series, orders: Series, visitors: Series,
+  onset: string | undefined, stock: Series, orders: CountSeries, visitors: CountSeries,
   baseline: PairedRateSeries, sales: Series,
 ): PairedRateSeries | undefined {
-  if (!onset || !baseline.mean) return;
+  if (!onset || !baseline.level?.n) return;
   const soldOut = firstDay(stock.byDate, x => x === 0);
   if (!soldOut || dayNumber(soldOut) - dayNumber(onset) < DAY_MS * 2) return;
-  const byDate = new Map<string, number>();
+  const byDate = new Map<string, Quantity>();
   const observationIds = [...(stock.idsByDate.get(soldOut) ?? [])];
-  let paid=0, visited=0;
+  let paid=quantity(0),visited=quantity(0);
   for (let ms=dayNumber(onset); ms<dayNumber(soldOut); ms+=DAY_MS) {
     const day = new Date(ms).toISOString().slice(0,10);
-    const count=orders.byDate.get(day);
-    const dailyTraffic=visitors.byDate.get(day);
-    if (count===undefined || !dailyTraffic || !sales.byDate.has(day) || !stock.byDate.get(day) ||
-        count/dailyTraffic >= baseline.mean*0.9) return;
-    byDate.set(day,count/dailyTraffic);
-    paid+=count;
-    visited+=dailyTraffic;
+    const count=orders.daily.get(day);
+    const dailyTraffic=visitors.daily.get(day);
+    if(!count||!dailyTraffic?.n||!sales.byDate.has(day)||!stock.byDate.get(day))return;
+    const rate=divide(count,dailyTraffic);
+    if(comparePercent(rate,baseline.level,90)>=0)return;
+    byDate.set(day,rate);
+    paid=add(paid,count);
+    visited=add(visited,dailyTraffic);
     for(const metric of [orders,visitors,stock]) observationIds.push(...(metric.idsByDate.get(day)??[]));
   }
-  return {mean:paid/visited,byDate,quality:Math.min(orders.quality,visitors.quality,stock.quality),
+  const level=divide(paid,visited);
+  return {level,mean:printed(level),byDate,quality:Math.min(orders.quality,visitors.quality,stock.quality),
     observationIds};
 }
 
@@ -230,16 +244,16 @@ export function rankCauses(
 
   const before = (metric: Metric) => series(observations, metric, diagnosisCase.baselineWindow);
   const during = (metric: Metric) => series(observations, metric, diagnosisCase.anomalyWindow);
-  const baselineOrders = before('paid_orders');
-  const anomalyOrders = during('paid_orders');
+  const baselineOrders = counts(before('paid_orders'));
+  const anomalyOrders = counts(during('paid_orders'));
   const salesRows = observations.filter(row => (row.metric === 'units_sold' || row.metric === 'paid_orders') &&
     !predatesObservedDay(row));
   const salesMetric = usableSalesMetric(diagnosisCase, observations) ?? 'units_sold';
   const referenceLabel = salesMetric === 'paid_orders' ? '支付订单数' : '销量';
-  const baselineSales = series(salesRows, salesMetric, diagnosisCase.baselineWindow);
-  const anomalySales = series(salesRows, salesMetric, diagnosisCase.anomalyWindow);
-  const baselineVisitors = before('visitors');
-  const anomalyVisitors = during('visitors');
+  const baselineSales = counts(series(salesRows, salesMetric, diagnosisCase.baselineWindow));
+  const anomalySales = counts(series(salesRows, salesMetric, diagnosisCase.anomalyWindow));
+  const baselineVisitors = counts(before('visitors'));
+  const anomalyVisitors = counts(during('visitors'));
   const baselineConversion = pairedConversion(baselineOrders, baselineVisitors, diagnosisCase.baselineWindow);
   const wholeConversion = pairedConversion(anomalyOrders, anomalyVisitors, diagnosisCase.anomalyWindow);
   const baselineStock = before('stock_on_hand');
@@ -249,10 +263,10 @@ export function rankCauses(
   const baselinePromotion = before('promotion_active');
   const anomalyPromotion = during('promotion_active');
 
-  const salesDrop = decline(baselineSales.mean, anomalySales.mean);
+  const salesDrop = baselineSales.level&&anomalySales.level&&comparePercent(anomalySales.level,baselineSales.level,100)<0;
   const controls = options.diagnosticControls ?? DEFAULT_DIAGNOSTIC_CONTROLS;
   const weekly = controls.weekday && options.useTemporal !== false;
-  const salesDropDay = firstDecline(anomalySales,baselineSales,0.85,weekly);
+  const salesDropDay = firstDecline(anomalySales,baselineSales,85,weekly);
   const priorConversion = controls.phase && options.useTemporal !== false
     ? preStockoutRate(salesDropDay,anomalyStock,anomalyOrders,anomalyVisitors,baselineConversion,anomalySales)
     : undefined;
@@ -335,8 +349,8 @@ export function rankCauses(
   if (trafficDrop !== null) {
     const trafficQuality = Math.min(baselineVisitors.quality, anomalyVisitors.quality);
     const trafficIds = mergeIds(baselineVisitors, anomalyVisitors);
-    if (trafficDrop >= 0.1) {
-      const firstTrafficDrop = dated(firstDecline(anomalyVisitors,baselineVisitors,0.9,weekly), anomalyVisitors);
+    if (comparePercent(anomalyVisitors.level!,baselineVisitors.level!,90)<=0) {
+      const firstTrafficDrop = dated(firstDecline(anomalyVisitors,baselineVisitors,90,weekly), anomalyVisitors);
       add('traffic_decline', 'supports', Math.min(1, trafficDrop / 0.4), trafficQuality,
         firstTrafficDrop, trafficIds, '异常期访客数较基线期下降');
       if (options.useTemporal !== false && salesDropDay && firstTrafficDrop && firstTrafficDrop > salesDropDay) {
@@ -357,9 +371,9 @@ export function rankCauses(
       const quality = Math.min(baselineConversion.quality, anomalyConversion.quality);
       const ids = [...new Set([...baselineConversion.observationIds, ...anomalyConversion.observationIds,
         ...(priorConversion ? onsetIds : [])])];
-      if (conversionDrop >= 0.1) {
+      if (comparePercent(anomalyConversion.level!,baselineConversion.level!,90)<=0) {
         const firstRateDrop = dated(firstDay(anomalyConversion.byDate,
-          (value) => value < (baselineConversion.mean as number) * 0.9), anomalyConversion);
+          (value) => comparePercent(value,baselineConversion.level!,90)<0), anomalyConversion);
         add('conversion_decline', 'supports', Math.min(1, conversionDrop / 0.4), quality,
           firstRateDrop, ids, priorConversion ? '缺货前连续有货日的支付转化率已经下降' : '支付订单数与访客数之比下降');
         if (options.useTemporal !== false && salesDropDay && firstRateDrop && firstRateDrop > salesDropDay) {
@@ -493,7 +507,7 @@ export function rankCauses(
   }).sort((a, b) => b.score - a.score || CAUSES.indexOf(a.cause) - CAUSES.indexOf(b.cause));
 
   // A sales decline is a precondition for interpretation, not another cause.
-  if (salesDrop === null || salesDrop <= 0) {
+  if (!salesDrop) {
     for (const item of ranking) item.score = Math.min(0, item.score);
     ranking.sort((a, b) => b.score - a.score || CAUSES.indexOf(a.cause) - CAUSES.indexOf(b.cause));
   }

@@ -165,7 +165,10 @@ export function renderOnsetReview(panel,dashboard){
   const run=dashboard?.run;
   if(!run?.sensitivity?.triggered||!['investigate','uncertain','joint'].includes(run.outcome))return;
   const result=onsetSensitivity(run.baselineWindow,run.anomalyWindow,dashboard.series);
-  if(!result?.compatible||!result.changes.length)return;
+  if(!result?.changes.length)return;
+  const dated=dashboard.evidence?.filter(e=>e.caseId===run.caseId&&e.salesDropDay)??[];
+  if(dated.some(e=>e.salesDropDay!==result.original))return;
+  if(run.verification?.timingGap?.day&&run.verification.timingGap.day!==result.original)return;
   const add=(tag,text,parent=panel)=>{
     const node=document.createElement(tag);
     node.textContent=text;parent.append(node);return node;

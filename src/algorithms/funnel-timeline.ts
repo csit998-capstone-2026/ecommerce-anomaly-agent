@@ -1,18 +1,20 @@
 import type { DiagnosisCase, FunnelTiming, Metric, Observation } from '../domain/contracts.ts';
+import {comparePercent,divide,printed,quantity,type Quantity} from './count-ratios.ts';
 import {equalDayPrice,priceRise} from './price-threshold.ts';
 import { predatesObservedDay } from './daily-observations.ts';
 
 const DAY=86_400_000;
 type Values=Partial<Record<Metric,number>>;
 type Day={date:string;time:number;values:Values;ids:string[]};
-type Ref={n:number;visitors:number;units:number;orders:number};
-type Ratios={visitors:number;units:number;conversion:number};
+type Ref={n:number;visitors:bigint;units:bigint;orders:bigint};
+type Ratios={visitors:Quantity;units:Quantity;conversion:Quantity};
 interface Finding {timing:FunnelTiming;ids:string[]}
 
 const weekday=(x:Day)=>new Date(x.time).getUTCDay();
 const span=(date:string,end:string)=>1+(Date.parse(end)-Date.parse(date))/DAY;
 const next=(a:Day,b?:Day)=>!!b&&b.time-a.time===DAY;
-const material=.85;
+const one=quantity(1);
+const fell=(relative:Quantity)=>comparePercent(relative,one,85)<=0;
 
 // A date contributes at most one value per metric. Reject conflicting values rather than averaging them.
 function calendar(scope:DiagnosisCase,rows:Observation[],full:boolean){
@@ -35,15 +37,15 @@ function calendar(scope:DiagnosisCase,rows:Observation[],full:boolean){
   const baseline=all.filter(x=>x.date<=scope.baselineWindow.end);
   const current=all.filter(x=>x.date>=scope.anomalyWindow.start);
   const count=span(scope.baselineWindow.start,scope.baselineWindow.end);
-  const refs:Ref[]=Array.from({length:7},()=>({n:0,visitors:0,units:0,orders:0}));
+  const refs:Ref[]=Array.from({length:7},()=>({n:0,visitors:0n,units:0n,orders:0n}));
   for(const day of baseline){
     const v=day.values;
     if(!v.visitors||v.units_sold===undefined||full&&(v.paid_orders===undefined||v.stock_on_hand===0))continue;
     const ref=refs[weekday(day)]!;
     ref.n++;
-    ref.visitors+=v.visitors;
-    ref.units+=v.units_sold;
-    ref.orders+=v.paid_orders??0;
+    ref.visitors+=BigInt(v.visitors);
+    ref.units+=BigInt(v.units_sold);
+    ref.orders+=BigInt(v.paid_orders??0);
   }
   const usable=count>=7&&refs.every(x=>x.n>0)&&refs.reduce((n,x)=>n+x.n,0)>=count/2;
   function ratios(day:Day):Ratios|undefined{
@@ -52,8 +54,9 @@ function calendar(scope:DiagnosisCase,rows:Observation[],full:boolean){
     if(!usable||!v.visitors||v.visitors<10||v.units_sold===undefined||!v.units_sold||
       ref.visitors<30*ref.n||ref.units<5*ref.n)return;
     if(full&&(!v.paid_orders||!v.stock_on_hand||ref.orders<5*ref.n))return;
-    return {visitors:v.visitors*ref.n/ref.visitors,units:v.units_sold*ref.n/ref.units,
-      conversion:full?(v.paid_orders!/v.visitors)/(ref.orders/ref.visitors):1};
+    const n=BigInt(ref.n);
+    return {visitors:quantity(BigInt(v.visitors)*n,ref.visitors),units:quantity(BigInt(v.units_sold)*n,ref.units),
+      conversion:full?quantity(BigInt(v.paid_orders!)*ref.visitors,BigInt(v.visitors)*ref.orders):one};
   }
   return {baseline,current,ratios,count};
 }
@@ -67,7 +70,7 @@ export function screenFunnel(scope:DiagnosisCase,rows:Observation[]){
     if(x.values.units_sold===0&&(x.values.visitors??0)>0)zeroDates.push(x.date);
     const m=cal!.ratios(x);
     // Per-visitor units are a product of conversion and basket size.
-    if(m&&m.visitors<=material&&m.units/m.visitors<=material){
+    if(m&&fell(m.visitors)&&fell(divide(m.units,m.visitors))){
       if(previous&&next(previous,x))unexplained=true;
       previous=x;
     }
@@ -88,8 +91,8 @@ export function inspectFunnel(scope:DiagnosisCase,rows:Observation[]):Finding|un
   if(!current.length||current[0]!.date!==scope.anomalyWindow.start)return;
   const values=current.map(ratios);
   function first(key:keyof Ratios){
-    return values.findIndex((r,i)=>r&&r[key]<=material&&next(current[i]!,current[i+1])&&
-      values[i+1]&&values[i+1]![key]<=material);
+    return values.findIndex((r,i)=>r&&fell(r[key])&&next(current[i]!,current[i+1])&&
+      values[i+1]&&fell(values[i+1]![key]));
   }
   const start=first('units');
   if(start<0||first('conversion')!==start)return;
@@ -98,7 +101,7 @@ export function inspectFunnel(scope:DiagnosisCase,rows:Observation[]):Finding|un
   }
   function make(end:number,outcome:FunnelTiming['outcome'],eventDay?:string):Finding{
     const window=values.slice(start,end+1);
-    const average=(key:keyof Ratios)=>Number((window.reduce((n,r)=>n+r![key],0)/window.length).toFixed(6));
+    const average=(key:keyof Ratios)=>Number((window.reduce((n,r)=>n+printed(r![key]),0)/window.length).toFixed(6));
     const timing:FunnelTiming={outcome,start:current[start]!.date,end:current[end]!.date,
       ...(eventDay?{eventDay}:{}),unitRatio:average('units'),trafficRatio:average('visitors'),
       conversionRatio:average('conversion')};
@@ -110,7 +113,7 @@ export function inspectFunnel(scope:DiagnosisCase,rows:Observation[]):Finding|un
   if(first('visitors')===start){
     let end=start+1;
     while(next(current[end]!,current[end+1])&&values[end+1]&&
-        Object.values(values[end+1]!).every(n=>n<=material))end++;
+        Object.values(values[end+1]!).every(fell))end++;
     return make(end,'joint');
   }
 
@@ -127,6 +130,6 @@ export function inspectFunnel(scope:DiagnosisCase,rows:Observation[]):Finding|un
       if(i<start+2||!prefix(i-1))return;
       return make(i-1,'before_offer',date);
     }
-    if(i>=start&&(!values[i]||values[i]!.units>material||values[i]!.conversion>material))return;
+    if(i>=start&&(!values[i]||!fell(values[i]!.units)||!fell(values[i]!.conversion)))return;
   }
 }
