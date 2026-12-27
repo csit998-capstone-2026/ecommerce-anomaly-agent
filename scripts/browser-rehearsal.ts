@@ -22,7 +22,7 @@ export async function applicationFiles(){
   const paths=['web/**/*.{html,js,css,json,csv}','data/rehearsal/*.json','data/uci-replay/example.json',
     'data/mock-v1/files/examples/*.json','docs/confirmation-view/template.html',
     'scripts/{operator-roundtrip-reference,confirmation,confirmation-view,confirmation-roundtrip,browser-rehearsal,endurance,check-rehearsal}.ts',
-    'eval/results/{operator-reference,operator-regression,operator-index,operator-index-v2,operator-index-v3,operator-index-v4,operator-index-v5,operator-equivalence,operator-equivalence-v2,operator-equivalence-v3,operator-equivalence-v4,confirmation-first}.json','package-lock.json'];
+    'eval/results/{operator-reference,operator-regression,operator-index,operator-index-v2,operator-index-v3,operator-index-v4,operator-index-v5,operator-index-v6,operator-equivalence,operator-equivalence-v2,operator-equivalence-v3,operator-equivalence-v4,operator-equivalence-v5,confirmation-first}.json','package-lock.json'];
   const files=(await Array.fromAsync(glob(paths,{cwd:fileURLToPath(baseDir)}))).map(f=>f.replaceAll('\\','/'));
   assert.ok(files.includes('web/index.html')&&files.includes('eval/results/operator-reference.json'));
   return [...new Set(files)].sort();

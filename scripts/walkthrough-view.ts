@@ -43,7 +43,7 @@ export const readLocal:Read=async name=>readFile(local(name));
 export async function inputs(read:Read=readLocal){
   const names=['specs/002-operator-reliability/software-tour.md','scripts/export-walkthrough.ts','scripts/walkthrough-view.ts',
     'docs/walkthrough/template.html','docs/walkthrough/tour.js','docs/walkthrough/tour.css','examples/onset-review.json',
-    'eval/results/mock-v1.json','eval/results/operator-index-v5.json'];
+    'eval/results/mock-v1.json','eval/results/operator-index-v6.json'];
   return {application:await applicationHash(),
     files:Object.fromEntries(await Promise.all(names.map(async f=>[f,digest(await read(f))])))};
 }

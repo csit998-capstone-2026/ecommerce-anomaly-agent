@@ -2,7 +2,7 @@ import {createReplayIndex,type Binding} from './replay-index.ts';
 import { publicMatch } from './public-versions.ts';
 import { createIntegrityTotals,createJobAudit,checkSnapshotReads } from './read-integrity.ts';
 import type { ReadLifetime } from './read-lifetime.ts';
-import { createReadTelemetry } from './read-telemetry.ts';
+import { createReadTelemetry,createReadTrail } from './read-telemetry.ts';
 import type { OperatorFigures } from './measurements.ts';
 import type { ScreenReview } from './screen-review.ts';
 import type { CompletionView } from './completion-view.ts';
@@ -59,6 +59,7 @@ interface RunRecord {
   successorRunId?:string;
   sourceDeclaration:ReturnType<typeof declarationOf>;
   integrity:ReturnType<typeof createJobAudit>;
+  readTrail:ReturnType<typeof createReadTrail>;
   progress:{phase:Phase; reads:number; repairs:number; blocked:number};
   report?:DiagnosisReport & { revision?:Revision; sourceDeclaration:ReturnType<typeof declarationOf>; runId:string; inputVersion:string; outcome:BusinessOutcome; figures:OperatorFigures; sensitivity:ScreenReview; weekdays:WeekdayReview; completion:CompletionView };
   dashboard?:ReturnType<typeof buildDashboard> & {sourceDeclaration:ReturnType<typeof declarationOf>};
@@ -77,7 +78,7 @@ const failureMessages:Record<FailureCode,string> = {
   deadline:'任务超时，已停止等待。请检查数据源后重新诊断。',
   execution:'诊断任务失败，请检查数据或稍后重试。',
   shutdown:'服务已关闭，任务未完成。重启后请重新导入数据。',
-  inconsistent:'报告与提交的数据范围不一致，结果已隔离。请重新提交正确的数据。'
+  inconsistent:'本次核对发现数据不一致，结果已隔离。请保留原报表，核对数据源版本和读取权限后再试。'
 };
 const round = (ms:number) => Math.max(0, Math.round(ms));
 const latency = (values:number[]) => {
@@ -124,11 +125,11 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
 
   const telemetry=createReadTelemetry();
   const integrity=createIntegrityTotals();
-  function toolsFor(dataset:BusinessDataset,version:string,audit:ReturnType<typeof createJobAudit>,lifetime:ReadLifetime){
+  function toolsFor(dataset:BusinessDataset,version:string,audit:ReturnType<typeof createJobAudit>,lifetime:ReadLifetime,trail?:RunRecord['readTrail']){
     // Keep the intake copy independent from any configured provider.
     const tools=options.snapshotProvider?options.snapshotProvider(structuredClone(dataset),version):
       createSnapshotReadTools(dataset,version);
-    return telemetry.observe(checkSnapshotReads(dataset,version,tools,integrity,audit).tools,lifetime);
+    return telemetry.observe(checkSnapshotReads(dataset,version,tools,integrity,audit).tools,lifetime,trail);
   }
   const admission=createAdmission(maxConcurrent,maxBodyReads,runTimeoutMs,()=>queued().length>0,schedule);
 
@@ -152,6 +153,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     if(r.finished!==undefined) return;
     const now=performance.now();
     r.finished=now;
+    r.readTrail.close();
     r.finishedAt=new Date().toISOString();
     r.status=status;
     r.progress.phase=status;
@@ -206,11 +208,14 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
       if(event.kind==='repair') {r.progress.repairs++;counts.repairs++;}
       if(event.kind==='tool_decision') {
         if(event.decision==='execute'){r.progress.reads++;counts.reads++;}
-        else {r.progress.blocked++;counts.blocked++;}
+        else {
+          r.progress.blocked++;counts.blocked++;
+          if(event.metric&&event.decision)r.readTrail.hold(event.metric,event.decision);
+        }
       }
     };
     try{
-      const readTools=toolsFor(dataset,r.inputVersion,r.integrity,lifetime);
+      const readTools=toolsFor(dataset,r.inputVersion,r.integrity,lifetime,r.readTrail);
       if(ended())return;
       const result=await diagnose(structuredClone(dataset.diagnosisCase),readTools,{
         synthetic:dataset.synthetic,provenance:dataset.provenance??'unverified-user-json',
@@ -384,7 +389,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     const row:RunRecord={
       runId:'run-'+randomUUID(),status:'queued',createdAt:new Date().toISOString(),created:now,
       startedAt:null,finishedAt:null,caseId,storeId,skuId,inputVersion,dataset:snapshot,revision,bindings:[],reusable,
-      integrity:createJobAudit(),progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
+      integrity:createJobAudit(),readTrail:createReadTrail(),progress:{phase:'queued',reads:0,repairs:0,blocked:0},sourceDeclaration:seal(declarationOf(dataset,inputVersion)),
     };
     if(key){
       row.bindings.push(bindings.add(key,row.runId,intent));
@@ -511,7 +516,7 @@ export function createRunStore(dashboard:typeof buildDashboard,options:RunStoreO
     list:()=>({runs:[...records.values()].reverse().map(summarize),count:records.size,maxRecords,...retention}),
     get(runId:string){
       const r=records.get(runId);
-      return r?{...summarize(r),...retention,
+      return r?{...summarize(r),...retention,readTrail:r.readTrail.snapshot(),
         ...(r.status==='completed'?{report:r.report,dashboard:r.dashboard,supplementPlan:r.supplementPlan,
           ...(r.successorRunId?{successorRunId:r.successorRunId}:{})}:{}),
         ...(r.status==='failed'?{error:r.error}:{})}:null;

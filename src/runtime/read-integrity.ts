@@ -93,7 +93,9 @@ export function checkSnapshotReads(data:BusinessDataset,version:string,tools:Rea
   }
 
   const routes=tools.routing;
-  const guarded:ReadOnlyDiagnosisTools={...tools,queryMetric:inspect(tools),routing:routes&&{...routes,
+  const guarded:ReadOnlyDiagnosisTools={...tools,queryMetric:inspect(tools),
+    hasPendingMismatch:()=>outstanding.size>0||tools.hasPendingMismatch?.()===true,
+    routing:routes&&{...routes,
     get version(){return routes.version},
     routes:routes.routes.map(r=>({...r,adapter:{...r.adapter,queryMetric:inspect(r.adapter,()=>r.version())}})),
   }};

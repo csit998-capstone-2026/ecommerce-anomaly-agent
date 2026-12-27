@@ -64,6 +64,8 @@ const CAUSE_LABELS: Record<Cause, string> = {
 export interface ReadOnlyDiagnosisTools extends ReadPolicyAdapter {
   /** Trusted installation metadata. Never populated from JSON configuration. */
   routing?: ReadRouting;
+  /** Trusted snapshot validator, after in-flight branch reads and their retries settle. */
+  hasPendingMismatch?(): boolean;
   /** Must independently enforce the case/store/SKU scope before returning records. */
   queryMetric(metric: Metric, signal?: AbortSignal): Promise<Observation[]> | Observation[];
 }
@@ -93,6 +95,13 @@ export interface AgentOptions {
   blockedMetrics?: Metric[];
   provenance?: string;
   synthetic?: boolean;
+}
+
+class UnresolvedBatch extends Error {
+  constructor() {
+    super('快照批次未能核对，停止后续诊断');
+    this.name = 'UnresolvedBatch';
+  }
 }
 
 class ToolTimeoutError extends Error {
@@ -267,6 +276,11 @@ export async function diagnoseWithTools(
   const rankOptions = {diagnosticControls:options.diagnosticControls};
   const checkOptions = {...rankOptions,minSalesDeclineRatio:options.minSalesDeclineRatio,
     useOnsetFollowUp:options.useOnsetFollowUp,metricCosts:options.metricCosts,queryOrder:options.queryOrder};
+  // A denied retry completes its scheduling node without providing rows.
+  // Do not reinterpret a previously rejected batch as ordinary missing data.
+  const requireConsistentReads = () => {
+    if (tools.hasPendingMismatch?.()) throw new UnresolvedBatch();
+  };
   const initialTasks: ExecutableTask[] = [
     { id: 'sales', dependsOn: [], anomalySeverity: 1, estimatedCost: 1,
       run: () => query('units_sold') },
@@ -274,6 +288,7 @@ export async function diagnoseWithTools(
       run: () => query('visitors') },
     { id: 'rank', dependsOn: ['sales', 'traffic'], anomalySeverity: 0.8, estimatedCost: 1,
       run: () => {
+        requireConsistentReads();
         const result = rankCauses(diagnosisCase, observations, rankOptions);
         push({ kind: 'rank', detail: `对 ${result.ranking.length} 个候选原因排序` });
         return result;
@@ -291,7 +306,8 @@ export async function diagnoseWithTools(
   const initial = await executeTaskGraph(initialTasks, {
     maxParallel: 2, signal: options.signal, priority: 'critical',
     maxRepairRounds,
-    shouldRetryFailure: error => !options.signal?.aborted && !(error instanceof ToolTimeoutError),
+    shouldRetryFailure: error => !options.signal?.aborted &&
+      !(error instanceof ToolTimeoutError || error instanceof UnresolvedBatch),
     onEvent: event => {
       if (event.kind === 'dispatch') {
         push({ kind: 'schedule', detail: `调度任务：${event.taskIds.join('、')}` });
@@ -341,6 +357,7 @@ export async function diagnoseWithTools(
       };
       break;
     }
+    requireConsistentReads();
     ({ evidence, ranking } = rankCauses(diagnosisCase, observations, rankOptions));
     push({ kind: 'rank', detail: `补查 ${metric} 后重新排序 ${ranking.length} 个候选原因`, metric });
     verification = verifyConclusion(diagnosisCase, observations, evidence, ranking, queriedMetrics,
@@ -357,6 +374,7 @@ export async function diagnoseWithTools(
     push({ kind: 'verify', detail: `${verification.status}: ${verification.reason}` });
   }
   options.signal?.throwIfAborted();
+  requireConsistentReads();
   const contextBudgetTokens = budgetFromContextWindow(
     options.contextWindowTokens ?? 16_384, options.reservedContextTokens ?? 15_360);
   const context = options.contextStrategy !== 'priority'
