@@ -23,6 +23,8 @@ export const checks=[
   ['scripts/source-demo.ts','--check'],
   ['scripts/direction-study.ts','--check'],
   ['scripts/direction-display.ts','--check'],
+  ['scripts/desk-contention.ts','--check'],
+  ['scripts/ledger-publication.ts','--check'],
   ['scripts/retry-study.ts','--check'],
   ['scripts/retry-audit.ts','--check'],
   ['scripts/retry-display.ts','--check'],

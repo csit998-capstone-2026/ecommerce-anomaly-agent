@@ -114,6 +114,7 @@ npm run verify:full
 | `npm run check:visitors` | [访客试算](docs/visitor-recovery.md)的开发与确认重算，核对正常查询下哪些报告可算 |
 | `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |
 | `npm run check:retry` | 重算备用路径报价、分配、模拟成败及配对区间，核对演示页 |
+| `npm run check:ledger` | [台账离线复核](offline/ledger-review.html)与[并发更新实测](docs/ledger-review.md)，区分端点和操作角色 |
 | `npm run doctor` | 分开检查本机 4174 的诊断、任务与台账读取，显示留存和运行中的任务数。[如何恢复](docs/followup.md#页面能打开台账却读不到) |
 | `npm run check:operator` | 复核五模块实验的当前版本和索引 |
 | `npm run demo:rounds` | 临时服务演示两组清单、同版复用和响应丢失 |

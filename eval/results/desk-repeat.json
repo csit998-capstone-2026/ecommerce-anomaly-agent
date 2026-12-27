@@ -1,0 +1,319 @@
+{
+  "signature": "444dc6aae01b9e6fc6ab749ec114d93a17e33e96aec47b0d4628e270d659235a",
+  "trace": "8e8508875a4fdaddc42f63e1b8489f422ed4045082decd48c5681ace536b27ad",
+  "retention": "summary",
+  "n": 480,
+  "totals": {
+    "attempts": 9840,
+    "busy": 0,
+    "tasks": 1440,
+    "checks": 960,
+    "reads": 8640
+  },
+  "byMethod": {
+    "now": {
+      "n": 120,
+      "a": 61,
+      "maker": 117,
+      "first": 59,
+      "receipt": 59,
+      "changed": {
+        "toA": 2,
+        "toB": 1,
+        "same": 57
+      }
+    },
+    "turn": {
+      "n": 120,
+      "a": 58,
+      "maker": 82,
+      "first": 68,
+      "receipt": 84,
+      "changed": {
+        "toA": 4,
+        "toB": 28,
+        "same": 28
+      }
+    },
+    "fresh": {
+      "n": 120,
+      "a": 62,
+      "maker": 78,
+      "first": 78,
+      "receipt": 82,
+      "changed": {
+        "toA": 3,
+        "toB": 25,
+        "same": 32
+      }
+    },
+    "warm": {
+      "n": 120,
+      "a": 57,
+      "maker": 79,
+      "first": 77,
+      "receipt": 77,
+      "changed": {
+        "toA": 2,
+        "toB": 19,
+        "same": 39
+      }
+    }
+  },
+  "decision": {
+    "bound": false,
+    "sensitive": false
+  },
+  "byPair": [
+    {
+      "now": {
+        "n": 24,
+        "a": 12,
+        "maker": 22,
+        "first": 10,
+        "receipt": 12,
+        "changed": {
+          "toA": 1,
+          "toB": 1,
+          "same": 10
+        }
+      },
+      "turn": {
+        "n": 24,
+        "a": 13,
+        "maker": 17,
+        "first": 15,
+        "receipt": 15,
+        "changed": {
+          "toA": 1,
+          "toB": 4,
+          "same": 7
+        }
+      },
+      "fresh": {
+        "n": 24,
+        "a": 15,
+        "maker": 11,
+        "first": 13,
+        "receipt": 15,
+        "changed": {
+          "toA": 2,
+          "toB": 5,
+          "same": 5
+        }
+      },
+      "warm": {
+        "n": 24,
+        "a": 16,
+        "maker": 20,
+        "first": 14,
+        "receipt": 14,
+        "changed": {
+          "toA": 0,
+          "toB": 2,
+          "same": 10
+        }
+      }
+    },
+    {
+      "now": {
+        "n": 24,
+        "a": 12,
+        "maker": 24,
+        "first": 12,
+        "receipt": 12,
+        "changed": {
+          "toA": 0,
+          "toB": 0,
+          "same": 12
+        }
+      },
+      "turn": {
+        "n": 24,
+        "a": 15,
+        "maker": 15,
+        "first": 11,
+        "receipt": 17,
+        "changed": {
+          "toA": 1,
+          "toB": 6,
+          "same": 5
+        }
+      },
+      "fresh": {
+        "n": 24,
+        "a": 12,
+        "maker": 18,
+        "first": 18,
+        "receipt": 16,
+        "changed": {
+          "toA": 0,
+          "toB": 4,
+          "same": 8
+        }
+      },
+      "warm": {
+        "n": 24,
+        "a": 10,
+        "maker": 14,
+        "first": 16,
+        "receipt": 16,
+        "changed": {
+          "toA": 1,
+          "toB": 5,
+          "same": 6
+        }
+      }
+    },
+    {
+      "now": {
+        "n": 24,
+        "a": 12,
+        "maker": 24,
+        "first": 12,
+        "receipt": 12,
+        "changed": {
+          "toA": 0,
+          "toB": 0,
+          "same": 12
+        }
+      },
+      "turn": {
+        "n": 24,
+        "a": 14,
+        "maker": 16,
+        "first": 14,
+        "receipt": 20,
+        "changed": {
+          "toA": 0,
+          "toB": 8,
+          "same": 4
+        }
+      },
+      "fresh": {
+        "n": 24,
+        "a": 11,
+        "maker": 17,
+        "first": 15,
+        "receipt": 15,
+        "changed": {
+          "toA": 1,
+          "toB": 4,
+          "same": 7
+        }
+      },
+      "warm": {
+        "n": 24,
+        "a": 10,
+        "maker": 18,
+        "first": 14,
+        "receipt": 16,
+        "changed": {
+          "toA": 0,
+          "toB": 4,
+          "same": 8
+        }
+      }
+    },
+    {
+      "now": {
+        "n": 24,
+        "a": 12,
+        "maker": 24,
+        "first": 12,
+        "receipt": 12,
+        "changed": {
+          "toA": 0,
+          "toB": 0,
+          "same": 12
+        }
+      },
+      "turn": {
+        "n": 24,
+        "a": 8,
+        "maker": 16,
+        "first": 14,
+        "receipt": 18,
+        "changed": {
+          "toA": 0,
+          "toB": 6,
+          "same": 6
+        }
+      },
+      "fresh": {
+        "n": 24,
+        "a": 12,
+        "maker": 14,
+        "first": 16,
+        "receipt": 18,
+        "changed": {
+          "toA": 0,
+          "toB": 6,
+          "same": 6
+        }
+      },
+      "warm": {
+        "n": 24,
+        "a": 12,
+        "maker": 12,
+        "first": 18,
+        "receipt": 14,
+        "changed": {
+          "toA": 1,
+          "toB": 3,
+          "same": 8
+        }
+      }
+    },
+    {
+      "now": {
+        "n": 24,
+        "a": 13,
+        "maker": 23,
+        "first": 13,
+        "receipt": 11,
+        "changed": {
+          "toA": 1,
+          "toB": 0,
+          "same": 11
+        }
+      },
+      "turn": {
+        "n": 24,
+        "a": 8,
+        "maker": 18,
+        "first": 14,
+        "receipt": 14,
+        "changed": {
+          "toA": 2,
+          "toB": 4,
+          "same": 6
+        }
+      },
+      "fresh": {
+        "n": 24,
+        "a": 12,
+        "maker": 18,
+        "first": 16,
+        "receipt": 18,
+        "changed": {
+          "toA": 0,
+          "toB": 6,
+          "same": 6
+        }
+      },
+      "warm": {
+        "n": 24,
+        "a": 9,
+        "maker": 15,
+        "first": 15,
+        "receipt": 17,
+        "changed": {
+          "toA": 0,
+          "toB": 5,
+          "same": 7
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'sha256-%%CSS_HASH%%'; script-src 'sha256-%%SCRIPT_HASH%%'; base-uri 'none'; form-action 'none'">
+<title>跟进台账 · 两人同时核实会发生什么</title>
+<style>%%STYLES%%</style>
+</head>
+<body>
+<header><strong>商流诊断　/　跟进台账</strong><nav aria-label="复核内容">
+<a href="#volume">容量与重启</a><a href="#races">并发更新</a><a href="#calendar" id="clock-link" hidden>跨日复查</a>
+</nav></header>
+<main>
+<h1>两人同时核实，记录会被覆盖吗？</h1>
+<p class="lead">两个本机服务访问同一份临时台账。每人都看过第 3 版，分别提交自己的更新。两人同时提交时，只保留通过版本核对的更新。另一方可以载入最新记录，保留草稿，核对后再提交。</p>
+<p class="note">本机 HTTP 实测 · 合成商品 · 断网可用 · 与日常台账隔离</p>
+<noscript>请在支持本地脚本的浏览器中打开本页。</noscript>
+<section id="volume">
+  <div class="heading"><h2>01　从登记到第 501 项</h2>
+    <label id="batch-label">查看批次<select id="run-mode"><option value="capacity">连续登记</option></select></label>
+  </div>
+  <div id="summary" aria-live="polite"></div>
+  <div class="graph">
+    <div class="caption"><strong>每一轮的耗时</strong><span id="limit"></span></div>
+    <div id="bars" aria-hidden="true"></div>
+    <div class="caption"><span>第 1 轮</span><span>第 500 轮</span></div>
+    <label for="round-number">选择一轮查看记录</label><input type="range" min="1" max="500" id="round-number" value="1">
+    <div class="caption"><button id="first-step" type="button">回到首轮</button>
+      <button id="milestone" type="button">下一次重启</button><button type="button" id="last-step">查看第 500 轮</button></div>
+  </div>
+  <div id="step" role="status"></div>
+  <div id="capacity-end" class="outcome"></div>
+  <details><summary>时间和请求次数怎么计？</summary><div id="timing"></div>
+    <p>每轮包含诊断、补查、并发提交、历史核对和可能的进程重启。图中不含两轮之间的等待和末次全量复核。第 95 百分位按从小到大排列的第 95% 位置向上取整。</p>
+    <p>业务提交使用不同输入版本，复用同一合成商品形状。轮次无法代表独立店铺。轮询次数会受机器速度影响。</p>
+  </details>
+</section>
+<section id="races">
+  <h2>02　什么会影响谁先写入？</h2>
+  <p>把生成报告、最后重放回执和先发更新分给不同端点。三个角色可以重合。每轮只准一人写入，另一人核对新版后再决定是否提交。</p>
+  <div class="controls">
+    <label>测量批次<select id="trial"><option value="initial">首轮 · 逐次记录</option></select></label>
+    <label>写入连接<select id="connection">
+      <option value="now">重放后立即发送</option><option value="turn">延后一轮事件循环</option>
+      <option value="fresh">分别建立新连接</option><option value="warm">先预热两条连接</option>
+    </select></label>
+    <label>进程对<select id="server-pair">
+      <option value="all">全部 5 对</option><option value="0">第 1 对</option><option value="1">第 2 对</option>
+      <option value="2">第 3 对</option><option value="3">第 4 对</option><option value="4">第 5 对</option>
+    </select></label>
+  </div>
+  <div id="role-result" role="status"></div><div id="outcome" class="outcome"></div>
+  <details><summary>实验中哪些数字不能相加？</summary>
+    <p>每种连接方式在每对服务中运行三个区组，每区组八种角色组合。同一轮成功者可以同时是生成方、最后重放方和先发方。各行统计角色与成功者重合的次数。</p>
+    <p>配对只改变最后重放的端点。A 和 B 分别重放各一次，对比两次的成功方。先发顺序由客户端控制，服务端收到、获取写入锁和提交的顺序可能不同。</p>
+    <p id="race-cost"></p>
+  </details>
+</section>
+<section id="calendar" hidden>
+  <div class="heading">
+    <h2>03　午夜刚过，今天该查哪一项？</h2>
+    <label>取样时刻<select id="clock-phase">
+      <option value="early">打开时</option><option value="before">零点前约 5 秒</option>
+      <option value="after" selected>零点后约 5 秒</option><option value="restored">零点后约 55 秒</option>
+    </select></label>
+  </div>
+  <p>甲在首日到期，乙在次日到期，丙已办结。三个窗口都打开甲的说明框。第二个窗口在上海零点前约 90 秒断网，零点后约 10 秒恢复。UTC 窗口用作对照。</p>
+  <div id="clock-view" role="status"></div>
+  <div id="day-status" class="outcome"></div>
+  <details><summary>打开期间的读取和写入情况</summary><div id="day-counts"></div>
+    <p>读请求含失败的尝试，页面时间取首次观察到日期文本变化的时刻。仅有一组前台观察，不能估计长期可靠率或设备休眠后的表现。</p>
+  </details>
+</section>
+<details id="traces"><summary>查看各批次的完整性摘要</summary><div id="signatures"></div></details>
+</main>
+<footer>本机单次观察。台账事务、幂等请求和版本核对共同约束更新。页面仅回放匿名汇总，不连接服务。</footer>
+<script>%%CODE%%</script>
+</body>
+</html>

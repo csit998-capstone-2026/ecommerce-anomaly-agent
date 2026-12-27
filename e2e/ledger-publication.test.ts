@@ -1,0 +1,65 @@
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {chromium,type Browser} from 'playwright-core';
+let browser:Browser;
+before(async()=>{browser=await chromium.launch()});
+after(async()=>{await browser.close()});
+const results=JSON.parse(await readFile('eval/results/ledger-review.json','utf8'));
+
+for(const width of [320,1280])test('F83–85 offline workload, conflict and clock evidence at '+width,async t=>{
+  const p=await browser.newPage({offline:true,reducedMotion:'reduce',viewport:{width,height:800}});
+  const url=pathToFileURL(resolve('offline/ledger-review.html')).href;
+  p.setDefaultTimeout(4000);
+  const errors:string[]=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  p.on('request',r=>{if(r.url()!==url)errors.push(r.url())});
+  t.after(async()=>{await p.close();assert.deepEqual(errors,[])});
+  await p.goto(url);
+  async function fits(){
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  const see=(id:string,w:string)=>p.locator('#'+id).filter({hasText:w}).waitFor();
+  for(const mode of ['capacity',...(results.long?['long']:[])]){
+    if(results.long)await p.selectOption('#run-mode',mode);
+    else assert.ok(await p.locator('#run-mode').isHidden());
+    await see('summary','2,251');
+    await see('summary',String(results[mode].stats.primary)+' / 500');
+    await p.locator('#round-number').press('Home');
+    await see('step','第 1 轮');await see('step','核实中');
+    await p.locator('#round-number').press('ArrowRight');await see('step','已办结');
+    await p.locator('#milestone').press('Enter');await see('step','第 25 轮');await see('step','重启');
+    await p.locator('#round-number').press('End');
+    await see('step','第 500 轮');await see('step','2,250');
+    await see('capacity-end','2,251');await see('capacity-end','409');
+    await fits();
+  }
+  for(const method of ['now','turn','fresh','warm']){
+    const ref=results.contention.byMethod[method];
+    await p.selectOption('#connection',method);
+    await see('role-result','最后重放方');
+    assert.equal(await p.locator('[data-role=receipt]').innerText(),ref.receipt+' / 120');
+    await see('role-result',String(ref.changed.toA+ref.changed.toB)+' / 60');
+    await p.selectOption('#server-pair','2');
+    assert.equal(await p.locator('[data-role=maker]').innerText(),results.contention.byPair[2][method].maker+' / 24');
+    await p.selectOption('#server-pair','all');
+    await fits();
+  }
+  await p.selectOption('#trial','repeat');
+  await see('outcome','只留汇总');
+  assert.equal(await p.locator('[data-role=maker]').innerText(),results.repeat.byMethod.warm.maker+' / 120');
+  await p.selectOption('#trial','initial');
+  if(!results.day){
+    assert.ok(await p.isHidden('#calendar'));assert.ok(await p.isHidden('#clock-link'));
+  }else for(const k of ['early','before','after','restored']){
+    await p.selectOption('#clock-phase',k);
+    await see('clock-view','上海');
+    await see('clock-view','UTC');
+    assert.equal(await p.locator('#clock-view article').count(),3);
+    await fits();
+  }
+  await p.emulateMedia({media:'print'});await p.setViewportSize({width:760,height:1050});await fits();
+});
