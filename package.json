@@ -12,6 +12,8 @@
     "demo": "node src/server.ts --local-tokenizer",
     "review:cases": "node scripts/reviewers.ts",
     "demo:api": "node examples/diagnosis-flow.ts",
+    "demo:paths": "node scripts/chain-study.ts --demo",
+    "check:paths": "node scripts/chain-study.ts --check",
     "demo:offline": "node scripts/export-walkthrough.ts",
     "demo:review": "node scripts/confirmation-view.ts",
     "check:operator": "node scripts/check-operator.ts --check",

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {casesFor} from '../scripts/market/generate.ts';
 import {register,plan,slots,provider} from '../scripts/chain/plan.ts';
-import {checkAnswers,checkLedger} from '../scripts/chain/check.ts';
+import {auditCalls,checkAnswers,checkLedger} from '../scripts/chain/check.ts';
 import {versionOf} from '../src/runtime/requests.ts';
 
 test('R373–376: fixed 39 cases per budget; the two cases with no follow-up cannot enter a follow-up intervention',async()=>{
@@ -69,5 +69,29 @@ test('R379/R381: route, receipt, physical and integrity totals cannot be silentl
   ]){
     const edited=structuredClone(ops);change(edited);
     assert.throws(()=>checkLedger(edited,expected),undefined,change.toString());
+  }
+});
+
+test('R381/R397: match physical attempts to task events in order, audit approvals without counting a read',()=>{
+  const c={mode:'blocked',focus:['units_sold'],paired:false} as const;
+  const calls=[{metric:'units_sold',path:'index',damaged:true,cost:29},{metric:'visitors',path:'index',damaged:false,cost:29}] as const;
+  const run={status:'failed',failureCode:'inconsistent',integrity:{checked:2,verified:1,rejected:1,recovered:0,unresolved:1},
+    progress:{blocked:1,reads:2,repairs:1},readTrail:{omitted:0,entries:[
+      {n:1,metric:'units_sold',route:'index',state:'mismatch',us:0},
+      {n:2,metric:'visitors',route:'index',state:'verified',us:250},
+      {n:3,metric:'units_sold',route:null,state:'approval',us:null}]}};
+  const check=(x:unknown)=>auditCalls({...c,focus:[...c.focus]},'local',x,[...calls]);
+  const result=check(run);
+  assert.equal(result.reads,2);
+  for(const alter of [
+    (x:any)=>delete x.readTrail,(x:any)=>x.readTrail.entries.reverse(),(x:any)=>x.readTrail.entries[0].n++,
+    (x:any)=>x.readTrail.omitted++,(x:any)=>x.readTrail.entries[1].route='scan',(x:any)=>x.readTrail.entries[1].us=-1,
+    (x:any)=>x.readTrail.entries[0].state='verified',(x:any)=>x.readTrail.entries[2].state='blocked',
+    (x:any)=>x.readTrail.entries[2].us=0,(x:any)=>x.readTrail.entries[1].metric='units_sold',
+    (x:any)=>x.readTrail.entries[2].metric='visitors',(x:any)=>x.readTrail.entries[0].sensitive='secret',
+    (x:any)=>x.readTrail.entries[2].route='scan',(x:any)=>x.readTrail.entries.pop(),
+  ]){
+    const changed=structuredClone(run);
+    alter(changed);assert.throws(()=>check(changed),undefined,alter.toString());
   }
 });

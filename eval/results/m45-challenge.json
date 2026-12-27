@@ -9,7 +9,7 @@
   "manifestSha256": "3626ac02c1c5cc46028cac1c8610b74f8ab4043c7027e1c4abcfba067ad207d4",
   "environment": {
     "node": "v24.15.0",
-    "sourceSha256": "ede6df155b4cc948ef6c161bbeb359fac89dae1d3507db2b62620fe414e65083",
+    "sourceSha256": "c69aba836cd7c15f9e744b19c9adff240c465501a0befccbe2632c608cf1fead",
     "sourceFiles": [
       "eval/completion-source.ts",
       "eval/external.ts",

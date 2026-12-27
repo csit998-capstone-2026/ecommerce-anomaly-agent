@@ -18,8 +18,8 @@ export type View={
 };
 type Section={id:string;owner:string;name:string;short:string;views:View[]};
 const pinned={
-  'packet-study':'f8a7d2ab764f5f6bc3c367eef532d4d05ba9a1e7680b3717617273924cb955aa',
-  'paired-routing-study':'53cd4f7ff6406cb951eeb7963348ffafc6f36f108bac5ba6b44cf851803613b4',
+  'packet-study':'abf72dc92043fbab1a70e1a33578153f9393a34a75adfd6c927f688c3afc84d7',
+  'paired-routing-study':'157852cded157fa91a9caf01f07b7017cebf818f71ce981d36156af0caa00f6d',
 };
 const percent=(change:number,total:number)=>(100*change/total).toFixed(2)+'%';
 const difference=(n:number,text:string)=>n===0?'持平':(n>0?'增加 ':'减少 ')+Math.abs(n)+' '+text;
@@ -47,10 +47,10 @@ export async function boardData(read=readReviewInput){
   const packets=await extra('packet-study'),paired=await extra('paired-routing-study');
   const sources:Record<string,string>={};
   for(const key of ['repair-study','dispatch-study','evidence-study','packet-study','routing-study',
-      'paired-routing-study','operator-study-first','completion-study','operator-index-v5']){
+      'paired-routing-study','operator-study-first','completion-study','operator-index-v6']){
     sources[key]=hash('sha256',await result(key));
   }
-  assert.equal(sources['operator-index-v5'],'96fbf7050504e93cd86cec6f29ef82849be89309fb19ee7d0b3c2e309a8f66bc');
+  assert.equal(sources['operator-index-v6'],'b729a9d7e5687880c7b9bcceb89b33ba392fd78e092c219ad138f574873eaa2e');
   const market=await marketViews(once,code.sourceSha256);
   Object.assign(sources,market.sources);
   const digest=hash('sha256',JSON.stringify(sources));

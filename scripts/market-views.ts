@@ -5,10 +5,10 @@ import type {checkMarket} from './market-study.ts';
 import type {Scenario} from './market/generate.ts';
 
 const locked={
-  'market-manifest':'7d891ec7f78f16bb40364ef1469c97c1aa8a252b081ab1884cfed16e92b82aea',
-  'market-development':'3147a88833d39308ed327262afee86da50d25a04297834e7eb32d2f73a918492',
-  'market-confirmation':'78f3239cf42ec75c1345faa41fa6498aa6aa6cec7eb4d54adc80e1fe267986b0',
-  'market-http':'c709d8004c8e4d08cee0b9334e8e30b633549e8f863092425cb88166af432f64',
+  'market-manifest':'3fd8a124c6eb0b79a78cfc8f12f15971b40223926086e8a9c51cf97720ce149a',
+  'market-development':'51d4f522d4494a58a9ff47c99c0690007fc0758f37d1b8ac19481f97f8e753bb',
+  'market-confirmation':'1930e201380711e6c8bb589b6a237e9aafc644ffcb26db86dbca128813b51bee',
+  'market-http':'4d67d106f153c0b30d7a50809dea811ee924ff2f2dbc7a7f8b8d36ed214b344c',
 };
 const extra={
   'scripts/market-http.ts':'4d2d5e2d7adb3536595523a47678b44d7e4a3560c7d7a51ff9ca1a5d7cc6174b',

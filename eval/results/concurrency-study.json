@@ -66,7 +66,7 @@
       "src/runtime/weekday-review.ts",
       "src/server.ts"
     ],
-    "digest": "1e36e0e8ccf41d62568b0ba34c681ab6d5f0c0543aa68c5ab2585da0a975c6d9"
+    "digest": "29e6217e4808feeaea6601a5fa512894e5afd0af652f987738219318ab90224d"
   },
   "protocol": {
     "maxConcurrent": 2,

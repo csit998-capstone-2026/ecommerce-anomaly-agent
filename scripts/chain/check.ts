@@ -72,6 +72,24 @@ export function auditCalls(c:Condition,phase:Phase,run:any,events:Read[]){
   else assert.equal(i.unresolved,0);
   const gate=['approval','blocked'].includes(c.mode);
   assert.equal(p.blocked,gate?1:0);
+  const trail=run.readTrail;
+  assert.deepEqual(trail,{entries:trail.entries,omitted:0});
+  assert.equal(trail.entries.length,events.length+p.blocked);
+  let observed=0,holds=0;
+  for(const [k,attempt] of trail.entries.entries()){
+    const n=k+1;
+    if(attempt.route===null){
+      assert.deepEqual(attempt,{n,metric:c.focus[0],route:null,state:'approval',us:null});
+      holds++;
+    }else{
+      const e=events[observed++];
+      assert.ok(e);
+      assert.ok(Number.isSafeInteger(attempt.us)&&attempt.us>=0);
+      assert.deepEqual(attempt,{n,metric:e.metric,route:e.path,state:e.damaged?'mismatch':'verified',us:attempt.us});
+    }
+  }
+  assert.equal(holds,p.blocked);
+  assert.equal(observed,events.length);
   assert.equal(p.repairs,phase==='local'&&wanted.length?1:0);
   const index=events.filter(e=>e.path==='index').length,scan=events.length-index;
   const costs=new Map<Metric,number>(),routes=new Set<string>();
