@@ -6,7 +6,8 @@ import {Script} from 'node:vm';
 
 // A closed list of project modules. The only supported syntax is named
 // imports and exported function, class or constant declarations.
-const allow=new Set(['web/daily-csv.js','web/intake.js','scripts/standalone/engine.js']);
+const allow=new Set(['web/daily-csv.js','web/intake.js','scripts/standalone/engine.js',
+  'scripts/standalone/report.js','scripts/standalone/session.js']);
 function permit(folder:string,keys:string){
   for(const key of keys.split(' '))allow.add('src/'+folder+'/'+key+'.ts');
 }
