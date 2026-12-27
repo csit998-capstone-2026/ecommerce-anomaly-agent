@@ -26,7 +26,9 @@ export function attachRounds(template,css,api){
   result.querySelector('.scope-bar').after(note);
   let stage='intro',generation=0,working,queue,practice=false,source=null,method='volume',page=0;
   const selected=new Set();
-  const plan=connectRoundPlan($,el,number,selected,renderList);
+  const pageSize=8;
+  const gaps=showRoundGaps($,el,api.csv);
+  const plan=connectRoundPlan($,el,number,selected,renderList,locateCandidate);
   let opening=false,lastDone=-1;
   const opener=button('多商品巡检',()=>{
     if(dialog.open)return;
@@ -58,7 +60,7 @@ export function attachRounds(template,css,api){
   }
   function clear(){
     note.hidden=true;note.replaceChildren();
-    plan.reset();reader.clear();resetExport();$('save-box').hidden=true;$('save-info').textContent='';
+    plan.reset();gaps.clear();reader.clear();resetExport();$('save-box').hidden=true;$('save-info').textContent='';
     generation++;working=queue=source=null;selected.clear();lastDone=-1;
     practice=false;method='volume';page=0;
     for(const name of ['file','source','declared','updated','fetched','search'])$(name).value='';
@@ -73,7 +75,7 @@ export function attachRounds(template,css,api){
     opener.textContent='多商品巡检';loadExisting.textContent='选多件一起查';
     show('intro','title');
   }
-  $('replace').onclick=$('restore-back').onclick=clear;
+  $('empty-back').onclick=$('replace').onclick=$('restore-back').onclick=clear;
   $('restore').onclick=()=>{
     if(stage!=='intro')return;
     clear();show('saved');reader.focus();
@@ -90,9 +92,14 @@ export function attachRounds(template,css,api){
     return '对照 '+span(w.baselineWindow)+'\n观察 '+span(w.anomalyWindow);
   }
   function describe(s){
-    plan.reset(s);
+    plan.reset(s);gaps.show(working.text,s);
+    const empty=!s.candidates.length;
+    for(const el of [$('source-box'),$('explain'),$('search').parentElement,dialog.querySelector('.rk-head'),$('preflight')])
+      el.hidden=empty;
+    $('empty-back').hidden=!empty;
+    const count=s.comparable?s.candidates.length+' 款降幅达到 10%':'无法判断降幅';
     $('summary').replaceChildren(el('h3',s.storeId),
-      el('p',period(s),'rk-period'),el('p','共 '+s.total+' 款　'+s.comparable+' 款可比　'+s.candidates.length+' 款降幅达到 10%','rk-counts'));
+      el('p',period(s),'rk-period'),el('p','共 '+s.total+' 款　'+s.comparable+' 款可比　'+count,'rk-counts'));
     const skip=s.excluded;
     const line=[['缺报或不足两周',skip.gaps],['没有更新至末日',skip.earlier],['对照期零成交',skip.zero],
       ['格式或数值异常',skip.invalid],['未达到降幅门槛',s.comparable-s.candidates.length]]
@@ -133,6 +140,12 @@ export function attachRounds(template,css,api){
     const ids=[...selected];
     const {n,selected:loss,best,missed}=chosenTotals(working.scan,ids);
     const picked=$('picked');
+    if(!working.scan.candidates.length){
+      const {total,comparable}=working.scan;
+      picked.replaceChildren(el('strong',comparable?'可比商品均无需启动巡检':'请先核对报表'));
+      if(total>comparable)picked.append(el('span',(total-comparable)+' 款不可比，销量变化尚不能判断。','rk-fine'));
+      $('preflight').disabled=true;return;
+    }
     picked.replaceChildren(el('strong',n?'已选 '+n+' 款商品 · 共少售 '+number(loss)+' 件':'勾选要核对的商品，最多 5 款'));
     if(n){
       picked.append(el('span',ids.join('、'),'rk-selected'));
@@ -145,11 +158,26 @@ export function attachRounds(template,css,api){
     }
     $('preflight').disabled=n===0;$('preflight').textContent=n?'预检 '+n+' 项':'预检所选商品';
   }
+  function orderRows(){
+    return method==='volume'?working.scan.candidates:[...working.scan.candidates].sort(compareRound);
+  }
+  function locateCandidate(id){
+    const i=orderRows().findIndex(r=>r.skuId===id);
+    if(i<0)return;
+    $('search').value='';page=Math.floor(i/pageSize);renderList();
+    const details=$('list').children[i%pageSize].querySelector('details');
+    details.open=true;
+    details.append(button('返回组合比较',()=>{
+      const summary=$('plan').querySelector('summary');
+      summary.focus();summary.scrollIntoView({block:'start'});
+    },'rk-text'));
+    details.querySelector('summary').focus();details.scrollIntoView({block:'center'});
+  }
   function renderList(){
     const s=working.scan;
-    const list=$('list'),q=$('search').value.trim().toLowerCase(),size=8;
+    const list=$('list'),q=$('search').value.trim().toLowerCase(),size=pageSize;
     const raw=method==='volume';
-    const order=raw?s.candidates:[...s.candidates].sort(compareRound);
+    const order=orderRows();
     const rows=order.filter(r=>r.skuId.toLowerCase().includes(q));
     const pages=Math.ceil(rows.length/size);
     page=Math.max(0,Math.min(pages-1,page));
@@ -157,7 +185,8 @@ export function attachRounds(template,css,api){
     $('explain').textContent=raw?'按两周少售件数从多到少排列。点「单日影响」可查看哪天最影响比较。':
       '辅助顺序。逐个去掉同星期的两天，仍达门槛次数多的靠前。次数相同时，优先看剩余缺口较大的商品。刚发生的下降可能排后。';
     list.replaceChildren();
-    if(!rows.length)list.append(el('li',q?'没有匹配的商品，请调整搜索词。':'没有达到门槛的商品。请先核对上方排除说明。','rk-empty'));
+    if(!rows.length)list.append(el('li',q?'没有匹配的商品，请调整搜索词。':s.comparable?
+      '本期可比商品没有达到 10% 的下降门槛。':'当前没有可比商品。请查看上方说明，核对后重新选择报表。','rk-empty'));
     for(const row of rows.slice(page*size,(page+1)*size)){
       const li=el('li'),label=el('label'),box=el('input');
       box.type='checkbox';box.checked=selected.has(row.skuId);

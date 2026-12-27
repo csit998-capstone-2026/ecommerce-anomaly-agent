@@ -8,19 +8,20 @@ import {chromium,type Page,type Browser} from 'playwright-core';
 import {createDesk} from '../scripts/followup/server.ts';
 import {localTokenizer} from '../src/experiments/replay.ts';
 import {practiceRound} from '../scripts/rounds/practice.js';
+import {fixtures} from '../scripts/rounds/fixtures.ts';
 import {storeWeek} from '../scripts/rounds/simulate.ts';
 
 let browser:Browser;
 before(async()=>{browser=await chromium.launch()});
 after(async()=>{await browser.close()});
-async function setup(t:TestContext,width=1200){
+async function setup(t:TestContext,width=1200,zone='Asia/Shanghai'){
   const folder=await mkdtemp(join(tmpdir(),'round-ux-'));
   const service=createDesk(folder,{contextTokenCounter:await localTokenizer()});
   t.after(async()=>{await service.shutdown();await rm(folder,{recursive:true,force:true})});
   service.listen(0,'127.0.0.1');await once(service,'listening');
   const addr=service.address();assert.ok(addr&&typeof addr!=='string');
   const base='http://127.0.0.1:'+addr.port;
-  const ctx=await browser.newContext({timezoneId:'Asia/Shanghai',reducedMotion:'reduce',acceptDownloads:true,
+  const ctx=await browser.newContext({timezoneId:zone,reducedMotion:'reduce',acceptDownloads:true,
     viewport:{width,height:790}});
   ctx.setDefaultTimeout(5600);
   const errors:string[]=[],posts:{path:string;body:any}[]=[];
@@ -407,4 +408,97 @@ test('S80–82: excessive frontiers offer only the stated fallback, editable wit
   await p.locator('#round-undo').press('Enter');await see(p,'#round-picked','最多 5 款');
   await p.selectOption('#round-floor','100');await see(p,'#round-offer','精确比较');
   assert.ok(await p.isDisabled('#round-preflight'));assert.equal(posts.length,0);await fits(p);
+});
+
+test('S96–100 S104: public calendar holes, per-product drill-down, replacement and empty dates in a western timezone',async t=>{
+  const {open,posts}=await setup(t,320,'America/Los_Angeles');
+  const p=await open();
+  const rows=(await readFile('data/uci-replay/daily.csv','utf8')).trimEnd().split('\n').slice(1)
+    .filter(line=>line.split(',')[1]!>='2011-10-03'&&line.split(',')[1]!<='2011-10-16');
+  const csv=['store_id,sku_id,date,units_sold',...rows.map(x=>'UCI,'+x)].join('\n');
+  await p.setInputFiles('#round-file',file(csv));await see(p,'#round-coverage-tip','全店');
+  await see(p,'#round-summary','0 款可比');assert.ok(await p.isDisabled('#round-preflight'));
+  await p.locator('#round-excluded summary').press('Enter');
+  for(const text of ['2011-10-08','2011-10-15','2 天','不能按零成交'])await see(p,'#round-shared',text);
+  const items=p.locator('#round-hole-list li');
+  assert.equal(await items.count(),5);await fits(p);
+  assert.doesNotMatch(await p.innerText('#round-hole-list'),/2011-10-08|2011-10-15/);
+  const key=await items.first().locator('strong').innerText();
+  await p.locator('#round-hole-next').press('Enter');
+  assert.notEqual(await items.first().locator('strong').innerText(),key);
+  await p.fill('#round-hole-search',key);
+  assert.equal(await items.first().locator('strong').innerText(),key);
+  await p.fill('#round-hole-search','找不到');await see(p,'#round-hole-info','没有匹配');
+  await p.click('#round-replace');await practice(p);await p.click('#round-excluded summary');
+  await see(p,'#round-hole-list','量勺-08');await see(p,'#round-hole-list','2026-02-09');
+  assert.equal(await p.inputValue('#round-hole-search'),'');
+  assert.ok(!(await p.innerText('#round-excluded')).includes('2011-10-08'));
+  await p.click('#round-replace');
+  await p.setInputFiles('#round-file',file('store_id,sku_id,date,units_sold\nS,A,undated,2\nS,B,wrong,3'));
+  await see(p,'#round-coverage-tip','日期');await p.click('#round-excluded summary');
+  assert.ok(await p.isHidden('#round-hole-search'));assert.equal(await items.count(),0);
+  assert.equal(posts.length,0);await fits(p);
+});
+test('S98–99: cell warnings, duplicates, literal markup and known zero use separate labels',async t=>{
+  const {open,posts}=await setup(t,360);const p=await open();
+  const csv=['日期,店铺id,商品SKU,成交件数'];
+  for(let i=1;i<=14;i++){
+    const d='2025-05-'+String(i).padStart(2,'0')+',D,';
+    csv.push(d+'A,'+(i>7?0:10),d+'<img src=x>,'+(i===2?'':i===3?'abc':0));if(i===9)csv.push(d+'<img src=x>,0');
+  }
+  await p.setInputFiles('#round-file',file(csv.join('\n')));await see(p,'#round-summary','1 款可比');
+  await p.click('#round-excluded summary');
+  for(const x of ['<img src=x>','空值','无效','重复','2025-05-03'])await see(p,'#round-hole-list',x);
+  assert.equal(await p.locator('#round-hole-list li').count(),1);
+  assert.equal(await p.locator('#round-hole-list img').count(),0);
+  await fits(p);assert.equal(posts.length,0);
+});
+test('S101–102 S105: show exactly what is not covered, jump despite a full selection and return by keyboard',async t=>{
+  const {open,posts}=await setup(t,340);const p=await open();
+  for(const [id,gone,add,warning] of [[237,'SKU09','SKU21',true],[271,'SKU07','SKU15',false]] as const){
+    await p.setInputFiles('#round-file',file(fixtures('confirmation',id).mixed.text));
+    await see(p,'#round-summary','24 款');
+    for(let i=0;i<5;i++)await select(p,i);
+    const picks=await p.innerText('#round-picked');
+    await p.click('#round-stable');await p.fill('#round-search','无匹配');await p.click('#round-plan summary');
+    for(const code of [gone,add,'2025-11-15','2025-11-16'])await see(p,'#round-trade',code);
+    assert.equal((await p.innerText('#round-trade')).includes('最近两天才转为净少售'),warning);
+    if(warning){await see(p,'#round-trade','多售 27 件');await see(p,'#round-trade','少售 476 件')}
+    else await see(p,'#round-trade','多售 66 件');
+    await p.locator('#round-trade button').first().press('Enter');
+    assert.equal(await p.inputValue('#round-search'),'');
+    assert.equal(await p.getAttribute('#round-stable','aria-pressed'),'true');
+    const details=p.locator('#round-list details[open]');
+    assert.ok((await details.locator('summary').getAttribute('aria-label'))?.startsWith(gone));
+    assert.ok(await details.locator('summary').evaluate(n=>n===document.activeElement));
+    await details.locator('button').press('Enter');
+    assert.ok(await p.locator('#round-plan summary').evaluate(n=>n===document.activeElement));
+    assert.equal(await p.innerText('#round-picked'),picks);
+    await p.selectOption('#round-floor','100');
+    await see(p,'#round-trade','相同');assert.equal(await p.locator('#round-trade button').count(),0);
+    await fits(p);await p.click('#round-replace');
+  }
+  assert.equal(posts.length,0);
+});
+
+test('S107–110: insufficient records and below-threshold are different outcomes; recovery restores intake gates',async t=>{
+  const {open,posts}=await setup(t,320);const p=await open();
+  const full=(n:number)=>['date,store_id,sku_id,units_sold',
+    ...['A','B'].flatMap((sku)=>Array.from({length:n},(_,i)=>['2026-02-'+String(i+1).padStart(2,'0'),'S',sku,11].join(',')))].join('\n');
+  for(const n of [12,14]){
+    await p.setInputFiles('#round-file',file(full(n)));await see(p,'#round-summary','2 款');
+    if(n===12){
+      await see(p,'#round-summary','无法判断降幅');
+      assert.ok(!(await p.innerText('#round-summary')).includes('0 款降幅'));
+    }else await see(p,'#round-list','可比商品');
+    await see(p,'#round-picked',n===12?'核对报表':'无需启动');
+    for(const id of ['source-box','preflight','search','stable','plan'])assert.ok(await p.isHidden('#round-'+id),id);
+    await fits(p);
+    await p.locator('#round-empty-back').press('Enter');await p.waitForSelector('#round-intro');
+  }
+  await p.setInputFiles('#round-file',file(practiceRound().text));await see(p,'#round-summary','8 款');
+  for(const id of ['source-box','preflight','search','stable','plan','inputs'])assert.ok(await p.isVisible('#round-'+id),id);
+  await p.fill('#round-search','无结果');
+  await see(p,'#round-list','没有匹配');assert.ok(await p.isVisible('#round-preflight'));
+  assert.ok(await p.isHidden('#round-empty-back'));assert.equal(posts.length,0);
 });

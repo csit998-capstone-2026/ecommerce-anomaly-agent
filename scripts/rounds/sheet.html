@@ -38,7 +38,21 @@
           <button class="rk-text" type="button" id="round-replace">更换报表</button>
         </div>
       </div>
-      <details id="round-excluded"><summary>哪些商品没进清单？</summary><div></div></details>
+      <p id="round-coverage-tip" class="rk-caution" hidden></p>
+      <details id="round-excluded">
+        <summary>哪些商品没进清单？</summary>
+        <div></div>
+        <section id="round-shared" hidden></section>
+        <section id="round-hole-box" hidden>
+          <input type="search" maxlength="128" id="round-hole-search" placeholder="在缺报商品中搜索" aria-label="在缺报商品中搜索" autocomplete="off">
+          <div class="rk-hole-nav">
+            <button type="button" id="round-hole-prev">上一页</button>
+            <p id="round-hole-info" tabindex="-1" role="status"></p>
+            <button type="button" id="round-hole-next">下一页</button>
+          </div>
+          <ol id="round-hole-list"></ol>
+        </section>
+      </details>
       <div id="round-source-box">
         <p id="round-declaration"></p>
         <div id="round-inputs" hidden>
@@ -68,10 +82,11 @@
             <option value="80">80%</option><option value="90" selected>90%</option>
             <option value="95">95%</option><option value="100">100%</option>
           </select></label>
-          <p class="rk-fine">比较全店符合条件的商品，不受搜索限制。先满足少售件数下限，再尽量减少单日波动的影响。</p>
+          <p class="rk-fine">比较全店符合条件的商品，不受搜索限制。先满足少售件数下限，再找出逐款去掉一对日期后剩余缺口最大的组合。</p>
         </div>
         <div id="round-offer" role="status"></div>
         <p class="rk-fine">每款各去掉一对影响最大的同星期日期，再合计剩余缺口。负数表示多售。结果仅供排查，不能预测未来销量。</p>
+        <section id="round-trade" aria-label="与少售优先的差异"></section>
         <p id="round-diff" role="status"></p>
         <div class="rk-plan-actions">
           <button id="round-adopt" type="button" disabled>采用组合</button>
@@ -115,6 +130,7 @@
   </footer>
   <footer class="rk-footer" id="round-selecting" hidden>
     <div id="round-picked" role="status"></div>
+    <button type="button" id="round-empty-back" hidden>重新选择报表</button>
     <button type="button" class="rk-main" id="round-preflight" disabled>预检所选商品</button>
   </footer>
   <footer class="rk-footer" id="round-confirm" hidden>

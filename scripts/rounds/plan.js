@@ -1,6 +1,6 @@
 // The proposal edits only the current selection. Preflight and submission
 // continue to use the ordinary user-controlled workflow.
-export function connectRoundPlan($,el,number,selected,renderList){
+export function connectRoundPlan($,el,number,selected,renderList,locate){
   const panel=$('plan'),slots=$('slots'),floor=$('floor'),offer=$('offer');
   const diff=$('diff'),adopt=$('adopt'),undo=$('undo');
   let scan,option,previous;
@@ -23,6 +23,26 @@ export function connectRoundPlan($,el,number,selected,renderList){
         (remove.length?'将移出 '+join(remove)+'。':'')+(add.length?'将加入 '+join(add)+'。':'');
     }
   }
+  function showTrade(){
+    const box=$('trade');box.replaceChildren();
+    const diff=compareOmissions(scan.candidates,option.ids);
+    if(!diff.out.length){
+      box.append(el('p','与同名额按少售优先的商品相同。','rk-fine'));return;
+    }
+    const signed=n=>n>0?'少售 '+number(n)+' 件':n<0?'多售 '+number(-n)+' 件':'持平';
+    const yesterday=new Date(Date.parse(scan.end)-86400000).toISOString().slice(0,10);
+    box.append(el('strong','和少售优先相比，多选了 '+join(diff.in)),
+      el('p','以下商品未入选。最近两天为 '+yesterday+' 与 '+scan.end+'。','rk-fine'));
+    for(const row of diff.out){
+      const card=el('div'),text=el('div');
+      text.append(el('strong',row.skuId),el('p','前五天'+signed(row.first)+'，最近两天'+signed(row.recent)+'。'));
+      if(row.first<=0&&row.recent>0)text.append(el('p','最近两天才转为净少售，建议先看这两天的记录。','rk-warning'));
+      const b=el('button','定位');b.type='button';b.setAttribute('aria-label','定位 '+row.skuId+'，清空搜索');
+      b.onclick=()=>locate(row.skuId);
+      card.append(text,b);box.append(card);
+    }
+    box.append(el('p','定位会清空搜索，保留勾选。','rk-fine'));
+  }
   function compute(){
     if(!scan||panel.hidden||!panel.open)return;
     const k=Number(slots.value),pct=Number(floor.value);
@@ -30,7 +50,7 @@ export function connectRoundPlan($,el,number,selected,renderList){
       option=allocateRound(scan.candidates,k,pct);
     }catch{
       offer.replaceChildren(el('p','暂时无法比较，请核对清单或手动勾选。','rk-warning'));
-      option=null;adopt.disabled=true;diff.replaceChildren();return;
+      option=null;adopt.disabled=true;diff.replaceChildren();$('trade').replaceChildren();return;
     }
     const {ids,covered,required,best,baseResidual,residual,exact,states}=option;
     const intro=el('p','同样查 '+k+' 款，最多覆盖 '+number(best)+' 件。按 '+pct+'% 至少要保留 '+number(required)+' 件。','rk-fine');
@@ -44,7 +64,7 @@ export function connectRoundPlan($,el,number,selected,renderList){
     const note=el('p',exact?'精确比较，检查 '+number(states)+' 个组合状态。':
       '比较达到 '+number(states)+' 个状态上限。仅列少售优先组合，未完成优化。',exact?'rk-fine':'rk-warning');
     offer.replaceChildren(intro,title,metrics,note);
-    status();
+    showTrade();status();
   }
   function choose(ids){
     selected.clear();for(const id of ids)selected.add(id);
@@ -63,7 +83,7 @@ export function connectRoundPlan($,el,number,selected,renderList){
   function reset(next){
     panel.open=false;panel.hidden=!next?.candidates.length;
     scan=next;option=previous=null;undo.hidden=true;adopt.disabled=true;
-    offer.replaceChildren();diff.replaceChildren();slots.replaceChildren();floor.value='90';
+    offer.replaceChildren();diff.replaceChildren();$('trade').replaceChildren();slots.replaceChildren();floor.value='90';
     if(panel.hidden)return;
     const limit=Math.min(5,next.candidates.length);
     for(let k=1;k<=limit;k++)slots.append(new Option(k+' 款',String(k)));

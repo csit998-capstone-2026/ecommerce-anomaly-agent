@@ -184,3 +184,30 @@ html:has(#round-dialog[open]){overflow:hidden}
  #round-offer .rk-estimates div span:last-child{width:100%}
  #round-offer .rk-estimates strong{font-size:17px}
 }
+
+#round-dialog #round-coverage-tip{margin-top:10px}
+#round-shared,#round-hole-box{padding:0 0 12px}
+#round-shared strong,#round-hole-list strong{font-size:14px;color:#162f53}
+#round-shared p{margin-top:4px}
+#round-hole-box .rk-hole-nav{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;padding-block:9px}
+#round-hole-info{font-weight:600;color:#203c5d}
+#round-hole-list{padding:0 14px;border-radius:9px;background:#f6f9fd}
+#round-hole-list li{padding:9px 0}
+#round-hole-list li+li{border-top:1px solid #dce5f0}
+#round-hole-list p{margin-top:3px}
+#round-trade{margin-top:10px;border-block:1px solid #d0deef;padding-block:10px}
+#round-trade>div{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:7px 0 5px}
+#round-dialog #round-trade button{flex:none}
+#round-trade .rk-warning{font-weight:600;font-size:13px}
+@media(min-width:710px){
+ #round-dialog #round-hole-search{max-width:320px;display:inline-block;margin-right:16px}
+ #round-hole-box .rk-hole-nav{display:inline-flex}
+ #round-hole-list li{display:grid;grid-template-columns:1fr 2fr;column-gap:15px}
+ #round-hole-list p{grid-column:2;margin:0}
+}
+
+@media(max-width:500px){
+ #round-hole-info{order:-1;width:100%;text-align:center}
+ #round-hole-box .rk-hole-nav{justify-content:center}
+ #round-dialog #round-empty-back{width:100%}
+}
