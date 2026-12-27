@@ -50,6 +50,153 @@ function revisionMatches(run){
     link.previous.missing>=link.changes.length;
 }
 
+// HTTP returns the report and a presentation of the same immutable snapshot.
+// Object order is cosmetic, while array order is meaningful for ranking and links.
+function sameData(a,b,level=0){
+  if(a===b)return true;
+  if(level>48||!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameData(v,b[i],level+1));
+  const fields=Object.keys(a);
+  return fields.length===Object.keys(b).length&&fields.every(k=>Object.hasOwn(b,k)&&sameData(a[k],b[k],level+1));
+}
+
+export function samePublication(first,next){
+  // Successors, sharing, queue information and request timings may evolve during a refresh.
+  return ['runId','inputVersion','status','report','dashboard','supplementPlan','parentRunId','revisionNumber']
+    .every(k=>sameData(first?.[k],next?.[k]));
+}
+
+const missingNames={units_sold:'商品销量',visitors:'访客流量',paid_orders:'支付订单',
+  stock_on_hand:'可售库存',price:'商品价格',promotion_active:'促销状态'};
+const subjects=['stockout','traffic_decline','conversion_decline','price_or_promotion_change'];
+const inWindow=(w,date)=>!!w&&date>=w.start&&date<=w.end;
+function gapExplanation(r,h){
+  if(!h.missingMetrics.length)return '暂无可用证据';
+  const pending=h.missingMetrics.filter(m=>!r.queriedMetrics.includes(m));
+  const missing=h.missingMetrics.filter(m=>r.queriedMetrics.includes(m));
+  const {baselineWindow,anomalyWindow}=r.diagnosisCase;
+  if(h.cause==='conversion_decline'&&['paid_orders','visitors'].every(m=>missing.includes(m)&&
+    [baselineWindow,anomalyWindow].every(w=>r.observations.some(o=>o.metric===m&&o.status==='ok'&&
+      o.value!==null&&inWindow(w,o.observedDate)&&
+      (o.sourceUpdatedAt===null||Date.parse(o.sourceUpdatedAt)>=Date.parse(o.observedDate)))))){
+    return '支付订单与非零访客记录在至少一期内无法按日配对';
+  }
+  const hint=(prefix,metrics)=>metrics.length?prefix+metrics.map(m=>missingNames[m]).join('、'):'';
+  return [hint('本次未查询',pending),hint('仍需核对',missing)].filter(Boolean).join('。');
+}
+
+const units={units_sold:'items',paid_orders:'orders',visitors:'visitors',stock_on_hand:'items',price:'CNY',promotion_active:'flag'};
+const nonempty=x=>typeof x==='string'&&!!x.trim();
+const validDate=day=>typeof day==='string'&&/^\d{4}-\d\d-\d\d$/.test(day)&&
+  Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
+const timestamp=t=>typeof t==='string'&&validDate(t.slice(0,10))&&
+  /^.{10}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(t)
+    ?Date.parse(t):NaN;
+function validRecord(o){
+  if(o?.schemaVersion!==1||!nonempty(o.source)||!nonempty(o.observationId)||
+      !known(units,o.metric)||o.unit!==units[o.metric]||!validDate(o.observedDate))return false;
+  const fetched=timestamp(o.fetchedAt);
+  if(!Number.isFinite(fetched)||o.sourceUpdatedAt!==null&&!(timestamp(o.sourceUpdatedAt)<=fetched))return false;
+  if(o.status==='missing'||o.status==='error')return o.value===null&&(o.status==='missing'||nonempty(o.error));
+  if(o.status!=='ok'||o.sourceUpdatedAt===null||!Number.isFinite(o.value)||o.value<0)return false;
+  return o.metric==='price'||(o.metric==='promotion_active'?[0,1].includes(o.value):natural(o.value));
+}
+
+// Only the raw observations are shared by the chart and the source table.
+// Reconcile them before enabling either. A stale row never votes on a daily value.
+function alignedObservations(r,board){
+  const {diagnosisCase:c,observations,queriedMetrics}=r;
+  if(c.schemaVersion!==1||![c.caseId,c.skuId,c.storeId].every(nonempty)||
+      ![c.baselineWindow,c.anomalyWindow].every(w=>validDate(w?.start)&&validDate(w.end)&&w.start<=w.end)||
+      c.baselineWindow.end>=c.anomalyWindow.start||!Array.isArray(board.series)||!Array.isArray(board.sources))return null;
+  const days=new Map(),sources=new Map(),points=new Set();
+  for(const o of observations){
+    const key=o?.metric,day=o?.observedDate;
+    if(!validRecord(o)||points.has(o.observationId)||o.caseId!==c.caseId||o.storeId!==c.storeId||o.skuId!==c.skuId||
+        !queriedMetrics.includes(key)||!inWindow(c.baselineWindow,day)&&!inWindow(c.anomalyWindow,day))return null;
+    points.add(o.observationId);
+    const sourceKey=JSON.stringify([o.source,key]);
+    if(!sources.has(sourceKey))sources.set(sourceKey,{source:o.source,metric:key,records:0,missing:0,error:0,
+      stale:0,conflicts:0,latestUpdate:null});
+    const group=sources.get(sourceKey);
+    group.records++;
+    if(o.sourceUpdatedAt&&(!group.latestUpdate||Date.parse(group.latestUpdate)<Date.parse(o.sourceUpdatedAt)))
+      group.latestUpdate=o.sourceUpdatedAt;
+    if(!days.has(day))days.set(day,new Map());
+    const byMetric=days.get(day);
+    if(!byMetric.has(key))byMetric.set(key,{value:null,stale:false,missing:false,error:false,conflict:false,groups:[]});
+    const entry=byMetric.get(key);
+    if(o.status==='ok'&&Date.parse(o.sourceUpdatedAt)<Date.parse(day)){
+      group.stale++;entry.stale=true;
+      continue;
+    }
+    entry.groups.push(group);
+    if(o.status!=='ok'){
+      group[o.status]++;entry[o.status]=true;
+    }else if(entry.value===null)entry.value=o.value;
+    else if(entry.value!==o.value)entry.conflict=true;
+  }
+  if(days.size!==board.series.length||sources.size!==board.sources.length)return null;
+  let previous='';
+  for(const row of board.series){
+    const date=row?.date;
+    if(date<=previous||!days.has(date))return null;
+    previous=date;
+    const expected={date,metricStates:{}};
+    for(const [key,cell] of days.get(date)){
+      const {value,conflict,stale,error,missing,groups}=cell;
+      expected[key]=conflict?null:value;
+      if(conflict){
+        expected.metricStates[key]='conflict';
+        (expected.conflictedMetrics??=[]).push(key);
+        for(const group of groups)group.conflicts++;
+      }else if(value===null)expected.metricStates[key]=stale?'stale':error?'error':'missing';
+      else expected.metricStates[key]=stale?'partial_stale':error||missing?'partial':'ok';
+    }
+    if(!sameData(row,expected))return null;
+  }
+  return sameData([...sources.values()],board.sources)?points:null;
+}
+
+function alignedDiagnosis(r,board){
+  const {run:view,causes}=board,{diagnosisCase:c,observations,queriedMetrics,ranking,evidence}=r;
+  if(![causes,ranking,observations,queriedMetrics,evidence].every(Array.isArray)||
+      causes.length!==subjects.length||ranking.length!==causes.length||
+      view.queryCount!==queriedMetrics.length||new Set(queriedMetrics).size!==queriedMetrics.length||
+      !queriedMetrics.every(m=>known(missingNames,m))||!sameData(view.queriedMetrics,queriedMetrics)||
+      !natural(r.repairRounds)||view.repairRounds!==r.repairRounds||typeof r.recommendation!=='string'||
+      view.recommendation!==r.recommendation||board.synthetic!==r.synthetic||board.provenance!==r.provenance)return false;
+  const points=alignedObservations(r,board);
+  if(!points)return false;
+  const parts=budgetDetails(board);
+  if(!parts)return false;
+  for(const {fact,id,cost} of parts){
+    const keys=fact.observationIds;
+    if(!subjects.includes(fact.cause)||fact.caseId!==c.caseId||!['supports','contradicts'].includes(fact.polarity)||
+        !id.startsWith('ev-'+fact.cause+'-')||!/^ev-[a-z_]+-[1-9]\d{0,3}$/.test(id)||
+        !Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||!keys.every(k=>points.has(k))||
+        typeof fact.explanation!=='string'||!fact.explanation.trim())return false;
+    if(cost===null)continue;
+    const part=r.context.items.find(item=>item.id===id);
+    if(cost===0||part.text!==fact.explanation+(part.mode==='full'?' Evidence IDs: '+keys.join(', '):''))return false;
+  }
+  const remaining=new Set(subjects);
+  for(const [i,h] of ranking.entries()){
+    if(!h||!remaining.delete(h.cause)||h.caseId!==c.caseId||!Number.isFinite(h.score)||
+        i>0&&h.score>ranking[i-1].score||!Array.isArray(h.missingMetrics)||
+        h.missingMetrics.some(m=>!known(missingNames,m))||!causes[i])return false;
+    const {explanation,...projection}=causes[i];
+    if(!sameData(h,projection))return false;
+    const facts=evidence.filter(e=>e.cause===h.cause);
+    const yes=facts.filter(e=>e.polarity==='supports'),no=facts.filter(e=>e.polarity==='contradicts');
+    if(!sameData(h.supportEvidenceIds,yes.map(e=>e.evidenceId))||
+        !sameData(h.contradictionEvidenceIds,no.map(e=>e.evidenceId)))return false;
+    const expected=yes[0]?.explanation??(no.length?'反对证据：'+no[0].explanation:gapExplanation(r,h));
+    if(explanation!==expected)return false;
+  }
+  return true;
+}
+
 export function matchesRun(id,run,version,parent=null) {
   if (!run || run.runId!==id || (version && run.inputVersion!==version) || !revisionMatches(run)) return false;
   if (parent&&!fromParent(run,parent))return false;
@@ -61,13 +208,14 @@ export function matchesRun(id,run,version,parent=null) {
       !sameDeclaration(run.dashboard.sourceDeclaration,run.sourceDeclaration))return false;
   if(run.outcome!==report.outcome||view.outcome!==report.outcome)return false;
   for(const field of ['context','contextBudgetTokens','tokenAccounting','evidence','trace']){
-    if(JSON.stringify(run.dashboard[field])!==JSON.stringify(report[field]))return false;
+    if(!sameData(run.dashboard[field],report[field]))return false;
   }
   for (const key of ['storeId','caseId','skuId']) {
     if (!scope[key]||scope[key]!==run[key]||scope[key]!==view[key]) return false;
   }
-  return ['baselineWindow','anomalyWindow','salesSummary','verification','figures','sensitivity','weekdays','completion'].every(key=>
-    JSON.stringify(view[key])===JSON.stringify((key.endsWith('Window')?scope:report)[key]));
+  return alignedDiagnosis(report,run.dashboard)&&
+    ['baselineWindow','anomalyWindow','salesSummary','verification','figures','sensitivity','weekdays','completion']
+      .every(key=>sameData(view[key],(key.endsWith('Window')?scope:report)[key]));
 }
 
 const phaseLabel = { queued:'等待执行',starting:'安排任务',reading:'读取指标',repairing:'重试受影响的查询',
@@ -570,4 +718,115 @@ export function operationsPanel(fetchJson) {
   });
   document.querySelector('#operations-refresh').addEventListener('click',refresh);
   return refresh;
+}
+
+const pairNames={traffic_decline:'访客流量下降',conversion_decline:'支付转化下降',
+  stockout:'缺货',price_or_promotion_change:'价格或促销变化'};
+const requiredMetrics={traffic_decline:['visitors'],stockout:['stock_on_hand'],
+  conversion_decline:['visitors','paid_orders'],price_or_promotion_change:['price','promotion_active']};
+
+// The comparison preview reflects only evidence already admitted to the published context.
+export function pairTopics(board){
+  const view=board?.run,rows=budgetDetails(board);
+  if(!rows||!view?.verification||view.verification.screening||!Array.isArray(view.queriedMetrics))return [];
+  return Object.entries(pairNames).map(([cause,name])=>{
+    const matching=rows.filter(x=>x.fact.cause===cause);
+    const yes=[],no=[];
+    for(const {id,fact,cost} of matching){
+      if(cost!==null)(fact.polarity==='supports'?yes:no).push(id);
+    }
+    const omitted=matching.length-yes.length-no.length;
+    const pending=requiredMetrics[cause].filter(metric=>!view.queriedMetrics.includes(metric));
+    const details=[];
+    if(yes.length+no.length)details.push('支持 '+yes.length+' 条，反证 '+no.length+' 条');
+    if(omitted)details.push(omitted+' 条未纳入问答');
+    if(pending.length)details.push('未查询'+pending.map(m=>names[m]).join('、'));
+    return {cause,name,yes,no,hint:details.join('。')||'已查数据不足以形成可引用证据'};
+  });
+}
+export function comparisonMessage(picked){
+  if(picked?.length!==2||new Set(picked.map(x=>x?.cause)).size!==2||
+      picked.some(x=>!known(pairNames,x?.cause)))throw Error('请选择两个不同方向。');
+  return '比较'+picked.map(x=>pairNames[x.cause]).join('和')+'，请一并列出正反证据。';
+}
+export function alignedPair(picked,reply){
+  if(reply?.topic!==undefined||reply?.continued!==undefined||!Array.isArray(reply?.referenceIds))return false;
+  // A two-topic request uses at most four references, one for each visible direction and polarity.
+  const groups=picked.flatMap(x=>[x.yes,x.no]).filter(ids=>ids.length);
+  const refs=reply.referenceIds;
+  return refs.length===groups.length&&new Set(refs).size===refs.length&&
+    groups.every(group=>refs.filter(id=>group.includes(id)).length===1);
+}
+
+export function makePairPicker(dialog,unavailable,ask){
+  const form=dialog.querySelector('form'),options=dialog.querySelector('#pair-options');
+  const status=dialog.querySelector('#pair-count'),submit=dialog.querySelector('#pair-send');
+  // Bind generated messages to their original scope. A retry from the text box is checked too.
+  const messages=new Map();
+  let session=null;
+  function dismiss(){
+    if(dialog.open)dialog.close();
+    options.replaceChildren();status.textContent='';submit.disabled=true;
+  }
+  function reset(){
+    dismiss();messages.clear();session=null;
+  }
+  function selected(){
+    return session?.topics.filter((_,i)=>options.children[i]?.querySelector('input').checked)??[];
+  }
+  function update(){
+    const count=selected().length;
+    for(const item of options.querySelectorAll('input'))item.disabled=!item.checked&&count>=2;
+    submit.disabled=count!==2||unavailable();
+    status.textContent='已选 '+count+' / 2 项'+(count===2?' · 取消一项可更换':'');
+  }
+  function show(owner){
+    if(session!==owner||unavailable()||dialog.open)return;
+    const rows=owner.topics.map(({name,cause,hint})=>{
+      const row=document.createElement('label');
+      const input=document.createElement('input');
+      input.type='checkbox';input.value=cause;
+      const info=document.createElement('span'),title=document.createElement('strong'),detail=document.createElement('small');
+      title.textContent=name;detail.textContent=hint;
+      info.append(title,detail);row.append(input,info);
+      return row;
+    });
+    options.replaceChildren(...rows);
+    update();dialog.showModal();
+  }
+  function attach(host,board){
+    const topics=pairTopics(board);
+    if(!topics.length)return;
+    const owner={topics};session=owner;
+    for(const a of topics)for(const b of topics)if(a!==b){
+      const pair=[a,b];
+      messages.set(comparisonMessage(pair),pair);
+    }
+    const direct=board.causes.map(h=>topics.find(x=>x.cause===h.cause))
+      .filter(x=>x&&(x.yes.length||x.no.length)).slice(0,2);
+    if(direct.length===2){
+      const short={stockout:'缺货',traffic_decline:'流量',conversion_decline:'转化',price_or_promotion_change:'价格或促销'};
+      const compare=document.createElement('button');
+      compare.type='button';compare.id='assistant-compare';
+      compare.textContent='对照'+direct.map(x=>short[x.cause]).join('与');
+      compare.dataset.question=comparisonMessage(direct);
+      host.append(compare);
+    }
+    const open=document.createElement('button');
+    open.type='button';open.id='assistant-pick';open.textContent='自选两项对照';
+    open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls',dialog.id);
+    open.addEventListener('click',()=>show(owner));host.append(open);
+  }
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const pair=selected();
+    if(unavailable()||!dialog.open||pair.length!==2)return;
+    const message=comparisonMessage(pair);
+    dismiss();
+    void ask(message);
+  });
+  dialog.querySelector('#pair-cancel').addEventListener('click',dismiss);
+  dialog.addEventListener('close',()=>{if(!dialog.open)dismiss()});
+  options.addEventListener('change',update);
+  return {attach,dismiss,reset,match:message=>messages.get(message)};
 }

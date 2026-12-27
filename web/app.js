@@ -4,7 +4,7 @@ import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.j
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
-import { matchesRun, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
+import { matchesRun, samePublication, makePairPicker, alignedPair, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
 
@@ -277,13 +277,23 @@ function appendAssistantMessage(role, message, referenceIds = []) {
       wrap.append(name,item);
       references.append(wrap);
     }
+    const first=references.querySelector('a');
+    if(first){
+      const jump=document.createElement('button');
+      jump.className='answer-citations';jump.type='button';
+      jump.textContent=references.querySelectorAll('a').length+' 条证据 ↓';
+      jump.addEventListener('click',()=>focusCitation(first));
+      label.className='answer-label';label.append(jump);
+    }
     article.appendChild(references);
   }
   const log = $('#assistant-messages');
   log.appendChild(article);
   $('#assistant').classList.remove('is-welcome');
   requestAnimationFrame(()=>{
-    if(!article.isConnected)return;
+    // A key press can target an older citation before this frame runs.
+    if(!article.isConnected||log.lastElementChild!==article||log.contains(document.activeElement)||
+        $('#view-assistant').hidden)return;
     if(article.offsetHeight>log.clientHeight-20){
       log.scrollTop+=article.getBoundingClientRect().top-log.getBoundingClientRect().top-6;
     }else log.scrollTop=log.scrollHeight;
@@ -349,9 +359,15 @@ function matchesTopic(reply,prior){
     return item?.cause===cause&&(!offer||item.observationIds?.some(key=>currentView.assistantMetrics.get(key)===topic.subject));
   });
 }
+const pairPicker=makePairPicker($('#pair-picker'),
+  ()=>currentView.assistantBusy||$('#view-assistant').hidden||!currentView.completedRunId,
+  message=>sendAssistantMessage(message,{shortcut:true}));
+
 function setChatContext(runId, dashboard = null, revision = null, observations = []) {
   if (currentView.completedRunId === runId) {renderAssistantEntry();return;}
   currentView.chatEpoch++;
+  forgetCitation();
+  pairPicker.reset();
   setTopic(null);
   currentView.assistantMetrics=new Map(observations.map(row=>[row.observationId,row.metric]));
   setAssistantBusy(false);
@@ -376,18 +392,7 @@ function setChatContext(runId, dashboard = null, revision = null, observations =
     const measured=Number.isFinite(ratio)&&!summary.gap?
       '日均销量'+(ratio===0?'持平':(ratio>0?'上升 ':'下降 ')+(scope.sensitivity?.displayPercent??number(Math.abs(ratio)*100,1)+'%'))+'。':'';
     appendAssistantMessage('assistant',measured+(outcomeLabels[scope.outcome]||'诊断完成')+'。'+scope.recommendation);
-    const included=new Set(dashboard.context?.items?.map(x=>x.id));
-    const available=(dashboard.causes||[]).filter(row=>
-      [...(row.supportEvidenceIds||[]),...(row.contradictionEvidenceIds||[])].some(id=>included.has(id)));
-    if(available.length>=2&&!scope.verification?.screening){
-      const topics=available.slice(0,2).map(row=>causeName(row.cause));
-      const short={stockout:'缺货',traffic_decline:'流量',conversion_decline:'转化',price_or_promotion_change:'价格或促销'};
-      const compare=document.createElement('button');
-      compare.type='button';compare.id='assistant-compare';
-      compare.textContent='对照'+available.slice(0,2).map(row=>short[row.cause]).join('与');
-      compare.dataset.question='比较'+topics.join('和')+'的证据，哪一项更能解释销量初跌？';
-      readings.append(compare);
-    }
+    pairPicker.attach(readings,dashboard);
     for(const [key,text] of Object.entries({visitors:'访客变化多少？',stock:'库存有几天为零？',conversion:'支付转化变化多少？',price:'价格变化多少？'})){
       const figure=scope.figures?.[key];
       if(figure?.state!=='available'||!figure.citations?.length)continue;
@@ -463,7 +468,8 @@ async function sendAssistantMessage(rawMessage,{shortcut=false}={}) {
   }
   const runId = currentView.completedRunId;
   const chatEpoch=currentView.chatEpoch;
-  const topic=currentView.assistantTopic;
+  const pair=pairPicker.match(message);
+  const topic=pair?null:currentView.assistantTopic;
   const draft=shortcut?$('#assistant-input').value:'';
   appendAssistantMessage('user', message);
   $('#assistant-input').value = '';
@@ -483,7 +489,8 @@ async function sendAssistantMessage(rawMessage,{shortcut=false}={}) {
       const available=new Set(currentView.dashboard?.context?.items?.map(e=>e.id));
       const ids=reply.referenceIds;
       if(reply.runId!==runId||reply.inputVersion!==currentView.activeVersion||
-        !Array.isArray(ids)||ids.length>8||ids.some(id=>!available.has(id))||new Set(ids).size!==ids.length||!matchesTopic(reply,topic)){
+        !Array.isArray(ids)||ids.length>8||ids.some(id=>!available.has(id))||new Set(ids).size!==ids.length||!matchesTopic(reply,topic)||
+        pair&&!alignedPair(pair,reply)){
         setTopic(null);
         throw Error('回答与当前报告的任务、版本或证据不一致。请重新打开该报告。');
       }
@@ -737,6 +744,31 @@ function renderCauses(causes, verification) {
 
 function evidenceTarget(runId, evidenceId) {
   return 'evidence/' + encodeURIComponent(runId) + '/' + encodeURIComponent(evidenceId);
+}
+
+// The same evidence can appear in several answers. Keep the exact anchor, only for
+// the lifetime of a single trip from this page's transcript to the matching reader.
+let citationReturn=null;
+function focusCitation(item){
+  if(!item?.isConnected||$('#view-assistant').hidden)return;
+  item.focus({preventScroll:true});
+  const host=$('#assistant-messages'),view=host.getBoundingClientRect(),target=item.getBoundingClientRect();
+  host.scrollTop+=target.top-view.top+(target.height-view.height)/2;
+  item.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+}
+function forgetCitation(){
+  citationReturn=null;
+  $('#back-to-answer')?.remove();
+}
+function currentCitation(point){
+  return point?.item.isConnected&&point.run===currentView.completedRunId&&point.epoch===currentView.chatEpoch&&
+    point.version===currentView.activeVersion&&point.item.hash===point.hash;
+}
+function showAnswerReturn(details){
+  if(!currentCitation(citationReturn)||citationReturn.hash!==location.hash||details.id!==location.hash.slice(1))return;
+  const link=document.createElement('a');
+  link.id='back-to-answer';link.href='#assistant';link.textContent='← 返回这条回答';
+  details.querySelector('summary').after(link);
 }
 
 const evidenceReaders=new WeakMap();
@@ -1343,6 +1375,7 @@ function activateView() {
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
   $('#view-assistant').hidden = view !== 'assistant';
   if(view==='assistant')renderAssistantEntry();
+  else pairPicker.dismiss();
   $('#view-workbench').hidden = view !== 'workbench';
   $('#view-experiments').hidden = view !== 'experiments';
   $('#breadcrumb-current').textContent = view === 'assistant' ? '智能问答'
@@ -1353,6 +1386,16 @@ function activateView() {
     if (selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  const returning=view==='assistant'&&(!target||target==='assistant')&&
+    $('#back-to-answer')&&currentCitation(citationReturn)?citationReturn:null;
+  $('#back-to-answer')?.remove();
+  if(!evidenceLink||citationReturn?.hash!==location.hash)citationReturn=null;
+  if(returning){
+    requestAnimationFrame(()=>{
+      if((!location.hash||location.hash==='#assistant')&&currentCitation(returning))focusCitation(returning.item);
+    });
+    return;
+  }
   if(target==='json-upload') $('#json-upload').open=true;
   if (evidenceLink) {
     const runId = evidenceLink[1];
@@ -1367,6 +1410,7 @@ function activateView() {
     if (details && details.closest('#evidence-list') && evidenceReaders.has(details)) {
       details.open = true;
       evidenceReaders.get(details)(evidenceLink[3]);
+      showAnswerReturn(details);
       details.querySelector('summary').focus();
       details.scrollIntoView({ block: 'start', behavior: 'instant' });
     }else{
@@ -1488,6 +1532,7 @@ function resetResult() {
   $('#run-identity-version').textContent='';
   renderReview(null);
   currentView.expectedParent=null;
+  currentView.publication=null;
   $('#revision-recover').hidden=true;
   $('#revision-recover').onclick=null;
   currentView.revisionJump=null;
@@ -1632,7 +1677,8 @@ async function validateDataset(version = currentView.datasetVersion) {
     showSubmissionScope();
     showStep(3);
     $('#run-button').disabled = currentView.submitting || ['queued','running'].includes(currentView.activeStatus);
-    if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
+    if (retryOriginal()) $('#run-button').textContent = '重新核对原任务';
+    else if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
     setImportStatus(publicSnapshot(result)?'与内置 UCI 公开汇总一致。仅分析有成交的日期，缺日不补零。':
       '数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
     if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
@@ -1774,29 +1820,49 @@ function renderRunState(run) {
   }
 }
 
+function retryOriginal(){
+  return currentView.activeStatus==='isolated'&&currentView.activeRunId&&currentView.activeVersion&&
+    currentView.validation?.inputVersion===currentView.activeVersion;
+}
+
+function isolateResponse(){
+  const {activeRunId,activeVersion,expectedParent,publication,activeRunFromHistory,revisionJump,
+    demoRunId,joined,importedFile}=currentView;
+  resetResult();
+  // Preserve the original receipt and proof requirements across failures, including history jumps.
+  Object.assign(currentView,{activeRunId,activeVersion,expectedParent,publication,activeRunFromHistory,
+    revisionJump,demoRunId,joined,importedFile,activeStatus:'isolated'});
+  showSubmissionScope();
+  showStep(3);
+  $('#run-status').textContent='任务已受理，报告待核对。';
+  $('#run-progress').replaceChildren();
+  $('#run-refresh').hidden=false;
+  const error='任务或报告的数据范围不一致，已隔离本次响应。请刷新原任务，无需重复提交。';
+  $('#run-error').hidden=false;
+  $('#run-error').textContent=error;
+  $('#result-empty p').textContent='核对通过后才会显示趋势和建议。请先刷新原任务。';
+  if(demoRunId===activeRunId)$('#demo-feedback').textContent=error;
+  $('#run-button').disabled=!currentView.validation;
+  $('#run-button').textContent=retryOriginal()?'重新核对原任务':currentView.validation?'诊断已选数据':'开始诊断';
+  renderAssistantEntry();
+}
+
 async function pollRun(runId) {
   const epoch=++currentView.pollEpoch;
   clearTimeout(currentView.pollTimer);
   try {
     const run = await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
-    const parent=currentView.expectedParent;
-    if(!matchesRun(runId,run,currentView.activeVersion,parent)) {
-      const version=currentView.activeVersion;
-      resetResult();
-      currentView.activeRunId=runId;
-      currentView.activeVersion=version;
-      $('#run-refresh').hidden=false;
-      $('#run-error').hidden=false;
-      $('#run-error').textContent='任务或报告的数据范围不一致，已隔离本次响应。请刷新任务状态。';
-      $('#run-button').disabled=!currentView.validation;
+    const {expectedParent:parent,publication}=currentView;
+    if(!matchesRun(runId,run,currentView.activeVersion,parent)||publication&&!samePublication(publication,run)) {
+      isolateResponse();
       return;
     }
     currentView.activeVersion=run.inputVersion;
     showSubmissionScope();
-    if(parent&&!['queued','running'].includes(run.status)){
-      notifyRevision();
-      currentView.expectedParent=null;
+    if(!publication&&!['queued','running'].includes(run.status)){
+      currentView.publication=run;
+      if(parent)notifyRevision();
     }
     renderRunState(run);
     if (run.status === 'queued' || run.status === 'running') {
@@ -1838,6 +1904,7 @@ async function submitRun(isDemo = false) {
     $('#validation-metrics').replaceChildren();
     return;
   }
+  if(retryOriginal())return pollRun(currentView.activeRunId);
   const version=currentView.validation.inputVersion;
   const key=requestKey(version);
   if(!key){
@@ -2259,6 +2326,13 @@ $('.skip-link').addEventListener('click', event => {
 document.addEventListener('click',event=>{
   if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.button!==0)return;
   const citation=event.target.closest('a[href^="#evidence/"]');
+  if(citation){
+    forgetCitation();
+    if(citation.closest('#assistant-messages')&&!$('#view-assistant').hidden){
+      citationReturn={item:citation,hash:citation.hash,run:currentView.completedRunId,
+        version:currentView.activeVersion,epoch:currentView.chatEpoch};
+    }
+  }
   if(citation&&citation.hash===location.hash){
     event.preventDefault();
     activateView();

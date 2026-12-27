@@ -1,4 +1,7 @@
 import {test} from 'node:test';
+import {buildDashboard} from '../src/server.ts';
+import {loadBusinessDataset,createJsonReadOnlyTools} from '../src/data/json-tools.ts';
+import {diagnoseWithTools} from '../src/agent/diagnose.ts';
 import assert from 'node:assert/strict';
 import {readDetails,budgetDetails,matchesRun,taskError} from '../web/runtime-ui.js';
 
@@ -67,7 +70,7 @@ test('R395–396: unfinished work is not a timed result; capped trails must rema
   x.progress.reads++;
   assert.equal(readDetails(x),null);
 });
-test('R398: distinguish selected full and summary entries from original evidence outside the prompt',()=>{
+test('R398: distinguish selected full and summary entries from original evidence outside the prompt',async()=>{
   const view={evidence:['A','B','C'].map(evidenceId=>({evidenceId,cause:'stockout',polarity:'supports'})),
     contextBudgetTokens:32,context:{items:[{id:'C',mode:'summary',estimatedTokens:10,text:'短'},
       {id:'B',mode:'full',estimatedTokens:12,text:'长'}],omittedIds:['A'],estimatedTokens:22}};
@@ -81,9 +84,11 @@ test('R398: distinguish selected full and summary entries from original evidence
   }
   const empty={...view,context:{items:[],omittedIds:['A','B','C'],estimatedTokens:0},contextBudgetTokens:0};
   assert.ok(budgetDetails(empty).every((x:any)=>x.mode==='未纳入'));
-  const base=job(),identity={storeId:'one',skuId:'sku',caseId:'test'};
-  const completed={...base,...identity,status:'completed',dashboard:{...view,run:identity},
-    report:{...view,runId:base.runId,inputVersion:base.inputVersion,diagnosisCase:identity}};
+  const base=job(),data=await loadBusinessDataset('examples/synthetic-stockout.json');
+  const original=await diagnoseWithTools(data.diagnosisCase,createJsonReadOnlyTools(data));
+  const board=buildDashboard(original);
+  const completed={...base,...original.diagnosisCase,outcome:board.run.outcome,status:'completed',dashboard:board,
+    report:{...original,...board.run,runId:base.runId,inputVersion:base.inputVersion}};
   assert.ok(matchesRun(base.runId,completed,base.inputVersion));
   for(const key of ['context','evidence','contextBudgetTokens','trace','tokenAccounting']){
     const broken={...completed,dashboard:{...completed.dashboard,[key]:null}};

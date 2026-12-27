@@ -73,6 +73,18 @@
                 <a id="assistant-diagnosis-link" href="#result-overview">查看完整报告</a>
               </div>
             </header>
+            <dialog id="pair-picker" aria-labelledby="pair-title" aria-describedby="pair-help">
+              <form method="dialog">
+                <h2 id="pair-title">选择两项对照</h2>
+                <p id="pair-help">用当前报告的证据比较两个方向。未查的指标会提示缺口，不会自动补查。</p>
+                <div id="pair-options" role="group" aria-label="候选原因"></div>
+                <p id="pair-count" role="status"></p>
+                <div class="pair-actions">
+                  <button id="pair-cancel" type="button" class="secondary-button">取消</button>
+                  <button id="pair-send" type="submit" class="primary-button" disabled>发送对照问题</button>
+                </div>
+              </form>
+            </dialog>
             <div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="问答消息"></div>
             <div class="assistant-prompts">
               <div id="assistant-readings" class="assistant-readings" aria-label="可用的经营读数" hidden></div>

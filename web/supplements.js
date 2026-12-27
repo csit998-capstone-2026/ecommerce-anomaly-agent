@@ -1,6 +1,6 @@
 import {reviewSheet,planSheetFill,revisionCopy} from './review-sheet.js';
 import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
-import { matchesRun, publicSnapshot, requestReference } from './runtime-ui.js';
+import { matchesRun, samePublication, publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 import { browserVersion, localInputToIso, timeExplanation } from './intake.js';
 
@@ -283,8 +283,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
             if(!live())return;
             if(state.publishing){state.deferred=true;return}
             if(!matchesRun(run.runId,result,run.inputVersion)||result.status!=='completed'||
-               JSON.stringify(result.report)!==JSON.stringify(run.report)||
-               JSON.stringify(result.supplementPlan)!==JSON.stringify(run.supplementPlan)){
+               !samePublication(result,run)){
               note.textContent='返回的报告或范围不一致，请重新核对。当前内容已保留。';
               continue;
             }
