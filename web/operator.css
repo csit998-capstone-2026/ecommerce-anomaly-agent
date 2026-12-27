@@ -259,7 +259,12 @@ body { color:var(--ink); background:#f7f9fc; }
 #event-sequence span {color:#435c7b;font-variant-numeric:tabular-nums;font-size:13px;display:block}
 #event-sequence strong {display:block;font-size:15px;margin-top:5px}
 #event-sequence p {font-size:13px;line-height:1.55;color:#3f5777;margin:4px 0 0}
-#event-sequence a {display:inline-flex;font-size:13px;align-items:center;min-height:32px;color:#1e46ad;font-weight:650}
+#event-sequence .day-figures {display:flex;gap:2px 14px;flex-wrap:wrap;margin:5px 0 1px}
+#event-sequence .day-figures span {color:#193659;font-size:14px;overflow-wrap:anywhere}
+#event-sequence a,#event-sequence #check-onset {display:inline-flex;font-size:14px;align-items:center;min-height:40px;color:#1e46ad;font-weight:650}
+#event-sequence #check-onset {margin:4px 0 0 14px;padding:6px 10px}
+#citation-notice {background:#fffaee;color:#79450b;margin:10px 16px;padding:8px 12px;line-height:1.6;border-radius:8px}
+@media(max-width:400px){#event-sequence #check-onset{display:flex;margin-left:0}}
 
 /* Report assistant. The transcript takes over the welcome space after the first question. */
 .assistant-page {width:min(100%,816px);height:calc(100dvh - 108px);min-height:590px}

@@ -115,10 +115,21 @@ export function mountReader(host,view,names,identity){
     region.scrollLeft=0;
   }
   for(const input of [period,metric,date,review])input.addEventListener('change',render);
-  reset.addEventListener('click',()=>{
-    period.value=metric.value=date.value='';
+  let unavailable;
+  function showDay(day=''){
+    unavailable?.remove();
+    unavailable=undefined;
+    period.value=metric.value='';
     review.checked=false;
+    if(day&&!view.dates.includes(day)){
+      unavailable=new Option('未引用的日期',day);
+      date.add(unavailable);
+    }
+    date.value=day;
     render();
-  });
+    if(unavailable)announcement.textContent='这条证据未引用该日期。可清除筛选查看原始范围。';
+  }
+  reset.addEventListener('click',()=>showDay());
   render();
+  return showDay;
 }

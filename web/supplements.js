@@ -50,6 +50,24 @@ export function createReviewDrafts(changed=()=>{}){
   };
 }
 
+export function linkReviewSlot(host,calendar,run,metrics){
+  if(run.successorRunId||calendar.hidden)return;
+  const slot=run.supplementPlan?.slots.find(s=>s.priority==='onset'&&s.observedDate===run.report.verification.timingGap?.day);
+  const holder=calendar.querySelector('li');
+  const form=host.querySelector('#supplement-form');
+  if(!holder||!slot||!form)return;
+  const input=[...form.querySelectorAll('input[data-day]')].find(el=>
+    el.dataset.day===slot.observedDate&&el.dataset.metric===slot.metric);
+  if(!input)return;
+  const find=button(holder,'check-onset','核对当天'+metrics[slot.metric],()=>{
+    if(!form.isConnected||!input.isConnected||input.disabled||!find.isConnected)return;
+    form.open=true;
+    input.focus({preventScroll:true});
+    input.scrollIntoView({behavior:'instant',block:'center'});
+  });
+  find.setAttribute('aria-controls',form.id);
+}
+
 export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile,originalText,parseOriginal}){
   const drafts=createReviewDrafts(draftsChanged);
   let active=null;

@@ -1,5 +1,5 @@
 import { evidenceIndex, mountReader } from './evidence-reader.js';
-import { createReviewPanel } from './supplements.js';
+import { createReviewPanel, linkReviewSlot } from './supplements.js';
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity } from './business-view.js';
@@ -542,7 +542,7 @@ function renderDashboard(data, fallback, observations) {
   $('#result-overview').dataset.outcome=run.outcome||'uncertain';
   renderKpis(data);
   renderSensitivity($('#sensitivity'),run.sensitivity,run.weekdays,$('#weekday-warning'));
-  renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id));
+  renderCalendarFacts($('#event-sequence'),data,id=>'#'+evidenceTarget(currentView.completedRunId,id),observations);
   renderDecisionPath(data);
   renderTrend(data?.series || [], run);
   renderCauses(data?.causes || [], run?.verification || data?.verification);
@@ -723,7 +723,9 @@ function evidenceTarget(runId, evidenceId) {
   return 'evidence/' + encodeURIComponent(runId) + '/' + encodeURIComponent(evidenceId);
 }
 
+const evidenceReaders=new WeakMap();
 function renderEvidence(evidence, observations = [], run, series) {
+  $('#citation-notice').hidden=true;
   const list = $('#evidence-list');
   list.replaceChildren();
   if (!evidence.length) {
@@ -739,10 +741,10 @@ function renderEvidence(evidence, observations = [], run, series) {
     const view = describe(item);
     details.innerHTML = `<summary><span class="evidence-polarity ${against ? 'contradicts' : ''}">${against ? '反对证据' : '支持证据'}</span> <strong>${escapeHtml(causeName(item.cause))} · ${escapeHtml(item.evidenceId)}</strong><p>${escapeHtml(item.explanation || item.summary || '')}</p><small>查看 ${view.rows.length} 条原始观测 · ${view.dates.length} 天 · ${view.metrics.length} 项指标</small></summary>`;
     // A long report only needs raw rows for the evidence the operator opens.
-    details.addEventListener('toggle', () => {
-      if (!details.open || details.children.length > 1) return;
-      mountReader(details, view, businessMetricNames, item.evidenceId);
-    });
+    let show;
+    const ensure=()=>show??=mountReader(details, view, businessMetricNames, item.evidenceId);
+    details.addEventListener('toggle', () => {if(details.open)ensure()});
+    evidenceReaders.set(details, day=>ensure()(day));
     list.appendChild(details);
   }
 }
@@ -1264,7 +1266,7 @@ function activateView() {
   const target = location.hash.slice(1);
   const experiments = target === 'experiments' || target === 'cases' || target==='mock-comparison';
   if(experiments)ensureExperiments();
-  const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/[^/]+$/.exec(target);
+  const evidenceLink = /^evidence\/(run-[0-9a-f-]{36})\/([^/]+)(?:\/(\d{4}-\d\d-\d\d))?$/.exec(target);
   const workbench = evidenceLink || ['workbench', 'workflow', 'history', 'json-upload', 'result-overview', 'diagnosis', 'sources'].includes(target);
   const view = experiments ? 'experiments' : workbench ? 'workbench' : 'assistant';
   $('#view-assistant').hidden = view !== 'assistant';
@@ -1286,11 +1288,20 @@ function activateView() {
       openHistoryRun(runId);
       return;
     }
-    const details = document.getElementById(target);
-    if (details && details.closest('#evidence-list') && !$('#diagnosis').hidden) {
+    if($('#diagnosis').hidden)return;
+    const details = document.getElementById('evidence/'+runId+'/'+evidenceLink[2]);
+    const notice=$('#citation-notice');
+    notice.hidden=true;
+    if (details && details.closest('#evidence-list') && evidenceReaders.has(details)) {
       details.open = true;
+      evidenceReaders.get(details)(evidenceLink[3]);
       details.querySelector('summary').focus();
       details.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }else{
+      notice.hidden=false;
+      notice.textContent='在当前报告中未找到这条引用，请从下方重新选择证据。';
+      notice.focus({preventScroll:true});
+      notice.scrollIntoView({block:'center',behavior:'instant'});
     }
   } else if (target && !['assistant', 'workbench', 'experiments'].includes(target)) {
     requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView());
@@ -1444,7 +1455,13 @@ function resetResult() {
   $('#provenance-banner').textContent = '当前尚无诊断结论。来源和合成标记属于上传者声明，系统不会自动核实。';
 }
 
+function leaveOtherCitation(runId) {
+  if(location.hash.startsWith('#evidence/')&&!location.hash.startsWith('#evidence/'+runId+'/')){
+    history.replaceState(history.state,'','#workbench');
+  }
+}
 function openHistoryRun(runId,version,jump=false) {
+  leaveOtherCitation(runId);
   resetResult();
   if(jump)currentView.revisionJump=runId;
   currentView.activeRunId = runId;
@@ -1617,6 +1634,7 @@ function renderRunState(run) {
     lead.textContent='建议先做';
     $('#next-step').append(lead,document.createTextNode(run.dashboard.run.recommendation||'请先检查数据质量。'));
     renderReview(run);
+    linkReviewSlot($('#review-panel'),$('#event-sequence'),run,businessMetricNames);
     renderResultProvenance(run.dashboard);
     $('#result-empty').hidden = true;
     $('#result-overview').hidden = false;
@@ -1748,6 +1766,7 @@ async function submitRun(isDemo = false) {
       void refreshHistory();
       return;
     }
+    leaveOtherCitation(accepted.runId);
     currentView.activeRunId = accepted.runId;
     currentView.activeVersion=version;
     currentView.joined=accepted.replayed?'retry':accepted.reuse??null;
@@ -2133,6 +2152,14 @@ $('.skip-link').addEventListener('click', event => {
   main.tabIndex = -1;
   main.focus({ preventScroll: true });
   main.scrollIntoView({ block: 'start' });
+});
+document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.button!==0)return;
+  const citation=event.target.closest('a[href^="#evidence/"]');
+  if(citation&&citation.hash===location.hash){
+    event.preventDefault();
+    activateView();
+  }
 });
 window.addEventListener('hashchange', activateView);
 activateView();

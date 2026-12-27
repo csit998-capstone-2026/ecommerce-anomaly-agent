@@ -118,12 +118,37 @@ export function renderSensitivity(panel,review,weekday,warning){
   panel.hidden=false;
 }
 
-export function renderCalendarFacts(host,report,makeLink) {
+// Display a single day's measured facts separately from a period-level inference.
+export function dayFigures(series,day,showOffer){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return '';
+  const days=series.filter(row=>row.date===day);
+  if(days.length!==1)return '';
+  const row=days[0],values=[];
+  const columns=[['units_sold','销量','件'],['visitors','访客','人'],['stock_on_hand','库存','件']];
+  if(showOffer)columns.push(['price','价格','元'],['promotion_active','促销','']);
+  const invalid={conflict:'冲突',error:'读取失败',stale:'已过期',missing:'缺失'};
+  for(const [key,name,unit] of columns){
+    const status=row.metricStates?.[key];
+    if(Object.hasOwn(invalid,status)){values.push(name+' '+invalid[status]);continue;}
+    if(!['ok','partial','partial_stale'].includes(status)||!Number.isFinite(row[key]))continue;
+    const value=key==='promotion_active'?(row[key]===0?'未促销':'促销中'):name+' '+row[key]+' '+unit;
+    values.push(value+(status==='ok'?'':'（部分来源有效）'));
+  }
+  return values.join(' · ');
+}
+
+export function renderCalendarFacts(host,report,makeLink,observations=[]) {
   host.replaceChildren();
   host.hidden=true;
   const {verification:check,outcome}=report.run;
   if(!check||outcome==='normal'||outcome==='incomparable')return;
   const facts=report.evidence;
+  const byId=new Map();
+  const names={units_sold:'销量',stock_on_hand:'库存',visitors:'访客',price:'价格',paid_orders:'订单',promotion_active:'促销'};
+  for(const observation of observations){
+    const id=observation.observationId;
+    byId.set(id,byId.has(id)||observation.caseId!==report.run.caseId?null:observation);
+  }
   const list=document.createElement('ol');
   function add(day,label,body,source){
     if(!day)return;
@@ -133,11 +158,25 @@ export function renderCalendarFacts(host,report,makeLink) {
     const text=document.createElement('p');
     text.textContent=body;
     row.append(time,title,text);
+    const offer=source?.cause==='price_or_promotion_change'||check.timingGap?.cause==='price_or_promotion_change';
+    const figures=dayFigures(report.series||[],day,offer);
+    if(figures){
+      const note=document.createElement('p');
+      note.className='day-figures';
+      for(const figure of figures.split(' · ')){
+        const value=document.createElement('span');
+        value.textContent=figure;
+        note.append(value);
+      }
+      row.append(note);
+    }
     if(source){
       const a=document.createElement('a');
-      a.href=makeLink(source.evidenceId);
-      a.textContent='查看记录';
-      a.setAttribute('aria-label','查看'+label+'的原始证据');
+      const fields=source.caseId===report.run.caseId?[...new Set((source.observationIds||[])
+        .map(id=>byId.get(id)).filter(o=>o?.observedDate===day).map(o=>names[o.metric]).filter(Boolean))]:[];
+      a.href=makeLink(source.evidenceId)+(fields.length?'/'+day:'');
+      a.textContent=fields.length?'查看当日'+fields.join('、')+'记录':'查看相关证据';
+      a.setAttribute('aria-label',a.textContent+'，'+day+' '+label);
       row.append(a);
     }
     list.append(row);
