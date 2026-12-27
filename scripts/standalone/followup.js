@@ -4,12 +4,12 @@ function mountUpdates({current,selected,channel,command,publish,stock,download})
   const fields={source:'update-source',updated:'update-time',fetched:'update-fetched'};
   const reason={absent:'无记录',missing:'缺报',stale:'来源过期',error:'读取失败'};
   let archive,original,candidate,plan,approved,busy=false,round=0;
-  const daily=mountDaily({current,selected,controls,fields,channel,download,stock,command,invalidate:edit,
-    async artifact(){
-      if(selected().phase==='archive')return archive;
-      return new Blob([await current().send(command({type:'export',which:'report'}))]);
-    }
-  });
+  async function artifact(){
+    if(selected().phase==='archive')return archive;
+    return new Blob([await current().send(command({type:'export',which:'report'}))]);
+  }
+  const daily=mountDaily({current,selected,controls,fields,channel,download,stock,command,invalidate:edit,artifact});
+  const probe=mountStock({current,selected,channel,command,artifact,controls});
   function clearPreview(){
     approved=null;round++;
     show('update-preview',false);byId('update-details').replaceChildren();
@@ -18,7 +18,7 @@ function mountUpdates({current,selected,channel,command,publish,stock,download})
   }
   function stop(){
     const prev=candidate;candidate=null;prev?.end();
-    busy=false;plan=null;daily.clear();clearPreview();form.reset();
+    busy=false;plan=null;daily.clear();probe.clear();clearPreview();form.reset();
     for(const k of ['update-note','update-scope','update-slots','update-zone','update-progress'])byId(k).replaceChildren();
     for(const k of ['update-form','update-busy','fill-update'])show(k,false);
   }
@@ -78,7 +78,7 @@ function mountUpdates({current,selected,channel,command,publish,stock,download})
       label.append(control);host.append(label);
     }
     write('update-zone','按 '+Intl.DateTimeFormat().resolvedOptions().timeZone+' 当地时间填写，以实际来源的时刻为准。');
-    daily.begin(p);show('update-form',true);
+    probe.begin(p);daily.begin(p);show('update-form',true);
   }
   function progress(e){
     const where=e.metric?' · '+names[e.metric]:'';
@@ -169,7 +169,7 @@ function mountUpdates({current,selected,channel,command,publish,stock,download})
     if(busy||!approved||!candidate)return;
     const work=candidate;
     const action=command({type:'confirm-update',ticket:approved,form:contents()});
-    busy=true;
+    busy=true;probe.clear();
     show('update-form',false);show('update-preview',false);show('update-busy',true);
     note.replaceChildren();write('update-progress','正在重新诊断…');
     pop.scrollTop=0;byId('cancel-update').focus();

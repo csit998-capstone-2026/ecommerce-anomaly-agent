@@ -34,7 +34,9 @@ function launchLocal({samples,plot,review},sourceText){
   }
   function channel(observer,paired=false){
     const common=sourceText.slice(0,review.boundary);
-    const chunks=paired||observer?.pair||observer?.daily?
+    const chunks=observer?.scope?
+      [common.slice(0,review.scope.cut),review.scope.expose,review.extension.slice(0,review.common),review.scope.controller]:
+      paired||observer?.pair||observer?.daily?
       [common,review.extension.slice(0,review.common),observer?.daily?review.daily:review.pair]:
       observer?[common,observer.meter?review.meter:review.extension]:[sourceText];
     const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}));

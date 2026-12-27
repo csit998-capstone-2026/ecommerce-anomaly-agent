@@ -6,6 +6,7 @@ import {engineBundle} from './standalone/build.ts';
 import {safeWorkerSource,updateBundle} from './local-update/build.ts';
 import {compileTable} from './compact-count/table.ts';
 import {inspectInput} from './standalone/engine.js';
+import {stockWorker} from './stock-order/worker.ts';
 import {checkedLesson} from './local-update/lesson.ts';
 import {dailyProjection} from '../src/runtime/measurements.ts';
 
@@ -67,13 +68,15 @@ async function updateTools(script:string){
   const {input,inputVersion}=await inspectInput(raw);
   assert.equal(input.synthetic,true);
   assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
-  return {extension,boundary,common:common.length,pair,daily,stock:await checkedLesson(),
+  const scope=await stockWorker(script.slice(0,boundary),common,base);
+  return {extension,boundary,common:common.length,pair,daily,scope,stock:await checkedLesson(),
     gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
 }
 export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
-  const controller=(await Promise.all(['chart','result','followup','meter','pair','daily','page'].map(k=>source(k+'.js')))).join('\n');
+  const tree=(await file('scripts/stock-order/tree.js')).replace('export function stockTree(','function stockTree(');
+  const controller=tree+'\n'+(await Promise.all(['chart','result','followup','meter','pair','daily','stock','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
   const options={...await materials(),review:await updateTools(worker)};
   const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';

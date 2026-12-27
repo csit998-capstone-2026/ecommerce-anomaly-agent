@@ -180,6 +180,36 @@
     <button id="cancel-update">取消</button></div>
   <p id="update-scope" class="muted"></p>
   <div id="update-note" role="status"></div>
+  <details id="stock-review" hidden>
+    <summary id="stock-toggle">先核哪一天库存？</summary>
+    <p id="stock-scope" class="muted"></p>
+    <div id="stock-controls" hidden>
+      <p>试算缺报日期的日结库存。只区分零库存与有货，其他已读指标保持不变。</p>
+      <p class="muted">各组合等权，不代表概率。只看补齐后可能的下一步。标记与下方补录表相互独立。</p>
+      <button id="stock-run" type="button">试算核对顺序</button>
+      <div id="stock-running" hidden>
+        <span role="status">正在逐一复算库存组合…</span>
+        <button type="button" id="stock-stop" class="plain">停止试算</button>
+      </div>
+      <p id="stock-status" role="status"></p>
+      <div id="stock-output" hidden>
+        <div id="stock-result" tabindex="-1" role="status"></div>
+        <ul id="stock-actions"></ul><p id="stock-options"></p>
+        <details id="stock-strategy">
+          <summary id="stock-why">为什么先核这天？</summary>
+          <p>先核指定日，之后可根据答案换顺序。把剩余组合的核对总天数除以组合数，取平均最小的一天。同分先看最长路径，再看日期先后。</p>
+          <ul id="stock-paths"></ul>
+        </details>
+        <p class="muted">标记已核对的日期，也可以试选不同情况。这里只做比较。</p>
+        <div id="stock-flags"></div>
+        <div class="daily-actions">
+          <button type="button" id="stock-jump">到建议日填实际件数 ↓</button>
+          <button type="button" class="plain" id="stock-back">查看本次试算 ↑</button>
+          <button type="button" class="plain" id="stock-reset">清空试算标记</button>
+        </div>
+      </div>
+    </div>
+  </details>
   <form id="update-form" hidden autocomplete="off">
     <button type="button" id="fill-update" class="plain" hidden>填入合成示例值 415 元</button>
     <section id="daily-area" aria-label="批量核对日报" hidden>
