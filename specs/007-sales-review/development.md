@@ -8,3 +8,7 @@
 
 - 程序版本 `b418b0f520bee865936901bda90f60e607bfb87bd56eee81d8a9c8c36ae0e01a`
 - [开发段汇总](../../eval/results/retail-development.json) SHA-256 为 `eddbc1e8ba9168da0812c5cafdb61b8a8f2a2fd9eee675f27855b8d8105a97a7`
+
+## 传递方式修订后
+
+[修订程序](audit-handoff.md)通过了同一份开发输入的完整重算。比较两个文件，唯一差别为程序标识。新标识是 `45f9f11bdc3910505fed753168abd3771eae316a1b0cc3d038ad779db36aaa47`。以[复算开发文件](../../eval/results/retail-calibration.json) SHA-256 `d1ded727e152949abf872c0012fde883c97c93836ab6f59dfea25497d78202da` 作为确认输入。
