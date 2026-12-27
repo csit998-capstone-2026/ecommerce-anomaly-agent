@@ -1,4 +1,4 @@
-import { evidenceIndex, mountReader } from './evidence-reader.js';
+import { evidenceIndex, mountReader, renderSalesMix } from './evidence-reader.js';
 import { createReviewPanel, linkReviewSlot } from './supplements.js';
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
@@ -1420,6 +1420,7 @@ function followUpload(){
   }
 }
 function resetResult() {
+  renderSalesMix($('#sales-mix'),null);
   stopFollowing();
   $('#run-identity').hidden=true;
   $('#run-identity').open=false;
@@ -1593,6 +1594,7 @@ function runStatusLabel(status) {
 }
 
 function renderRunState(run) {
+  renderSalesMix($('#sales-mix'),isDashboardPayload(run?.dashboard)?run:null);
   const status = run?.status;
   const label = runStatusLabel(status);
   currentView.activeStatus=status;

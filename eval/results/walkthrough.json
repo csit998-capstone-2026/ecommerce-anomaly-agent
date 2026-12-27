@@ -1,7 +1,7 @@
 {
   "schema": "operator-tour-1",
   "source": {
-    "application": "99c0ab453469dc88e072db475bcdb3b32f142c1806b695974aeebfc5ed72d2ad",
+    "application": "1ca616436adef254d7eb88e9edbc9958b914cc0109d9f2cfdb45d1eaa5765354",
     "files": {
       "specs/002-operator-reliability/software-tour.md": "4a7a080a7f6729b0950166a5e14c10423dc225b69a67df7fa566b32da57012e2",
       "scripts/export-walkthrough.ts": "1d6034f3fa2158139d0790d6dd02e79e42523dc7ecd832d5b414362769941200",
@@ -61,13 +61,13 @@
       "title": "订单没少，为什么少卖了？",
       "section": "补查复核",
       "caption": "65a1fc0d1f04d448f7dbfc7c49c7815982af054f398d5490653a117a8155e544",
-      "image": "9d5518e2b67417fa98ff4100374e151e015d99bad60ade1a3a130c207b389cca"
+      "image": "dc5b69bbfb562a27041ca8fa96022cb94a87f69e43a3ef0af5d5f29ec51802a7"
     },
     {
       "title": "起跌日究竟缺哪一项？",
       "section": "补查复核",
       "caption": "6ab7905370ccf1a79cd804f5f6aaac1d7033f75b124f0a9f3956b0073e99a864",
-      "image": "61754eaaf536c80cf90e355b344ea4dc4f1ec2c06cafa8f8c7f3b7b42e0fa1ba"
+      "image": "bca93ce38db56c445cdc25e718e238f518e054988c870d7234f044bcdb4049f4"
     },
     {
       "title": "先预览，再确认",
@@ -79,13 +79,13 @@
       "title": "补查后，先核对转化下降",
       "section": "补查复核",
       "caption": "6743d3a03d8e880f65a0c0bbe8fb7a0d674c050537815752a28dcd03848e7978",
-      "image": "dc0bd599543a5bc6d7f21e51441e24df75d83046ba37c82b8653fcdbe2621539"
+      "image": "644ecdcccd69b5494f37c16e580f6505c046fb6827e1d46a9fa53bb17ed54aad"
     },
     {
       "title": "一次重试会多跑一次吗？",
       "section": "补查复核",
       "caption": "fb1b592a74c20969c291f33f20eac5303efe66c571208f366c9c1bd3aa97602e",
-      "image": "9715551764c56923e35c2ce58ec3c2844b56ecdc13b1ec8bfec079a65ceb736b"
+      "image": "40996e40412e15e4c4572bc858767c40f655a01eadbebda4784c1b1b51a8cff7"
     },
     {
       "title": "哪一条历史记录会改变初跌日？",
@@ -166,5 +166,5 @@
       "image": "ba507fc55e1658bc47967aff5297c5f1d2b3a618bd56fc4930b2e8895c0bd434"
     }
   ],
-  "digest": "049e3f07e61d04aae0fd9ac486a2094d689fe0a63436b03cc60b05f05a4ba0cb"
+  "digest": "99bd5535c57bf60b11e6946030ad502c2489542c933310ba37511c718b83381c"
 }
