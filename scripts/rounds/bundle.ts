@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const load=(name:string)=>readFile('scripts/rounds/'+name,'utf8');
 
 export async function roundModule(){
-  const parts=await Promise.all(['screen','intake','week','queue','practice','archive','reader','workbench'].map(async name=>{
+  const parts=await Promise.all(['screen','intake','week','queue','practice','archive','reader','allocation','plan','workbench'].map(async name=>{
     const text=(await load(name+'.js')).replace("import {scanStore,compareRound} from './screen.js';",'')
       .replace("import {reviewWeek} from './week.js';",'');
     assert.doesNotMatch(text,/^import\b/m);

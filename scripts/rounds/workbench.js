@@ -26,6 +26,7 @@ export function attachRounds(template,css,api){
   result.querySelector('.scope-bar').after(note);
   let stage='intro',generation=0,working,queue,practice=false,source=null,method='volume',page=0;
   const selected=new Set();
+  const plan=connectRoundPlan($,el,number,selected,renderList);
   let opening=false,lastDone=-1;
   const opener=button('多商品巡检',()=>{
     if(dialog.open)return;
@@ -57,7 +58,7 @@ export function attachRounds(template,css,api){
   }
   function clear(){
     note.hidden=true;note.replaceChildren();
-    reader.clear();resetExport();$('save-box').hidden=true;$('save-info').textContent='';
+    plan.reset();reader.clear();resetExport();$('save-box').hidden=true;$('save-info').textContent='';
     generation++;working=queue=source=null;selected.clear();lastDone=-1;
     practice=false;method='volume';page=0;
     for(const name of ['file','source','declared','updated','fetched','search'])$(name).value='';
@@ -89,6 +90,7 @@ export function attachRounds(template,css,api){
     return '对照 '+span(w.baselineWindow)+'\n观察 '+span(w.anomalyWindow);
   }
   function describe(s){
+    plan.reset(s);
     $('summary').replaceChildren(el('h3',s.storeId),
       el('p',period(s),'rk-period'),el('p','共 '+s.total+' 款　'+s.comparable+' 款可比　'+s.candidates.length+' 款降幅达到 10%','rk-counts'));
     const skip=s.excluded;
@@ -126,7 +128,8 @@ export function attachRounds(template,css,api){
   $('current').onclick=()=>sourceFile.files?.[0]?void ingest(sourceFile.files[0]):problem('请先选择日报。');
   $('practice').onclick=()=>void ingest(null);
 
-  function refreshSelection(){
+  function refreshSelection(manual=false){
+    plan.status(manual);
     const ids=[...selected];
     const {n,selected:loss,best,missed}=chosenTotals(working.scan,ids);
     const picked=$('picked');
@@ -162,7 +165,7 @@ export function attachRounds(template,css,api){
       box.onchange=()=>{
         if(box.checked&&selected.size<5)selected.add(row.skuId);
         else{box.checked=false;selected.delete(row.skuId)}
-        refreshSelection();
+        refreshSelection(true);
       };
       const pair=el('span',number(row.before)+' → '+number(row.after)+' 件','rk-pair');
       const loss=el('div','','rk-loss');

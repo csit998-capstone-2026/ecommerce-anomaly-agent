@@ -330,3 +330,81 @@ test('S46 S53: closing the dialog during a delayed digest suppresses the old dow
   assert.equal((await downloadBatch(p)).data.rows.length,1);
   assert.equal(downloads,1);
 });
+
+for(const width of [320,1280])test('S73–82: local trade-offs, reversible adoption, stage gates and no hidden writes at '+width,async t=>{
+  const {open,sends,posts}=await setup(t,width);
+  const p=await open();await practice(p);
+  const plan=p.locator('#round-plan'),apply=p.locator('#round-adopt'),undo=p.locator('#round-undo');
+  assert.equal(await plan.getAttribute('open'),null);
+  await select(p,1);
+  await p.fill('#round-search','茶壶');
+  await plan.locator('summary').press('Enter');
+  await see(p,'#round-offer','358');await fits(p);
+  await p.selectOption('#round-slots','2');
+  for(const s of ['260','234','238','22','70','154','餐盘-03','保温壶-02'])await see(p,'#round-offer',s);
+  await see(p,'#round-diff','晨光杯-01');await see(p,'#round-diff','1 款');await see(p,'#round-diff','120');
+  await see(p,'#round-plan','全店');
+  assert.ok(await undo.isHidden());assert.equal(posts.length,0);
+  await apply.press('Enter');
+  await see(p,'#round-picked','238');
+  assert.equal(await p.locator('#round-list input:checked').count(),0);
+  assert.ok(await apply.isDisabled());assert.ok(await undo.isVisible());await fits(p);
+  await p.selectOption('#round-floor','95');
+  await see(p,'#round-offer','260');await see(p,'#round-picked','238');
+  await undo.press('Enter');
+  await see(p,'#round-picked','晨光杯-01');
+  await p.fill('#round-search','');await p.selectOption('#round-floor','90');
+  await apply.press('Enter');
+  assert.equal(await p.locator('#round-list input:checked').count(),2);
+  await select(p,1);assert.ok(await undo.isHidden());
+  await see(p,'#round-picked','358');await apply.press('Enter');
+  assert.equal(posts.length,0);await preview(p);assert.equal(posts.length,2);
+  await p.click('#round-back');await see(p,'#round-picked','238');await fits(p);
+  await preview(p);assert.equal(sends().length,0);await p.click('#round-launch');await done(p,2);
+  assert.deepEqual(sends().map(x=>x.body.diagnosisCase.skuId).sort(),['保温壶-02','餐盘-03']);
+  assert.equal(posts.length,6);await fits(p);
+  await p.click('#round-new');await practice(p);
+  assert.equal(await plan.getAttribute('open'),null);assert.ok(await undo.isHidden());
+  assert.equal(await p.inputValue('#round-slots'),'3');
+  assert.equal(await p.inputValue('#round-floor'),'90');
+});
+
+test('S74–76: recompute per file, no recommendation without candidates and no executable SKU markup',async t=>{
+  const {open,posts}=await setup(t,360);
+  const p=await open();
+  const header='日期,门店ID,商品SKU,成交件数';
+  const rows=(name:string,v:number)=>Array.from({length:14},(_,i)=>
+    ['2026-01-'+String(i+1).padStart(2,'0'),'商店',name,i<7?20:v].join(','));
+  const content=(v:number)=>[header,...rows('A',20),...rows('<img src=x>',v)].join('\n');
+  await p.setInputFiles('#round-file',file(content(20)));await see(p,'#round-list','没有达到');
+  assert.ok(await p.isHidden('#round-plan'));
+  await p.click('#round-replace');
+  await p.setInputFiles('#round-file',file(content(12)));
+  await see(p,'#round-list','<img src=x>');
+  await p.locator('#round-plan summary').press('Space');
+  await see(p,'#round-offer','<img src=x>');
+  assert.equal(await p.locator('#round-slots option').count(),1);
+  await p.click('#round-adopt');assert.equal(await p.locator('#round-dialog img').count(),0);
+  assert.ok(await p.isVisible('#round-undo'));await fits(p);
+  await p.click('#round-replace');await practice(p);
+  assert.ok(await p.isHidden('#round-undo'));assert.equal(posts.length,0);
+  assert.ok(!(await p.locator('#round-plan').textContent())?.includes('<img src=x>'));
+});
+
+test('S80–82: excessive frontiers offer only the stated fallback, editable without reordering the search page',async t=>{
+  const {open,posts}=await setup(t,340);
+  const p=await open();
+  const csv=['日期,门店ID,商品SKU,成交件数'];
+  for(let i=0;i<600;i++)for(let j=0;j<14;j++)csv.push(['2026-02-'+String(j+1).padStart(2,'0'),'D','X'+i,
+    j===0?10000-2*i:j===1?i:0].join(','));
+  await p.setInputFiles('#round-file',file(csv.join('\n')));
+  await see(p,'#round-summary','600');await p.click('#round-next');await see(p,'#round-page','第 2 / 75');
+  await p.click('#round-plan summary');await p.selectOption('#round-slots','5');await p.selectOption('#round-floor','80');
+  await see(p,'#round-offer','未完成优化');await see(p,'#round-offer','80,000');
+  await p.locator('#round-adopt').press('Enter');
+  await see(p,'#round-picked','49,990');await see(p,'#round-page','第 2 / 75');
+  assert.equal(await p.locator('#round-list input:disabled').count(),8);
+  await p.locator('#round-undo').press('Enter');await see(p,'#round-picked','最多 5 款');
+  await p.selectOption('#round-floor','100');await see(p,'#round-offer','精确比较');
+  assert.ok(await p.isDisabled('#round-preflight'));assert.equal(posts.length,0);await fits(p);
+});

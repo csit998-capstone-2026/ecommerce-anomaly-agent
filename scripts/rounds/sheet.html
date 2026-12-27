@@ -60,6 +60,24 @@
         <input type="search" id="round-search" maxlength="128" autocomplete="off" placeholder="查找商品 SKU" aria-label="查找商品 SKU">
       </div>
       <p class="rk-fine" id="round-explain"></p>
+      <details id="round-plan" hidden>
+        <summary>名额有限，怎么选？</summary>
+        <div class="rk-constraints">
+          <label for="round-slots">准备查几款<select id="round-slots"></select></label>
+          <label for="round-floor">至少覆盖<select id="round-floor">
+            <option value="80">80%</option><option value="90" selected>90%</option>
+            <option value="95">95%</option><option value="100">100%</option>
+          </select></label>
+          <p class="rk-fine">比较全店符合条件的商品，不受搜索限制。先满足少售件数下限，再尽量减少单日波动的影响。</p>
+        </div>
+        <div id="round-offer" role="status"></div>
+        <p class="rk-fine">每款各去掉一对影响最大的同星期日期，再合计剩余缺口。负数表示多售。结果仅供排查，不能预测未来销量。</p>
+        <p id="round-diff" role="status"></p>
+        <div class="rk-plan-actions">
+          <button id="round-adopt" type="button" disabled>采用组合</button>
+          <button id="round-undo" type="button" class="rk-text" hidden>撤销这次勾选</button>
+        </div>
+      </details>
       <div class="rk-head" aria-hidden="true"><span>选择商品</span><span>对照期 → 观察期</span><span>少售件数</span><span>单日影响</span></div>
       <ol id="round-list"></ol>
       <div class="rk-pages" hidden><button id="round-prev" type="button">上一页</button><p id="round-page" role="status"></p><button id="round-next" type="button">下一页</button></div>

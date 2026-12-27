@@ -160,3 +160,27 @@ html:has(#round-dialog[open]){overflow:hidden}
  #round-dialog #round-save-box{padding:12px}
  #round-dialog .sv-view .sv-actions button{font-size:13px;padding-inline:10px}
 }
+
+#round-plan{background:#f4f8fe;border:1px solid #d6e4f7;border-radius:11px;margin:0 0 14px;padding:0 15px}
+#round-plan[open]{padding-bottom:15px}
+#round-plan .rk-constraints{display:grid;grid-template-columns:128px 128px 1fr;align-items:end;gap:8px 16px;margin:2px 0 12px}
+#round-plan .rk-constraints label{font-size:13px;font-weight:630;display:block}
+#round-dialog #round-plan select{margin-top:3px}
+#round-offer{display:grid;gap:6px;background:white;border:1px solid #dce6f1;border-radius:9px;padding:11px 14px;margin:0 0 8px}
+#round-offer>strong{font-size:16px}
+#round-offer .rk-estimates{display:grid;grid-template-columns:1fr 1fr;padding-block:4px;font-size:13px;color:#506987}
+#round-offer .rk-estimates div+div{border-left:1px solid #dce6f1;padding-left:15px}
+#round-offer .rk-estimates strong{display:block;line-height:1.6;font-size:21px;color:#115846}
+#round-diff{margin:10px 0;color:#263f5f}
+#round-plan .rk-plan-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px 15px}
+@media(max-width:760px){
+ #round-plan .rk-constraints{grid-template-columns:1fr 1fr}
+ #round-plan .rk-constraints p{grid-column:1/-1}
+ #round-plan{padding-inline:11px}
+ #round-offer{padding:10px}
+ #round-offer .rk-estimates{grid-template-columns:1fr;gap:5px}
+ #round-offer .rk-estimates div+div{border-left:none;padding:5px 0 0;border-top:1px solid #dce6f1}
+ #round-offer .rk-estimates div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 5px}
+ #round-offer .rk-estimates div span:last-child{width:100%}
+ #round-offer .rk-estimates strong{font-size:17px}
+}
