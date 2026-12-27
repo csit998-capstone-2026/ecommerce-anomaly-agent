@@ -81,3 +81,43 @@ test('R441: a reply omitting a selected counter is rejected even if its task ID 
   assert.match(await p.innerText('#assistant-messages'),/反证/);
   assert.equal(await calls(),n);
 });
+
+test('R468–470: public sales only and zero, one or both topics with citations show a different prompt before sending',async t=>{
+  const {p,calls}=await prepare(t,320);
+  async function sample(key:string){
+    await p.goto(new URL('#workbench',p.url()).href);
+    await p.selectOption('#demo-sample',key);
+    const accepted=p.waitForResponse(r=>r.status()===202&&r.url().endsWith('/runs'));
+    await p.click('#demo-run');const id=(await (await accepted).json()).runId;
+    await p.locator('#result-download[href$="'+id+'/report"]').waitFor({state:'attached'});
+    await p.goto(new URL('#assistant',p.url()).href);
+    await p.locator('#assistant-pick').waitFor();
+  }
+  await sample('uci');
+  const n=await calls();
+  const button=p.locator('#assistant-pick'),hint=p.locator('#pair-count');
+  assert.match(await button.innerText(),/缺口/);
+  await button.click();
+  assert.match(await p.innerText('#pair-help'),/没有.*引用/);
+  await choice(p,'traffic_decline').check();await choice(p,'conversion_decline').check();
+  const plan=await p.innerText('#pair-options');
+  assert.match(plan,/访客.*不足/);assert.match(plan,/未查询支付订单/);
+  assert.match(await hint.innerText(),/两项.*无.*引用/);
+  assert.equal(await p.innerText('#pair-send'),'询问证据缺口');
+  const response=p.waitForResponse(endpoint);await p.click('#pair-send');
+  assert.deepEqual((await (await response).json()).referenceIds,[]);
+  const last=p.locator('.assistant-message.is-assistant').last();
+  await last.filter({hasText:'访客记录不足'}).waitFor();
+  assert.equal(await last.locator('a').count(),0);
+  assert.equal(await calls(),n);
+  await sample('02');assert.equal(await button.innerText(),'自选两项对照');
+  await button.click();assert.doesNotMatch(await p.innerText('#pair-help'),/没有.*引用/);
+  await choice(p,'conversion_decline').check();await choice(p,'price_or_promotion_change').check();
+  assert.match(await hint.innerText(),/两项.*无.*引用/);
+  await choice(p,'price_or_promotion_change').uncheck();await choice(p,'stockout').check();
+  assert.match(await hint.innerText(),/仅缺货.*引用/);
+  await choice(p,'conversion_decline').uncheck();await choice(p,'traffic_decline').check();
+  assert.match(await hint.innerText(),/两项.*有.*引用/);
+  assert.equal(await p.innerText('#pair-send'),'发送对照问题');
+  assert.ok(await p.locator('#pair-picker').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+});

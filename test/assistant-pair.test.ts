@@ -32,6 +32,9 @@ test('R441: actual replies must match every selected topic and polarity, includi
     for(let a=0;a<3;a++)for(let b=a+1;b<4;b++){
       const picked=[list[a],list[b]];
       const req=comparisonMessage(picked),reply=answerFromReport(report,req);
+      const visible=picked.filter(x=>x.yes.length||x.no.length).length;
+      assert.equal(req.includes('正反证据'),visible>0,req);
+      assert.equal(req.includes('缺口'),visible<2,req);
       assert.ok(alignedPair(picked,reply),req);
       assert.ok(!alignedPair(picked,{...reply,topic:{}}));
       if(reply.referenceIds.length){

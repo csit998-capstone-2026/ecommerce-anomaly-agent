@@ -872,6 +872,17 @@ function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, co
   const count = action => actions.filter(e => e.decision === action).length;
   const metrics = (run.queriedMetrics || []).map(key => businessMetricNames[key] || key);
   const checks = events('verify');
+  const distinct=[...new Set(metrics)];
+  const completed='完成 '+metrics.length+' 次查询，涉及 '+distinct.length+' 种指标。'+
+    (metrics.length>distinct.length?'其中复查 '+(metrics.length-distinct.length)+' 次。':'')+
+    (distinct.length?'已查询'+distinct.join('、')+'。':'');
+  const initialCount=events('tool_result').filter(e=>e.step<checks[0]?.step).length;
+  const later=metrics.slice(initialCount);
+  const extra=later.filter(name=>metrics.indexOf(name)>=initialCount);
+  const repeated=later.filter((name,i)=>metrics.indexOf(name)!==initialCount+i);
+  const afterCheck=(extra.length?'随后补查'+[...new Set(extra)].join('、')+'。':'')+
+    (repeated.length?'复查'+repeated.join('、')+'。':'')+
+    (later.length?'已按查询结果重新排序。':'本次未完成额外查询。');
   const firstCheck = checks[0]?.detail?.replace(/^\w+:\s*/, '');
   const reruns = events('repair');
   const order = causes.map(item => causeName(item.cause)).join('、');
@@ -890,13 +901,12 @@ function renderDecisionPath({ run, sourceDeclaration, trace, causes, context, co
       `问答保留 ${items.length - summary} 项全文、${summary} 项摘要，省略 ${context?.omittedIds?.length ?? 0} 项。` +
       (tokenAccounting === 'provided-counter' ? '本地分词器逐条统计正文，不含消息格式开销。' : 'Token 用量由本地算法估算。')],
     ['调用决策', `放行 ${count('execute')} 次`,
-      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。已核对的指标为${metrics.join('、') || '无'}。`+access],
+      `阻止 ${count('block')} 次，请求审批 ${count('request_approval')} 次。`+completed+access],
     ['原因排序', `${causes.length} 个候选`,
       `共排序 ${events('rank').length} 次。候选顺序为${order || '暂无'}。下方列出得分和证据，排序分数不代表因果概率。`],
     ['核验补查', `${checks.length} 次核验`,
       (checks.length > 1 ? `初次核验发现${firstCheck}。` : '') +
-      (metrics.length > 2 ? `随后补查${metrics.slice(2).join('、')}。` : '') +
-      (checks.length>1?'已按新证据重新排序。':'本次未追加查询。')],
+      afterCheck],
   ];
   const group = $('#module-path');
   const prior=group.dataset.owner===currentView.completedRunId?

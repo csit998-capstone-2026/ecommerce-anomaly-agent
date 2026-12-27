@@ -117,6 +117,8 @@ test('R396–399: limit, recovered first read then new mismatch, and non-execute
   assert.doesNotMatch(await trail.innerText(),/需审批/);
   await fit();
   await launch('approval');
+  assert.match(await p.locator('#path-detail').innerText(),/本次未完成额外查询/);
+  assert.doesNotMatch(await p.locator('#path-detail').innerText(),/新证据|重新排序/);
   assert.equal(await p.locator('#module-path button').last().getAttribute('aria-pressed'),'true');
   await summary.press('Enter');
   assert.match(await trail.innerText(),/需审批.*未执行/);

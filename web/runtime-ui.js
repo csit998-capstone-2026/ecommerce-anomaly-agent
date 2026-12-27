@@ -158,12 +158,31 @@ function alignedObservations(r,board){
   return sameData([...sources.values()],board.sources)?points:null;
 }
 
+// Observations use one row ID each, but accepted reads form a sequence, not a set.
+function validReadSequence(r){
+  const {trace,queriedMetrics,verification,repairRounds}=r;
+  if(!Array.isArray(trace)||trace.some((e,i)=>e?.step!==i+1||typeof e.kind!=='string'||typeof e.detail!=='string')||
+      trace.at(-1)?.kind!=='stop'||trace.at(-2)?.kind!=='context'||
+      trace.filter(e=>e.kind==='repair').length!==repairRounds)return false;
+  const results=trace.filter(e=>e.kind==='tool_result');
+  const last=results.at(-1),failed='补查 '+last?.metric+' 失败';
+  if(last?.detail.startsWith(failed)){
+    if(!known(missingNames,last.metric)||verification?.status!=='insufficient'||
+      typeof verification.reason!=='string'||!verification.reason.startsWith(failed))return false;
+    results.pop();
+  }
+  const seen=new Map();
+  return results.length===queriedMetrics.length&&queriedMetrics.every((key,i)=>{
+    seen.set(key,(seen.get(key)??0)+1);
+    return known(missingNames,key)&&seen.get(key)<=2&&results[i].metric===key;
+  });
+}
+
 function alignedDiagnosis(r,board){
   const {run:view,causes}=board,{diagnosisCase:c,observations,queriedMetrics,ranking,evidence}=r;
   if(![causes,ranking,observations,queriedMetrics,evidence].every(Array.isArray)||
       causes.length!==subjects.length||ranking.length!==causes.length||
-      view.queryCount!==queriedMetrics.length||new Set(queriedMetrics).size!==queriedMetrics.length||
-      !queriedMetrics.every(m=>known(missingNames,m))||!sameData(view.queriedMetrics,queriedMetrics)||
+      view.queryCount!==queriedMetrics.length||!validReadSequence(r)||!sameData(view.queriedMetrics,queriedMetrics)||
       !natural(r.repairRounds)||view.repairRounds!==r.repairRounds||typeof r.recommendation!=='string'||
       view.recommendation!==r.recommendation||board.synthetic!==r.synthetic||board.provenance!==r.provenance)return false;
   const points=alignedObservations(r,board);
@@ -737,17 +756,23 @@ export function pairTopics(board){
     }
     const omitted=matching.length-yes.length-no.length;
     const pending=requiredMetrics[cause].filter(metric=>!view.queriedMetrics.includes(metric));
+    const missing=board.causes?.find(h=>h.cause===cause)?.missingMetrics??[];
+    const gaps=requiredMetrics[cause].filter(metric=>!pending.includes(metric)&&missing.includes(metric));
     const details=[];
     if(yes.length+no.length)details.push('支持 '+yes.length+' 条，反证 '+no.length+' 条');
     if(omitted)details.push(omitted+' 条未纳入问答');
     if(pending.length)details.push('未查询'+pending.map(m=>names[m]).join('、'));
+    if(gaps.length)details.push(gaps.map(m=>names[m]).join('、')+'数据不足');
     return {cause,name,yes,no,hint:details.join('。')||'已查数据不足以形成可引用证据'};
   });
 }
 export function comparisonMessage(picked){
   if(picked?.length!==2||new Set(picked.map(x=>x?.cause)).size!==2||
       picked.some(x=>!known(pairNames,x?.cause)))throw Error('请选择两个不同方向。');
-  return '比较'+picked.map(x=>pairNames[x.cause]).join('和')+'，请一并列出正反证据。';
+  const names=picked.map(x=>pairNames[x.cause]).join('和');
+  const visible=picked.filter(x=>x.yes?.length||x.no?.length).length;
+  if(!visible)return names+'各有哪些证据缺口？';
+  return '比较'+names+(visible===1?'，请指出可引用的正反证据和缺口。':'，请一并列出正反证据。');
 }
 export function alignedPair(picked,reply){
   if(reply?.topic!==undefined||reply?.continued!==undefined||!Array.isArray(reply?.referenceIds))return false;
@@ -761,6 +786,8 @@ export function alignedPair(picked,reply){
 export function makePairPicker(dialog,unavailable,ask){
   const form=dialog.querySelector('form'),options=dialog.querySelector('#pair-options');
   const status=dialog.querySelector('#pair-count'),submit=dialog.querySelector('#pair-send');
+  const help=dialog.querySelector('#pair-help'),standard=help.textContent;
+  const hasReference=item=>item.yes.length+item.no.length>0;
   // Bind generated messages to their original scope. A retry from the text box is checked too.
   const messages=new Map();
   let session=null;
@@ -775,13 +802,16 @@ export function makePairPicker(dialog,unavailable,ask){
     return session?.topics.filter((_,i)=>options.children[i]?.querySelector('input').checked)??[];
   }
   function update(){
-    const count=selected().length;
+    const checked=selected(),count=checked.length,available=checked.filter(hasReference);
+    const visibility=available.length===2?'两项均有引用':available.length?'仅'+available[0].name+'有引用':'两项均无引用';
+    submit.textContent=count===2&&!available.length?'询问证据缺口':'发送对照问题';
     for(const item of options.querySelectorAll('input'))item.disabled=!item.checked&&count>=2;
     submit.disabled=count!==2||unavailable();
-    status.textContent='已选 '+count+' / 2 项'+(count===2?' · 取消一项可更换':'');
+    status.textContent='已选 '+count+' / 2 项'+(count===2?' · '+visibility+'。取消一项可更换。':'');
   }
   function show(owner){
     if(session!==owner||unavailable()||dialog.open)return;
+    help.textContent=owner.visible?standard:'当前问答没有可引用的原因证据。可查看两项还缺什么，不会自动补查。';
     const rows=owner.topics.map(({name,cause,hint})=>{
       const row=document.createElement('label');
       const input=document.createElement('input');
@@ -797,7 +827,7 @@ export function makePairPicker(dialog,unavailable,ask){
   function attach(host,board){
     const topics=pairTopics(board);
     if(!topics.length)return;
-    const owner={topics};session=owner;
+    const owner={topics,visible:topics.some(hasReference)};session=owner;
     for(const a of topics)for(const b of topics)if(a!==b){
       const pair=[a,b];
       messages.set(comparisonMessage(pair),pair);
@@ -813,7 +843,7 @@ export function makePairPicker(dialog,unavailable,ask){
       host.append(compare);
     }
     const open=document.createElement('button');
-    open.type='button';open.id='assistant-pick';open.textContent='自选两项对照';
+    open.type='button';open.id='assistant-pick';open.textContent=owner.visible?'自选两项对照':'查看两项证据缺口';
     open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls',dialog.id);
     open.addEventListener('click',()=>show(owner));host.append(open);
   }
