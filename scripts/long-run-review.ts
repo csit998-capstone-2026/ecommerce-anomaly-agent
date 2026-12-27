@@ -6,16 +6,18 @@ import {inspectSoak} from './inspect-soak.ts';
 import {signature,summarizeSoak} from './operator-soak.ts';
 
 type Wave=Parameters<typeof summarizeSoak>[0][number];
-export const trialKeys=['interrupted','repeat','guarded','current'] as const;
+export const trialKeys=['interrupted','repeat','guarded','before','current'] as const;
 export type Trial=typeof trialKeys[number];
 const stamps={
   interrupted:'2026-12-26T20:03:29.981Z',repeat:'2026-12-27T04:41:48.837Z',
-  guarded:'2026-12-27T04:48:11.795Z',current:'2026-12-27T06:03:54.540Z',
+  guarded:'2026-12-27T04:48:11.795Z',before:'2026-12-27T06:03:54.540Z',
+  current:'2026-12-27T08:17:31.494Z',
 };
 // The entire ordered source list and its recorded program digest. Old trials are never checked as the current release.
 const repeat='24ab2a1d80a68e1b4d79fc4868ead93b50704156c09001b5d1d24ac185fbbf7d';
 const versions={interrupted:repeat,repeat,guarded:'4b462d77ee1a48bda6ece6fd6d9bae4d23f019e87ff969b8b67ea86fba5214b6',
-  current:'3db432c69e1c325c65809c0b001aa7062ecc865a10c7d96b1dff6b68335d38e3'};
+  before:'3db432c69e1c325c65809c0b001aa7062ecc865a10c7d96b1dff6b68335d38e3',
+  current:'95b847187a6c75bedd67b80c238e6b2a1a0ee04b65d8242141ade7beb9070ef9'};
 export const modes=['complete','cancel','error','inconsistent','timeout'] as const;
 export function quantiles(values:number[]){
   if(!values.length)return null;
@@ -96,7 +98,7 @@ export async function reviewTrial(trial:Trial,bytes:Buffer){
   const end=bytes.lastIndexOf(10);
   assert.ok(bytes.length<=32*1024*1024&&end>0);
   const [header,...lines]=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,end)).split('\n').map(parseUniqueJson);
-  const dual=trial==='current'||trial==='guarded';
+  const dual=trial==='current'||trial==='guarded'||trial==='before';
   fields(header,'format node source options startedAt expectedKeyRetentionMs waveSize sources');
   assert.equal(header.format,dual?'998-soak-v3':'998-soak-v2');
   assert.equal(header.startedAt,stamps[trial]);

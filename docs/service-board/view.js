@@ -2,7 +2,7 @@
   'use strict';
   const {preview,batches}=/* SERVICE_DATA */;
   const $=id=>document.getElementById(id);
-  const names={interrupted:'首次中断',repeat:'原计时复跑',guarded:'双时钟复跑',current:'当前服务版本'};
+  const names={interrupted:'首次中断',repeat:'原计时复跑',guarded:'双时钟复跑',before:'修复前版本',current:'当前服务版本'};
   const labels={complete:'正常',cancel:'主动取消',error:'受控异常',inconsistent:'报告错配',timeout:'超时'};
   const info={
     ack:'并发发出 6 份同键请求，至全部收到受理回执的耗时。单位为 ms。',

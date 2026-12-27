@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {readRepairInput,resultPath,repairSources} from '../../eval/repair-sources.ts';
 import {summarizeTrials,type compareStrategies} from '../../eval/repair-study.ts';
 
-const expected='1f1300946157a6b994253e88692126ea12e20ec318ae72278fd6b26787d2a6c9';
+const expected='06c4ccaba2264cff5ff3b5dc00dbe73e64d654bb8b81160e292ac2d052a3c466';
 type RecordRow=Awaited<ReturnType<typeof compareStrategies>>;
 
 export async function repairReview(read=readRepairInput){

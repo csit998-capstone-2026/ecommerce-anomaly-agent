@@ -20,6 +20,7 @@ test('R326–327: only whole batches with independent byte pins can be released,
   assert.equal(renderService([entry],{preview:true}),html);
   assert.ok(!html.includes('@@'));
   assert.match(html,/预览/);
+  assert.match(html,/修复前版本/);
   assert.ok(!html.includes(JSON.parse(bytes.toString().split('\n')[1]!).result));
   assert.ok(!html.includes('samples/')&&!html.includes('examples/')&&!html.includes('src/'));
   const script=html.match(/<script>([\s\S]+?)<\/script>/)![1]!;

@@ -19,12 +19,12 @@ export async function verifyPackage(raw:Documents<Buffer>,pins:Documents<string>
 
 function required(items:Review[]){
   assert.deepEqual(items.map(x=>x.trial),[...trialKeys]);
-  const [old,repeat,guarded,current]=items;
+  const [old,repeat,guarded,before,current]=items;
   assert.equal(old!.checksum,'307f5f835817d37bad2fb33d579f382442da71217560c95272ff55297acd981b');
   assert.equal(old!.state,'unfinished');
   assert.equal(old!.finished,373);
   assert.equal(old!.version,repeat!.version);
-  for(const run of [repeat!,guarded!,current!]){
+  for(const run of [repeat!,guarded!,before!,current!]){
     assert.ok(['closed','timing-failed'].includes(run.state));
     assert.equal(run.finished,run.planned);
     assert.equal(run.trailingBytes,0);

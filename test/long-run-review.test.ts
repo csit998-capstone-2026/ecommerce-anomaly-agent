@@ -35,10 +35,10 @@ test('R320–324: a historical incomplete trial stays separate with the original
   assert.equal(m.reads.direct,1550);
   assert.equal(m.clocks,null);
   assert.equal(m.checksum,hash('sha256',bytes));
-  assert.equal(trialKeys.length,4);
+  assert.deepEqual(trialKeys,['interrupted','repeat','guarded','before','current']);
 });
 test('R320: cannot load a trial as a different run, even if the method is identical',async()=>{
-  for(const key of ['repeat','guarded','current'] as const)await assert.rejects(reviewTrial(key,bytes));
+  for(const key of ['repeat','guarded','before','current'] as const)await assert.rejects(reviewTrial(key,bytes));
   const [first,...rest]=list;
   for(const mutation of [{...header,options:{...header.options,rounds:373}},
     {...header,options:{...header.options,localTokenizer:false}},{...header,node:'v23.0.0'},
