@@ -4,7 +4,7 @@ CSIT998 小组项目。给定一家店、一个商品和两段日期，系统先
 
 **示例 02** 中，5 月 28 日商品只卖出 59 件，当天库存还有 96 件。6 月 1 日库存才归零。系统据此把访客下降列为初跌线索，把断货列为可能的后续影响。切换到示例 04，库存和访客数据都不可用，系统会暂缓归因。
 
-[五分钟演示讲稿](docs/midterm-rehearsal.md) · [两页答辩提纲](output/pdf/midterm-handout.pdf) · [五模块评审](docs/midterm-review.md) · [实验复现](docs/reproduction.md) · [验收记录](docs/validation-results.md)
+[五分钟演示与分工](docs/operator-rehearsal.md) · [两页答辩提纲](output/pdf/defense-board.pdf) · [操作说明](web/README.md) · [接口与重试](docs/diagnosis-api.md) · [实验复现](docs/reproduction.md) · [双人复核](docs/reviewer-guide.md)
 
 ## 运行与演示
 
@@ -21,31 +21,40 @@ npm run demo
 | 智能问答 | 完成诊断后问「主要证据有哪些？」或「有没有反对证据？」，点击引用回到原始观测。 |
 | [算法实验](http://127.0.0.1:4173/#experiments) | 在 M1 至 M5 中选一行，点击「运行对照」。展开「进一步验证」查看加强对照和失败案例。 |
 
-**无需安装的离线材料**　下载 [14 张实测截图演示](offline/diagnosis-offline.html) 和 [288 例交互复核页](offline/confirmation-report.html)，在本机浏览器打开 HTML 文件。复核页可按商品对照不同情景，下载去掉答案的 JSON 再导入工作台。重新生成用 `npm run demo:review` 和 `npm run demo:offline`，输出在 `dist/`，后者需要 Chromium。
+**没有网络时**　将 [25 张实际操作截图](offline/diagnosis-current.html) 和 [五模块配对复核页](offline/defense-board.html) 下载到本机，双击打开。前者按业务、补查、算法单例、实验对照分为四段。后者可换条件、查看分母、负面结果和计算过程。历史版本的 [14 张截图](offline/diagnosis-offline.html) 与 [288 例首轮记录](offline/confirmation-report.html) 单独保留。
+
+**接口演示**　`npm run demo:api` 会在独立端口演练并发重试、补查预览、改值冲突、父子报告和回执核对，随后关闭。该命令不需要 Chromium。完整代码见[实际请求流程](examples/diagnosis-flow.ts)。
 
 当前版本是只读的本地诊断 Agent。问答使用已完成的结构化报告，不需要模型密钥。尚未接入大模型或店铺平台 API，未实现用户账户、在线审批和持久化。服务重启将清空任务。请勿将商家私有数据或密钥提交到公开仓库。
 
-## 中期版本改动
+## 店铺操作流程
 
-- **数据与结论一致**　处理数据过期、重复观测和来源冲突，区分缺失库存与库存为零。编辑导入内容或切换任务后，重新核对预检状态与报告引用。
-- **初跌与后续变化分开判断**　按同星期历史数据定位跌幅，检查断供前的转化，结合订单量和件单量核对销售变化。[查看订单反例](docs/order-accounting.md)
-- **实验可以复核**　保留普通对照、加强对照、逐例结果、失败情景和代码指纹。分开报告诊断正确性、查询成本、预算超限与运行稳定性。
+1. **选商品**　导入[中文日报样例](web/data/multi-product.csv)。浏览器先按店铺和商品分组，排除缺报等不可比较的情况，按少售件数列出优先核对项。只发送选中的商品和时间段。
+2. **核对可比性**　预检指出缺失日期、口径冲突和过期来源。用有效日核对销量、支付转化与件单量。可打开星期构成和[首次下跌日期复核](docs/onset-review.md)。首次命中某天并不说明当天出现的变化就是经营原因。
+3. **确认新证据**　运行「关键日期缺少价格」，核对 11 月 4 日价格，预览示例值 415 后确认。系统建立关联的新任务并重新诊断，上一份报告保留原判断。没有可信数据时，可先导出核对清单。
+4. **复查和交接**　沿证据引用查看逐日观测。简报适合打印，完整 JSON 供复核。断线先查回执。遇到慢请求或异常，再打开「运行状况」看排队、读取、复用和最近异常。
 
 ## 五个模块与成员分工
 
 下表为项目分工。每项改进相对于指定基线，具体贡献以提交和 PR 为准。[相关方法](docs/related-work.md)介绍已有工作与项目改动的区别。
 
-| 模块与负责人 | 算法改动 | 实测结果和边界 | 下一步 |
+| 模块与负责人 | 核心算法改动 | 相同条件下的实测 | 适用范围和下一步 |
 |---|---|---|---|
-| [M1 调度与局部修复](src/algorithms/scheduler.ts) · Yan Zhuo | 按依赖调度，失败时只重跑受影响节点并复用其他结果 | 72 张图的节点调用从 819 降至 663。主要收益来自局部修复。[模拟等待实验](docs/m1-timing.md)中可恢复故障累计耗时减少 29.92% | 用真实工具延迟单独验证优先级策略 |
-| [M2 动态上下文预算](src/algorithms/context-budget.ts) · Yan Han | 优先装入关键证据摘要，余量允许时补全文，支持本地精确分词 | 在相同正文预算下，关键项保留从 105/204 增至 119/204。用实际分词选取后，超限从 54/72 降至 0/72。[分词复核](docs/token-audit.md) | 核对完整模型请求的实际用量与反证覆盖 |
-| [M3 工具调用决策](src/algorithms/tool-gate.ts) · Zheng Sitian | 组合权限、来源状态、范围和风险检查，重试前重新判断 | 108 个模拟请求中正确决策从 55 增至 108。状态变化时不应发生的读取从 42 次降至 0 次。[策略实验](docs/m3-challenge.md) | 用独立策略案例测误阻断、漏阻断和检查耗时 |
-| [M4 多源证据排序](src/algorithms/ranking.ts) · Li Yiheng | 按时序、数据质量和反证调整候选原因得分 | 单因首位命中从 36/48 增至 48/48。混因前两位覆盖 20/24，简单时序对照达到 24/24。[混因复核](docs/m45-review.md) | 核验同时发生的变化，减少次因漏报 |
-| [M5 结论核验与补查](src/algorithms/verification.ts) · Li Zhen | 按证据缺口和读取成本选下一项，证据冲突时允许暂缓 | 72 例定向补查共读取 285 次。原固定顺序为 310 次，共享销量检查后为 289 次。[加强对照](docs/m45-review.md)未证明稳定节省 | 在不同查询成本和数据源故障下测试停止条件 |
+| [M1 调度与局部修复](specs/002-operator-reliability/m1.md) · Yan Zhuo | 按依赖就绪补位，核对读返回的快照和范围。局部失效时只重跑受影响部分 | [188 组可恢复故障](eval/results/repair-study.json)中，整体重做与局部修复均恢复 188 组，实际读取 1,476 → 1,080 | 只有 12 份底层输入。关键路径在四节点流程没有提速，需验证更多真实依赖结构 |
+| [M2 动态证据预算](specs/002-operator-reliability/m2.md) · Yan Han | 将证据的省略、摘要、全文纳入同一预算，兼顾首项支持与反证，用本地分词器核算 | [32 Token 条件](eval/results/evidence-study.json)下，223 份有双向证据的报告，同时保留 145 → 175 份。两种方法均无正文超限 | 对照为按类别平衡。下一步核对完整模型请求的上下文开销 |
+| [M3 工具调用决策](specs/002-operator-reliability/m3.md) · Zheng Sitian | 先检查权限、范围、数据状态，再在同一快照的可用路径中联合考虑成功率与成本。重试前重新检查 | [12,288 次模拟请求](eval/results/routing-study.json)中，相对可靠性优先，平均成本 6.2447 → 4.3241，成功率 88.55% → 88.40% | 本地有索引与扫描两条路径。成功率代价需公开，下一步核对[关联故障风险](docs/paired-routing.md) |
+| [M4 多源证据排序](specs/002-operator-reliability/m4.md) · Li Yiheng | 对齐同星期的可比日，结合订单与访客核对转化，区分先下跌、后提价与同期变化 | [960 个压力条件](eval/results/operator-study-first.json)均读六项指标，正确决定 807 → 900，错误归因 93 → 47 | 正常、暂缓也参与判分。下一步用独立标注核对混因、缺日和低日销量 |
+| [M5 结论核验与补查](specs/002-operator-reliability/m5.md) · Li Zhen | 根据已知证据、缺口、竞争解释和成本确定下一次查询，达到核验条件后停止 | [同候选固定顺序对照](specs/002-operator-reliability/challenge.md)下，最多补查 4 次，两者均对 947/960。读取 3,831 → 3,776，模拟成本 8,962 → 8,446 | 最多补查 2 次时正确数 712 → 729。缺报日选择可能多查，需逐条件对比 |
 
-共同工作包括前后端开发、数据准备、系统集成、实验、报告与演示。下一阶段按[独立标注方案](docs/independent-validation-protocol.md)准备新样本，逐步接入获授权的匿名经营数据和只读平台接口。
+共同工作包括前后端、数据准备、系统集成、测试和报告。代码位置、可运行单例、每项负面结果及演示顺序见[答辩指南](docs/operator-rehearsal.md)。[旧版五项说明](docs/midterm-review.md)保留早期基线与首轮结果。
 
 ## 诊断实验结果
+
+**当前压力集**　[48 个合成商品，每个 20 种情景](eval/results/operator-corpus.json)。评价目标为选对首要方向、在依据不足时暂缓、或识别正常变化。原流程 782/960，单独改进时序或补查均为 853/960，合用 947/960。组合方案还有 13 个偏差，9 个可判案例暂缓，另有 4 个正常情景被暂缓。按商品对配对差值做 2,000 次重采样，组合方案较原流程增加 17.19 个百分点，描述性区间为 16.15 至 18.13 个百分点。同一商品的多种情景不作为多个独立商品。
+
+**旧题回归**　[同一批 288 例新旧结果](eval/results/operator-regression.json)从 240 → 288 个正确决定，读取从 1,309 增至 1,343 次。这批题已经用于排错。新版本回放一致与首轮留出成绩需要分开报告。
+
+### 历史版本的首次留出
 
 [内部留出实验](docs/confirmation.md)覆盖 24 组模拟商品，每组 12 个情景。对可判断案例要求首因正确，对证据不足案例要求暂缓。同一商品内的情景相关，按商品分组计算区间。详见[首次存档](eval/results/confirmation-first.json)。
 
@@ -55,7 +64,7 @@ npm run demo
 | 默认诊断方案 | 240/288（83.33%） | 24 | 24 | 1,309 |
 | 相同核验条件下按固定顺序查询并提前停止 | 240/288（83.33%） | 24 | 24 | 1,309 |
 
-默认方案比基础组多判对 51 例。与固定顺序早停相比，正确数及总读取次数相同。48 次失败集中在两个情景。访客与支付率同时下降时，24 例过早给出单一解释。先降转化再提价时，24 例漏掉早期线索。
+当时的默认方案比基础组多判对 51 例。与固定顺序早停相比，正确数及总读取次数相同。48 次失败集中在两个情景。访客与支付率同时下降时，24 例过早给出单一解释。先降转化再提价时，24 例漏掉早期线索。
 
 [事后消融](docs/confirmation-factors.md)在原样本上重跑 16 种配置。从完整版本分别关闭同日库存核对、同星期参照、断供前分段、订单核对，正确数分别减少 24、10、24、0。不同机制有交互，差异不能相加。[全部组合逐例记录](eval/results/confirmation-factors.json)
 
@@ -66,36 +75,41 @@ npm run demo
 
 ## 测试与复现
 
-[中期版本本机验收](docs/validation-results.md)通过 222 项单元及集成测试、29 项端到端测试。另完成 726 个接口任务、160 轮浏览器演练，以及 288 份输入从下载到重新导入的回放。回放全部复现归档，其中 240 次判断符合参考答案。
+建议先复核固定材料，再在隔离副本运行常规验收。两条命令均在项目 `dist/` 下新建独立目录，结束时清理。请勿在验收期间编辑源码或材料。详见[复现说明](docs/reproduction.md)。
 
 安装依赖后，第一次运行浏览器测试前安装项目指定的 Chromium。
 
 ```bash
 npx playwright-core install --only-shell chromium
+npm run check:release
 npm run verify:full
 ```
 
 | 命令 | 用途 |
 |---|---|
 | `npm run verify` | 快速验收，覆盖单元、常规回归、固定评测、HTTP 和浏览器 |
-| `npm run eval:extended` | 重算主表与加强实验，核对首次结果指纹 |
+| `npm run check:operator` | 复核五模块实验的当前版本和索引 |
+| `npm run reproduce:operator` | 重新执行 960 例及 288 例多组对照，核对逐案例结果 |
+| `npm run eval:extended` | 研究用，重算主表和加强实验，更新工作目录内的结果。保留原交付请使用验收命令 |
 | `node scripts/confirmation.ts --check` | 复核首次留出的输入、标签和分数，保留原始存档 |
-| `node scripts/confirmation-factors.ts --check` | 重新执行 4,608 次诊断并与消融存档比对 |
-| `npm run check:rehearsal` | 比对连续验证记录和当前代码指纹，不重复运行长测 |
+| `npm run review:cases -- practice training` | 在本地创建两份合成练习问卷，按[标注指南](docs/reviewer-guide.md)复核 |
+| `npm run check:rehearsal -- --historical` | 比对[旧版连续演练](docs/validation-results.md)，不重复运行长测 |
 
 补充命令和各实验分母见[复现说明](docs/reproduction.md)。`npm run dev` 使用启发式 Token 估算，`npm run demo` 启用本地分词计数。命令行可直接运行 `npm run diagnose -- examples/synthetic-stockout.json`。自有文件请按[数据契约](docs/data-contract.md)准备。
 
 ## 规格与接口
 
-[需求规格](specs/001-single-sku-sales-diagnosis/spec.md) · [技术设计](specs/001-single-sku-sales-diagnosis/technical-design.md) · [系统架构](specs/001-single-sku-sales-diagnosis/architecture.md) · [接口说明](docs/diagnosis-api.md) · [界面说明](web/README.md)
+[当前需求](specs/002-operator-reliability/spec.md) · [当前运行架构](specs/002-operator-reliability/architecture.md) · [首版需求](specs/001-single-sku-sales-diagnosis/spec.md) · [技术设计](specs/001-single-sku-sales-diagnosis/technical-design.md) · [系统架构](specs/001-single-sku-sales-diagnosis/architecture.md) · [接口说明](docs/diagnosis-api.md) · [界面说明](web/README.md)
 
 可通过 `POST /api/datasets/validate` 预检输入，`POST /api/runs` 提交诊断，`GET /api/runs/{runId}/report` 下载报告。通过 `POST /api/assistant/messages` 围绕已完成的报告追问。旧的同步接口与合成示例仍然可用。
 
 ### 本地服务的运行边界
 
-服务只监听 `127.0.0.1`，上传接口接受同源页面或本地命令行请求。`POST /api/diagnose-dataset` 校验店铺、SKU、时间窗、指标单位、整数计数、带时区时间戳和逐日记录唯一性；请求正文最多 1 MiB，读取超时 10 秒。格式错误、超限、媒体类型错误分别返回 400、413、415，未预期的服务错误返回 500。上传数据只在本次请求内处理。问答接口只读取已完成的内存报告，当前不会向外部模型发送数据；将来接入模型时应由后端保存密钥并控制传入模型的报告内容。
+服务只监听 `127.0.0.1`，上传 JSON 上限 1 MiB。预检版本绑定输入，同一请求键的重试返回原任务。显式选择共享时，同一版本可加入已有任务或复用已有报告。共享任务取消需要确认。预览补查不会占用任务，确认后只有一个后续版本可成功注册。
 
-任务接口可用相同 JSON 调用 `POST /api/runs`，获得 `202`、`runId` 与 `statusUrl`；随后通过 `GET /api/runs` 查看列表，或 `GET /api/runs/{runId}` 查看排队、运行、完成、失败状态及完成后的报告。默认最多保留 20 条任务、同时运行 2 条，容量满且全是未结束任务时返回 429。任务和报告只保存在服务进程内，重启后清空。
+单进程默认同时执行 2 项，保留最近 20 项，最多同时接收 16 份请求体。排队和执行分别有 120 秒时限。取消后迟到的结果不能覆盖已发布状态，未退出的读取仍占用资源。默认可登记 4,096 个键，任务结束后保护 10 分钟，仍在内存中的任务继续可重放。服务重启后不会跨进程对账。
+
+[并发实验](eval/results/concurrency-study.json)包含 120 轮，5,520 次本机 HTTP 响应。1,200 次前台重复或共享请求只新增 240 个任务。包含故意取消和容量拒绝的整套测试共受理 600 个任务，完成 360 个、取消 240 个，执行峰值为 2。该实验验证状态和资源约束，不衡量真实店铺服务吞吐。
 
 导入结果的 `sourceDeclaration.synthetic` 为 `true`、`false` 或 `null`（未声明），`authenticated: false` 表示来源未经平台认证。多个来源在同一天同一指标给出冲突数值时，趋势接口将该值留空并在 `series[].metricStates` 中标为 `conflict`，避免图表随机选取一条记录。诊断算法仍保留全部原始观测和来源冲突证据。
 
@@ -105,7 +119,7 @@ Agent 对每次只读工具查询设默认 30 秒上限，支持 `AbortSignal` �
 
 ```mermaid
 flowchart LR
-  UI[问答、诊断和实验界面] --> API[只读 API]
+  UI[问答、诊断和实验界面] --> API[本机诊断 API]
   API --> Agent[Agent 观察-决策-查询-核验循环]
   Agent --> M1[1 依赖图调度与局部修复]
   Agent --> M2[2 动态上下文预算]
@@ -126,8 +140,10 @@ flowchart LR
 | `src/data` | 确定性的合成数据、JSON 导入校验与只读查询适配器 |
 | `src/algorithms` | 五个模块的算法实现 |
 | `src/agent` | 有查询上限的 Agent 状态循环；每次补查再次经过工具门控 |
+| `src/runtime` | 预检、版本、幂等、共享任务、取消、过期、可观测性、简报和补查 |
 | `src/server.ts`、`web` | 本地 HTTP API 与中文可视化 |
-| `eval`、`test` | 基线/消融/鲁棒性实验与单元、集成测试 |
+| `scripts`、`eval` | 复核、基线、消融及稳定性实验，固定结果与历史记录 |
+| `test`、`e2e` | 单元、集成、HTTP 和浏览器全流程测试 |
 
 ## 实验与限制
 
