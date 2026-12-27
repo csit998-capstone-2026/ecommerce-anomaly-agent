@@ -84,6 +84,8 @@ npm run verify:full
 
 ## 旧版首轮与当前回归分开核对
 
+运行 `npm run check:records` 核对[当前版本实测和 23 份失败回放](attempt-consistency.md)，包含原始字节、执行顺序、实际间隔和分位耗时。再次采集请使用新名字，保留现有 `operator` 文件。
+
 `npm run check:rehearsal -- --historical` 检查首轮的三份 `release` 归档与当时的版本。当前 `npm run check:rehearsal` 要求三份名为 `operator` 的完整记录，核对当前服务、网页和逐案参考，拒绝未完成记录。不要将已经观察过的 288 例另称一次盲测。
 
 离线复核面板使用 `npm run demo:review` 生成，双击 `dist/confirmation-report.html` 打开。可先选 E，再保持商品不变切换到 I，查看遮去库存记录时系统怎样停止归因。再选择“含失败的情景”查看 J 和 K。点击“下载当前诊断输入”取得不带参考答案的 JSON，可在数据与诊断页重新导入。需要支持本地 gzip 解压的现代浏览器。正式运行后只检查结果文件请执行 `node scripts/confirmation.ts --check`。

@@ -13,11 +13,13 @@ test('delivery verification covers all five mechanisms, archived results and bot
     if(path.includes('-study.ts'))assert.deepEqual(args,['--check']);
   }
   const names=calls.map(([f])=>f);
-  for(const id of ['check-public-versions','workbench-study','question-study','review-questions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
+  for(const id of ['check-public-versions','operator-records','attempt-consistency','fixed-study','fixed-demo','workbench-study','question-study','review-questions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
     'count-study','gap-study','concurrency-study','operator-roundtrip-reference','check-rehearsal',
     'export-walkthrough','defense-board'])assert.ok(names.includes('scripts/'+id+'.ts'),id);
   assert.equal(new Set(calls.map(c=>c.join(' '))).size,calls.length);
-  assert.ok(calls.find(c=>c.join(' ')==='scripts/check-rehearsal.ts --historical'));
+  for(const command of ['scripts/check-rehearsal.ts --historical','scripts/check-rehearsal.ts',
+    'scripts/operator-records.ts --check','scripts/fixed-study.ts --check','scripts/fixed-demo.ts --check'])
+    assert.ok(calls.find(c=>c.join(' ')===command),command);
 });
 test('a malformed study prevents any subsequent success message',async()=>{
   let n=0;

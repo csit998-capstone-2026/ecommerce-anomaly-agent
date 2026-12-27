@@ -24,6 +24,7 @@
     "demo:review": "node scripts/confirmation-view.ts",
     "check:operator": "node scripts/check-operator.ts --check",
     "reproduce:operator": "node scripts/check-operator.ts --reproduce",
+    "check:records": "node scripts/operator-records.ts --check && node scripts/attempt-consistency.ts --check",
     "check:rehearsal": "node scripts/check-rehearsal.ts",
     "eval": "node eval/run.ts",
     "diagnose": "node src/cli.ts",
