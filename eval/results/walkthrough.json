@@ -1,7 +1,7 @@
 {
   "schema": "operator-tour-1",
   "source": {
-    "application": "6c3a033b9103a08efb266188d0f693f75cc1ac9424f13e4584e2923c32fb98e2",
+    "application": "11b3fe28871e41af7d0114b068d6e8854eff9bf6a0b56f47aee54359fcd6c555",
     "files": {
       "specs/002-operator-reliability/software-tour.md": "4a7a080a7f6729b0950166a5e14c10423dc225b69a67df7fa566b32da57012e2",
       "scripts/export-walkthrough.ts": "1d6034f3fa2158139d0790d6dd02e79e42523dc7ecd832d5b414362769941200",
@@ -49,7 +49,7 @@
       "title": "追问一条反对证据",
       "section": "经营诊断",
       "caption": "d438508a36c8829d2b23bd5fb61ddb9c3e37296705fb2d83553b6258d48e3569",
-      "image": "5ac170e3b366abb60f298a2e09b5b021046d6e48377d0d10beab11c3c6486939"
+      "image": "2476d4c40abc6b227752c1d4d62a5566d6ab5aa59043abe8fe99ebf20131c282"
     },
     {
       "title": "降幅很大也可以暂不归因",
@@ -85,7 +85,7 @@
       "title": "一次重试会多跑一次吗？",
       "section": "补查复核",
       "caption": "fb1b592a74c20969c291f33f20eac5303efe66c571208f366c9c1bd3aa97602e",
-      "image": "78554004cf4682314743f14b54409d67e18eb3d4abb972236d0f96669d66cf70"
+      "image": "ee9af1a013e24c733c07dc19fe78b8d22c912395906b69607cdcd74dbc671200"
     },
     {
       "title": "哪一条历史记录会改变初跌日？",
@@ -166,5 +166,5 @@
       "image": "375269c43edf4626642a86e084e5dbbf1589f3f4afba6323e0be350898a6cccf"
     }
   ],
-  "digest": "825e0b9ad67524c2651ff91d81b690fb2e3500bf6771820f61d9d674757d85b6"
+  "digest": "e1ec26e312bb721cb794d335c28721a4d7875a0004156d6e5a461e23e8144362"
 }
