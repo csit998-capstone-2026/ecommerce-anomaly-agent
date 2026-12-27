@@ -13,13 +13,14 @@ test('delivery verification covers all five mechanisms, archived results and bot
     if(path.includes('-study.ts'))assert.deepEqual(args,['--check']);
   }
   const names=calls.map(([f])=>f);
-  for(const id of ['check-public-versions','operator-records','attempt-consistency','fixed-study','fixed-demo','visitor-study','visitor-coverage','value-study','review-values','source-study','source-demo','direction-study','direction-display','workbench-study','question-study','review-questions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
+  for(const id of ['check-public-versions','standalone-site','local-parity-study','operator-records','attempt-consistency','fixed-study','fixed-demo','visitor-study','visitor-coverage','value-study','review-values','source-study','source-demo','direction-study','direction-display','workbench-study','question-study','review-questions','chain-study','barrier-study','runtime-comparison','market-study','market-http','sales-mix-study','check-operator','repair-study','packet-study','paired-routing-study',
     'count-study','gap-study','concurrency-study','operator-roundtrip-reference','check-rehearsal',
     'export-walkthrough','defense-board'])assert.ok(names.includes('scripts/'+id+'.ts'),id);
   assert.equal(new Set(calls.map(c=>c.join(' '))).size,calls.length);
   for(const command of ['scripts/check-rehearsal.ts --historical','scripts/check-rehearsal.ts',
     'scripts/operator-records.ts --check','scripts/fixed-study.ts --check','scripts/fixed-demo.ts --check',
     'scripts/visitor-study.ts --check','scripts/visitor-coverage.ts --check','scripts/inflight-recovery.ts --check',
+    'scripts/standalone-site.ts --check','scripts/local-parity-study.ts --check',
     'scripts/desk-origin/replay.ts --check','scripts/post-reader.ts --check','scripts/retail-display.ts --check',
     'scripts/desk-contention.ts --check','scripts/copy-study.ts --check','scripts/ledger-publication.ts --check',
     'scripts/retry-study.ts --check','scripts/retry-audit.ts --check','scripts/retry-display.ts --check',

@@ -24,6 +24,8 @@ export const checks=[
   ['scripts/direction-study.ts','--check'],
   ['scripts/direction-display.ts','--check'],
   ['scripts/post-reader.ts','--check'],
+  ['scripts/standalone-site.ts','--check'],
+  ['scripts/local-parity-study.ts','--check'],
   ['scripts/retail-display.ts','--check'],
   ['scripts/desk-origin/replay.ts','--check'],
   ['scripts/desk-contention.ts','--check'],
