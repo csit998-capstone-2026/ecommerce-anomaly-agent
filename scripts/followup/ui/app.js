@@ -1,6 +1,6 @@
 import {formFrom,rebaseDraft,phases,localDay} from './rules.js';
 import {$,show,text,action,el,cards,pickRun,reference,historyView,editForm,inputState,runtime} from './views.js';
-import {request,verifiedEntries,runs,validId,pending,remember,errorMessage} from './transport.js';
+import {request,verifiedEntries,continuousPath,runs,validId,pending,remember,errorMessage} from './transport.js';
 
 const dialog=$('#editor');
 let rows=[],listEpoch=0,pageEpoch=0,statsEpoch=0;
@@ -110,26 +110,26 @@ async function reportStatus(source,epoch){
   }catch{if(epoch!==pageEpoch)return;text('#report-state','暂时无法核对原报告是否保留。')}
   show('#report-state');
 }
-function display(records,preview=null,retained=null){
+function display(records,preview=null,retained=null,via=[],changes=[]){
   const item=records.at(-1);
   const attach=!!(preview&&item);
-  target={item,preview};
+  target={item,preview,via,changes};
   text('#title',attach?'关联补查':item?'查看与处理':'登记跟进');
   text('#edition',item?'':'请先核对商品与日期');
-  reference(preview??item.source,attach?item.source:null);
+  reference(preview??item.source,attach?item.source:null,via,changes);
   historyView(records);
   if(attach&&item.status==='closed'){
     feedback('原事项已经办结。请先重新打开，再从补查报告关联。',true);
     $('#feedback').append(' ',action('查看原事项',()=>openItem(item.id)));
     return;
   }
-  if(attach&&preview.parentVersion!==item.source.inputVersion){
+  if(attach&&!continuousPath(item.source,via,preview)){
     feedback('原事项已有其他版本，请先核对更新。',true);
     $('#feedback').append(' ',action('查看当前版本',()=>openItem(item.id)));
     return;
   }
   void reportStatus(preview??item.source,pageEpoch);
-  editForm(item,attach,retained);
+  editForm(item,attach,retained,via.length);
   lock();
 }
 async function pick(){
@@ -144,11 +144,16 @@ async function openRun(id){
   if(!stay())return;
   const n=begin('run/'+id);
   try{
-    const {source,existingId,parentId}=await request('/runs/'+id);
+    const {source,existingId,parentId,relatedId,via=[],changes=[]}=await request('/runs/'+id);
     if(n!==pageEpoch)return;
     if(existingId)return openItem(existingId,'此版本已登记。下方为当前处理进度。');
+    if(relatedId)return openItem(relatedId,'同一原表的另一份补查已有跟进。以下为已有事项，本次报告未写入。');
+    if(source?.runId!==id||!Array.isArray(via)||via.length>19||(!parentId&&via.length))throw Error();
     const records=parentId?(await request('/items/'+parentId)).history:[];
-    if(n===pageEpoch)display(records,source);
+    if(n===pageEpoch){
+      if(parentId&&(!records.length||records.at(-1).id!==parentId))throw Error();
+      display(records,source,null,via,changes);
+    }
   }catch(e){if(n===pageEpoch)error(e)}
 }
 async function openItem(id,hint=''){
@@ -178,9 +183,10 @@ function rebase(){
   const copy=rebaseDraft(target.item,latest,draft());
   // A newer revision could change the source report. Never transfer an attachment silently.
   const attach=!!target.preview;
-  const preview=attach&&target.preview.parentVersion===latest.source.inputVersion&&latest.status!=='closed'?target.preview:null;
+  const preview=attach&&continuousPath(latest.source,target.via,target.preview)&&latest.status!=='closed'?target.preview:null;
+  const via=preview?target.via:[],changes=preview?target.changes:[];
   begin('item/'+latest.id);
-  display(records,preview,copy);dirty=true;
+  display(records,preview,copy,via,changes);dirty=true;
   feedback((attach&&!preview?'当前已不能直接关联该补查。':'')+'已载入最新记录并保留草稿。请核对处理方式、经手人和日期，再确认保存。');
 }
 async function send(operation,check=false){
@@ -223,6 +229,7 @@ function save(event){
   const {item,preview}=target;
   const data=formFrom(form);
   if(preview){data.runId=preview.runId;data.inputVersion=preview.inputVersion}
+  if(target.via.length)data.via=target.via.map(({runId,inputVersion})=>({runId,inputVersion}));
   void send({data,path:item?'/items/'+item.id:'',id:item?.id,key:crypto.randomUUID(),revision:item?.revision});
 }
 function filters(status='',when=''){

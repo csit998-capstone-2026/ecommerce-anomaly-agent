@@ -83,15 +83,43 @@ export function pickRun(runs,open){
   if(!current.length)list.append(el('p','尚无已完成的报告。请在此端口进入工作台完成诊断。重启服务后，之前的登记仍在台账中。'));
   list.append(fromWorkbench());show('#choices');
 }
-export function reference(s,prior){
+const metricName={units_sold:'销量',visitors:'访客',paid_orders:'支付订单',stock_on_hand:'可售库存',price:'售价',promotion_active:'促销状态'};
+function previewDays(panel,changes,source){
+  const items=changes.find(c=>c.runId===source.runId)?.items;
+  if(!items?.length)return;
+  const holder=el('div',undefined,'patches');
+  const label=({observedDate,metric})=>el('p',observedDate+' · '+metricName[metric],'patch');
+  holder.append(el('small','本版补查 '+items.length+' 条'),...items.slice(0,3).map(label));
+  if(items.length>3){
+    const more=el('details');
+    more.append(el('summary','其余 '+(items.length-3)+' 条'),...items.slice(3).map(label));
+    holder.append(more);
+  }
+  panel.append(holder);
+}
+export function reference(s,prior,via=[],changes=[]){
   const heading=el('div',undefined,'band');
   heading.append(el('h3',s.skuId),el('span',s.synthetic===true?'合成数据':'来源待核实','flag'));
   const panel=$('#reference');
-  panel.replaceChildren(heading,el('p',s.storeId+' · 观察期 '+interval(s.anomalyWindow)),
+  panel.replaceChildren(heading,el('p',s.storeId),el('p','观察期 '+interval(s.anomalyWindow)),
     el('p','对照期 '+interval(s.baselineWindow)),el('p',change(s),'change'),el('strong',description(s)));
   if(prior){
     const before=el('p','上次判断　'+description(prior));
     before.id='past-decision';panel.append(before);
+  }
+  if(prior&&via.length){
+    const steps=el('ol');steps.id='sequence';
+    for(const entry of [...via,s]){
+      const step=el('li');
+      step.append(el('strong',entry===s?'最新报告':'中间报告'),
+        el('p',description(entry)+' · '+change(entry)),el('small','版本 '+entry.inputVersion.slice(0,12)));
+      previewDays(step,changes,entry);
+      steps.append(step);
+    }
+    panel.append(steps);
+  }else{
+    previewDays(panel,changes,s);
+    if(!prior&&s.parentVersion&&changes.length)panel.append(el('p','本次从补查结果开始登记，此前的原表不会记为已核实。'));
   }
   panel.append(el('p','版本 '+s.inputVersion.slice(0,12)+' · 仅保存摘要和处理记录，不会改价或补货。','boundary'));
   show('#reference');
@@ -113,7 +141,8 @@ export function historyView(entries){
   }));
   show('#past');
 }
-export function editForm(item,attach,draft){
+export function editForm(item,attach,draft,steps=0){
+  $('#record').dataset.steps=String(steps);
   const actions=attach?['attach']:item?allowedActions(item.status):['create'];
   $('#action').replaceChildren(...actions.map(k=>new Option(actionName[k],k)));
   show('#change-label',!!item&&!attach);
@@ -128,14 +157,16 @@ export function editForm(item,attach,draft){
 export function inputState(){
   const key=$('#action').value;
   $('#due').disabled=key==='finish';text('#count',Array.from($('#note').value).length+' / 500');
-  text('#save',actionName[key]??'保存');
+  const batch=key==='attach'?Number($('#record').dataset.steps||0):0;
+  text('#save',batch?'依次关联 '+(batch+1)+' 份补查':actionName[key]??'保存');
   text('#note-label',({finish:'核实结果与依据',reopen:'重新打开的原因',attach:'补查变化与下一步'})[key]??'跟进说明');
-  text('#rule',({create:'确认后在本机登记，原始报告请另行下载。',attach:'将保留之前的记录，并追加此次补查。',finish:'办结后停止复查提醒。',reopen:'重新打开后进入核实中。'})[key]??'保存后保留旧版，供后续查看。');
+  text('#rule',batch?'按顺序各留一条记录，说明写在最后一版。':({create:'确认后在本机登记，原始报告请另行下载。',attach:'将保留之前的记录，并追加此次补查。',finish:'办结后停止复查提醒。',reopen:'重新打开后进入核实中。'})[key]??'保存后保留旧版，供后续查看。');
 }
 export function runtime({session:s,totals:t,limits}){
   $('#runtime').replaceChildren(
     el('p','本机留存　'+t.items+' / '+limits.items+' 项 · 已办结 '+t.closed+' 项 · 共 '+t.events+' 条处理记录'),
     el('p','本次启动　写入 '+s.written+' 次 · 同键重放 '+s.replayed+' 次 · 拦截重复登记 '+s.duplicates+' 次'),
+    ...(s.batches?[el('p','连续补查　一并关联 '+s.batches+' 次 · '+s.batchReports+' 份补查')]:[]),
     el('p','并发核对　版本冲突 '+s.stale+' 次 · 其他冲突 '+s.conflicts+' 次 · 暂忙 '+s.busy+' 次 · 存储异常 '+s.errors+' 次'),
     el('p','自 '+dateLabel(s.since)+' 起，仅统计此服务进程。'));
 }

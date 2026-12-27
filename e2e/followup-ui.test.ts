@@ -1,6 +1,6 @@
 import {test,before,after,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -220,4 +220,130 @@ test('F13: stale details cannot take over a newly selected item',async t=>{
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await p.innerText('#reference h3'),fresh.source.skuId);
   assert.equal(await p.inputValue('#note'),'这是第二个商品的草稿');
+});
+
+async function twoPrices(t:TestContext){
+  const {base,list,tab}=await setup(t);
+  const work=await tab();
+  await work.goto(base+'/#workbench');
+  await work.setInputFiles('#dataset-file','examples/two-price-gaps.json');
+  await work.click('#run-button:enabled');
+  await work.waitForSelector('#result-download[href]');
+  const open=async(width:number)=>{
+    const next=work.context().waitForEvent('page');
+    await work.locator('#followup-register').press('Enter');
+    const p=await next;
+    await p.setViewportSize({width,height:776});
+    await p.waitForSelector('#editor[open]');return p;
+  };
+  const first=await open(992);
+  await registration(first);await atRev(first,1);
+  for(const [date,price] of [['04','415'],['05','420']]){
+    const last=await work.getAttribute('#result-download','href');
+    if(!(await work.locator('#supplement-form').evaluate((e:any)=>e.open)))await work.click('#supplement-form summary');
+    await work.fill('input[data-day="2024-11-'+date+'"][data-metric="price"]',price!);
+    await work.fill('#supplement-source','门店周报');
+    await work.fill('#supplement-updated','2024-11-27T10:00');
+    await work.fill('#supplement-fetched','2024-11-27T11:00');
+    await work.click('#revision-preview');await work.click('#revision-confirm');
+    await work.waitForFunction(prev=>{
+      const href=document.querySelector('#result-download')?.getAttribute('href');return !!href&&href!==prev;
+    },last);
+  }
+  return {base,list,tab,first,open};
+}
+
+test('F15/F20/F21: preview before committing two corrections, dismiss, lose ACK and reject swapped middle record',async t=>{
+  const {open,list}=await twoPrices(t);
+  const a=await open(320);
+  await a.waitForSelector('#sequence li');
+  assert.equal(await a.locator('#sequence li').count(),2);
+  assert.match(await a.innerText('#sequence'),/中间报告/);
+  assert.match(await a.locator('#sequence li').first().innerText(),/2024-11-04.*售价/);
+  assert.match(await a.locator('#sequence li').last().innerText(),/2024-11-05.*售价/);
+  assert.equal(await a.locator('#sequence .patch').count(),2);
+  assert.match(await a.innerText('#save'),/2 份补查/);
+  assert.ok(await fits(a));await a.locator('#dismiss').press('Enter');
+  assert.equal((await list()).items[0].revision,1);
+  const b=await open(355);
+  await b.waitForSelector('#sequence');
+  const calls:string[]=[];
+  await b.route('**/api/followup/items/*',async route=>{
+    if(route.request().method()==='POST'){
+      const cmd=route.request().postDataJSON();
+      assert.equal(cmd.via.length,1);
+      calls.push(cmd.inputVersion);await route.fetch();await route.abort('failed');
+    }else{
+      const res=await route.fetch();
+      const data=await res.json();
+      data.history[1].source.inputVersion=data.history[0].source.inputVersion;
+      await route.fulfill({response:res,json:data});
+    }
+  },{times:2});
+  await b.fill('#note','两天价格均已核实，等待活动说明');
+  await b.locator('#save').press('Enter');
+  await b.waitForSelector('#resolve-save:visible');
+  await b.click('#resolve-save');
+  await b.locator('#uncertain-text').filter({hasText:'不匹配'}).waitFor();
+  assert.equal(await b.inputValue('#note'),'两天价格均已核实，等待活动说明');
+  assert.ok(!await b.isVisible('#repeat'));
+  await b.click('#resolve-save');await atRev(b,3);
+  assert.match(await b.innerText('#entries'),/一并关联的中间报告/);
+  assert.equal(await b.locator('#entries li').count(),3);
+  assert.equal(calls.length,1);
+  assert.equal((await list()).count,1);
+  await b.locator('#dismiss').press('Enter');await b.click('#monitor summary');
+  await b.locator('#runtime').filter({hasText:'一并关联 1 次 · 2 份补查'}).waitFor();
+  assert.ok(await fits(b));
+});
+
+test('F19: another person changes the owner while a two-step review is open, no lost update or implicit submit',async t=>{
+  const {first,list,open}=await twoPrices(t);
+  const second=await open(385);
+  await second.waitForSelector('#sequence');
+  await second.fill('#note','保留此草稿，确认两份材料');
+  await first.fill('#owner','小林');await first.fill('#note','已转交');await first.click('#save');
+  await atRev(first,2);
+  await second.click('#save');await second.waitForSelector('#conflict:visible');
+  await second.click('#rebase');await atRev(second,2);
+  assert.equal(await second.inputValue('#owner'),'小林');
+  assert.equal(await second.inputValue('#note'),'保留此草稿，确认两份材料');
+  assert.equal(await second.locator('#sequence li').count(),2);
+  assert.match(await second.innerText('#sequence'),/2024-11-05.*售价/);
+  assert.equal((await list()).items[0].revision,2);
+  await second.click('#save');await atRev(second,4);
+  assert.equal((await list()).items[0].revision,4);
+});
+
+test('F25: four adjusted days, three visible first, no price values in the preview or later stored summary',async t=>{
+  const {base,tab,list}=await setup(t);
+  const file=JSON.parse(await readFile('examples/two-price-gaps.json','utf8'));
+  const days=['04','05','06','07'];
+  for(const row of file.observations)if(row.metric==='price'&&days.some(d=>row.observedDate==='2024-11-'+d)){
+    row.status='missing';row.value=null;row.sourceUpdatedAt=null;
+  }
+  const page=await tab(992);await page.goto(base+'/#workbench');
+  await page.setInputFiles('#dataset-file',{name:'four.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
+  await page.click('#run-button:enabled');
+  const link=page.locator('#result-download[href]');await link.waitFor();
+  const prev=await link.getAttribute('href');
+  await page.click('#supplement-form summary');
+  for(const day of days)await page.fill('input[data-day="2024-11-'+day+'"][data-metric="price"]','1937.25');
+  await page.fill('#supplement-source','临时录入来源');
+  await page.fill('#supplement-updated','2024-11-27T10:00');
+  await page.fill('#supplement-fetched','2024-11-27T11:00');
+  await page.click('#revision-preview');await page.click('#revision-confirm');
+  await page.waitForFunction(old=>{
+    const next=document.querySelector('#result-download')?.getAttribute('href');return !!next&&next!==old;
+  },prev);
+  const follow=await tab(320);
+  await follow.goto(base+await page.getAttribute('#followup-register','href'));
+  await follow.waitForSelector('.patch');
+  assert.equal(await follow.locator('.patch:visible').count(),3);
+  await follow.locator('#reference summary').press('Enter');
+  assert.equal(await follow.locator('.patch:visible').count(),4);
+  assert.ok(await fits(follow));assert.doesNotMatch(await follow.innerText('#reference'),/1937|临时录入来源/);
+  await registration(follow);await atRev(follow,1);
+  assert.equal(await follow.locator('.patch').count(),0);
+  assert.ok(!JSON.stringify(await list()).includes('observedDate'));
 });

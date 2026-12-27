@@ -58,8 +58,9 @@ function follows(next:Source,last:Source){
 // and immutable observation of the business state at this revision.
 export function openLedger(folder:string){
   const db=storage(folder);
-  const session={since:new Date().toISOString(),written:0,replayed:0,duplicates:0,conflicts:0,stale:0,busy:0,errors:0};
+  const session={since:new Date().toISOString(),written:0,batches:0,batchReports:0,replayed:0,duplicates:0,conflicts:0,stale:0,busy:0,errors:0};
   const byKey=db.prepare('SELECT item,revision,intent FROM events WHERE command_key=?');
+  const registrations=db.prepare('SELECT entry FROM events WHERE revision=1');
   const bySource=db.prepare('SELECT item FROM events WHERE source_version=?');
   const last=db.prepare('SELECT entry FROM events WHERE item=? ORDER BY revision DESC LIMIT 1');
   const history=db.prepare('SELECT entry FROM events WHERE item=? ORDER BY revision');
@@ -76,7 +77,7 @@ export function openLedger(folder:string){
         if(code==='LEDGER_BUSY')session.busy++;
         else if(code==='STORAGE_UNAVAILABLE')session.errors++;
         else if(code==='STALE_EDIT')session.stale++;
-        else if(code==='ALREADY_REGISTERED'||code==='PARENT_REGISTERED')session.duplicates++;
+        else if(code==='ALREADY_REGISTERED'||code==='PARENT_REGISTERED'||code==='RELATED_REGISTRATION')session.duplicates++;
         else if((e as Problem).status===409)session.conflicts++;
         throw e;
       }
@@ -84,13 +85,58 @@ export function openLedger(folder:string){
   }
   const decode=(row:{entry?:unknown}):Entry=>JSON.parse(String(row.entry));
   const binding=(v:string)=>(bySource.get(v)?.item as string|undefined)??null;
+  type Back=(child:Source)=>Source|null;
+  type Preview={source:Source;existingId:string|null;parentId:string|null;via?:Source[];relatedId?:string};
+  // Use the same resolution, on a single database snapshot, for a preview and again inside a write.
+  function pathFor(source:Source,prior?:Back):Preview{
+    const existingId=binding(source.inputVersion);
+    if(existingId)return {source,existingId,parentId:null};
+    const versions=new Set([source.inputVersion]);
+    const via:Source[]=[];
+    let current=source;
+    while(current.parentVersion){
+      const v=current.parentVersion;
+      if(versions.has(v))throw new Problem(409,'NOT_SUCCESSOR');
+      versions.add(v);
+      const parentId=binding(v);
+      if(parentId)return {source,existingId:null,parentId,...via.length&&{via:via.reverse()}};
+      const parent=prior?.(current);
+      if(!parent)break;
+      if(!follows(current,parent))throw new Problem(409,'NOT_SUCCESSOR');
+      if(via.length>=19)throw new Problem(409,'MISSING_LINK');
+      via.push(parent);current=parent;
+    }
+    // First registration may have started with a revised report. Its predecessors are
+    // reserved to prevent creating a second item, without claiming those were reviewed.
+    for(const row of registrations.all()){
+      const registered=decode(row);
+      const s=registered.source;
+      if((s.parentVersion&&versions.has(s.parentVersion))||s.priorVersions?.some(v=>versions.has(v)))
+        return {source,existingId:null,parentId:null,relatedId:registered.id};
+    }
+    const first=versions.size>2?{...source,priorVersions:[...versions].slice(2)}:source;
+    return {source:first,existingId:null,parentId:null};
+  }
+  function preview(source:Source,prior?:Back){
+    return guard(()=>{
+      db.exec('BEGIN');
+      try{
+        const result=pathFor(source,prior);
+        db.exec('COMMIT');
+        return result;
+      }catch(e){
+        if(db.isTransaction)db.exec('ROLLBACK');
+        throw e;
+      }
+    });
+  }
   function receipt(key:string,intent?:string):Receipt|null{
     const row=byKey.get(key);
     if(!row)return null;
     if(intent!==undefined&&row.intent!==intent)throw new Problem(409,'KEY_CONFLICT');
     return {id:String(row.item),revision:Number(row.revision),replayed:true};
   }
-  function apply(cmd:Command,resolve:(ref:Ref)=>Source):Receipt{
+  function apply(cmd:Command,resolve:(ref:Ref)=>Source,back?:Back):Receipt{
     const {key,...normalized}=cmd;
     const intent=digestOf(normalized);
     const ack=receipt(key,intent);
@@ -101,30 +147,47 @@ export function openLedger(folder:string){
     if(cmd.id&&!previous)throw new Problem(404,'ITEM_GONE');
     if(previous&&cmd.expected!==previous.revision)throw new Problem(412,'STALE_EDIT',previous.id);
     const status=action==='create'?'pending':nextStatus(previous!.status,action);
-    const revision=(previous?.revision??0)+1;
-    if(revision>limits.revisions)throw new Problem(409,'REVISION_LIMIT');
-    const source=ref?resolve(ref):previous!.source;
+    const steps=1+(cmd.via?.length??0);
+    const base=previous?.revision??0;
+    if(base+steps>limits.revisions)throw new Problem(409,'REVISION_LIMIT');
+    const sources:Source[]=[];
     if(ref){
-      if(source.inputVersion!==ref.inputVersion||source.runId!==ref.runId)throw new Problem(409,'SOURCE_MISMATCH');
-      const existing=binding(ref.inputVersion);
-      if(existing)throw new Problem(409,'ALREADY_REGISTERED',existing);
-      if(previous&&!follows(source,previous.source))throw new Problem(409,'NOT_SUCCESSOR');
-      const parent=source.parentVersion&&binding(source.parentVersion);
-      if(!previous&&parent)throw new Problem(409,'PARENT_REGISTERED',parent);
-    }
+      const raw=resolve(ref);
+      if(raw.inputVersion!==ref.inputVersion||raw.runId!==ref.runId)throw new Problem(409,'SOURCE_MISMATCH');
+      const view=pathFor(raw,back);
+      if(view.existingId)throw new Problem(409,'ALREADY_REGISTERED',view.existingId);
+      if(view.relatedId)throw new Problem(409,'RELATED_REGISTRATION',view.relatedId);
+      if(!previous&&view.parentId)throw new Problem(409,'PARENT_REGISTERED',view.parentId);
+      const via=view.via??[];
+      if(previous&&(!follows(via[0]??view.source,previous.source)||previous.id!==view.parentId))
+        throw new Problem(409,'NOT_SUCCESSOR');
+      if(!isDeepStrictEqual(via.map(({runId,inputVersion})=>({runId,inputVersion})),cmd.via??[]))
+        throw new Problem(409,'PATH_CHANGED');
+      sources.push(...via,view.source);
+    }else sources.push(previous!.source);
     if(!previous&&Number(totals.get()!.items)>=limits.items)throw new Problem(409,'ITEM_LIMIT');
     const id=previous?.id??randomUUID();
-    const entry:Entry={id,revision,action,at:new Date().toISOString(),status,source,owner,due,note};
-    insert.run(id,revision,key,intent,ref?.inputVersion??null,JSON.stringify(entry));
-    return {id,revision,replayed:false};
+    const at=new Date().toISOString();
+    for(const [i,source] of sources.entries()){
+      const revision=base+i+1,final=i===steps-1;
+      const entry:Entry={id,revision,action,at,status,source,owner,due,
+        note:final?note:'随本次补查一并关联的中间报告。'};
+      // Intermediate keys are outside the hex digest namespace used by public receipts.
+      insert.run(id,revision,final?key:'via/'+key+'/'+i,intent,ref?source.inputVersion:null,JSON.stringify(entry));
+    }
+    return {id,revision:base+steps,replayed:false};
   }
-  function save(cmd:Command,resolve:(ref:Ref)=>Source){
+  function save(cmd:Command,resolve:(ref:Ref)=>Source,back?:Back){
     return guard(()=>{
       db.exec('BEGIN IMMEDIATE');
       try{
-        const ack=apply(cmd,resolve);
+        const ack=apply(cmd,resolve,back);
         db.exec('COMMIT');
-        if(ack.replayed)session.replayed++;else session.written++;
+        if(ack.replayed)session.replayed++;
+        else{
+          session.written++;
+          if(cmd.via){session.batches++;session.batchReports+=cmd.via.length+1}
+        }
         return ack;
       }catch(e){
         if(db.isTransaction)db.exec('ROLLBACK');
@@ -133,7 +196,7 @@ export function openLedger(folder:string){
     });
   }
   return {
-    save,close:()=>db.close(),
+    save,preview,close:()=>db.close(),
     list:()=>guard(()=>all.all().map(decode)),
     history:(id:string)=>guard(()=>history.all(id).map(decode)),
     binding:(value:string)=>guard(()=>binding(value)),

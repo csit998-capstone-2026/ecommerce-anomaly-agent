@@ -81,6 +81,16 @@ body:has(dialog[open]) {overflow:hidden}
 #reference h3+p {margin-top:1px}
 #reference .change {font-size:19px;color:var(--ink);font-weight:670;line-height:1.5;margin:11px 0 6px;letter-spacing:-.01em}
 #reference .boundary {font-size:13px;border-top:1px solid #d7e3f6;padding-top:9px;margin-top:10px}
+#reference .patches {margin-top:6px}
+#reference .patch {display:inline-block;padding:3px 8px;margin:3px 4px 0 0;border-radius:5px;background:#e6eefc;color:#173f86;font-size:13px}
+#reference .patches small {display:block;color:var(--muted);font-family:inherit;font-size:13px;line-height:1.6}
+#reference summary {font-size:14px;cursor:pointer;padding:10px 0;color:var(--active)}
+#sequence {padding:4px 12px 6px 32px;margin:12px 0;background:#fff;border-radius:9px;line-height:1.5}
+#sequence li {padding:9px 0;color:var(--muted)}
+#sequence li+li {border-top:1px solid var(--hair)}
+#sequence li strong {font-size:14px;color:#153f7b}
+#sequence li small {font:12px ui-monospace,monospace}
+#empty .empty-link {margin-inline:8px}
 #reference #past-decision {color:#7b441c}
 .band {align-items:start;gap:7px}
 .band .flag {flex-shrink:0}

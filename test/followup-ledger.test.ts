@@ -117,3 +117,98 @@ test('F08: refuse unrelated, linked and unrecognized database files, preserving 
     assert.deepEqual(readFileSync(path),before);
   }
 });
+
+const bundle=(id:string,n:number,s:Source,...via:Source[])=>command({
+  ...form,action:'attach',...bind(s),via:via.map(bind)},randomUUID(),id,JSON.stringify(String(n)));
+
+test('F15/F18/F19: every version or none, including a failure after the first SQL insert and same key after restart',t=>{
+  const {path,folder}=workspace(t),ledger=openLedger(folder);
+  const base=sample('a'),mid=sample('b',base.inputVersion),end=sample('c',mid.inputVersion);
+  const before=(s:Source)=>s.runId===end.runId?mid:null;
+  const {id}=ledger.save(begin(base),()=>base);
+  const details=ledger.preview(end,before);
+  assert.equal(details.parentId,id);assert.deepEqual(details.via,[mid]);
+  const op=bundle(id,1,end,mid);
+  const force=new DatabaseSync(path);
+  force.exec("CREATE TRIGGER interrupted BEFORE INSERT ON events WHEN NEW.revision=3 BEGIN SELECT RAISE(ABORT,'stop'); END;");
+  assert.throws(()=>ledger.save(op,()=>end,before),fails('STORAGE_UNAVAILABLE'));
+  force.exec('DROP TRIGGER interrupted');
+  assert.equal(ledger.history(id).length,1);
+  assert.equal(ledger.find(op.key),null);assert.equal(ledger.binding(mid.inputVersion),null);
+  assert.equal(ledger.metrics().session.batches,0);
+  const receipt=ledger.save(op,()=>end,before);
+  assert.deepEqual(receipt,{id,revision:3,replayed:false});
+  const rows=ledger.history(id);
+  assert.deepEqual(rows.map(r=>r.source.inputVersion[0]),['a','b','c']);
+  assert.deepEqual(rows.map(r=>r.action),['create','attach','attach']);
+  assert.notEqual(rows[1]!.note,op.note);assert.equal(rows[2]!.note,op.note);
+  assert.equal(ledger.binding(mid.inputVersion),id);
+  assert.equal(ledger.metrics().session.written,2);
+  assert.equal(ledger.metrics().session.batches,1);assert.equal(ledger.metrics().session.batchReports,2);
+  const keys=force.prepare('SELECT command_key FROM events ORDER BY revision').all().map(r=>r.command_key);
+  assert.ok(typeof keys[1]==='string'&&!/^[a-f0-9]{64}$/.test(keys[1]));
+  force.close();ledger.close();
+  const next=openLedger(folder);t.after(()=>next.close());
+  next.save(edit(id,3,'start'),()=>assert.fail());
+  assert.deepEqual(next.save(op,()=>assert.fail()),{...receipt,replayed:true});
+  assert.throws(()=>next.save({...op,via:[bind(base)]},()=>assert.fail()),fails('KEY_CONFLICT'));
+  assert.equal(next.history(id).length,4);assert.equal(next.metrics().session.batches,0);
+});
+
+test('F16/F17: ancestry reservation prevents backwards duplicates, sibling forks and cross-scope or missing hops',t=>{
+  const {folder}=workspace(t),ledger=openLedger(folder);t.after(()=>ledger.close());
+  const root=sample('a'),one=sample('b',root.inputVersion),two=sample('c',one.inputVersion);
+  const before=(s:Source)=>s===two?one:null;
+  assert.throws(()=>ledger.preview(two,()=>({...one,skuId:'different'})),fails('NOT_SUCCESSOR'));
+  assert.throws(()=>ledger.preview(two,()=>({...one,parentVersion:two.inputVersion})),fails('NOT_SUCCESSOR'));
+  const item=ledger.save(begin(two),()=>two,before);
+  for(const s of [root,one,sample('d',root.inputVersion),sample('e',one.inputVersion)]){
+    assert.equal(ledger.preview(s).relatedId,item.id);
+    assert.throws(()=>ledger.save(begin(s),()=>s),fails('RELATED_REGISTRATION'));
+  }
+  assert.equal(ledger.list().length,1);
+  assert.equal(ledger.binding(root.inputVersion),null);
+  // An independent file with the same store and SKU can start its own follow-up.
+  const independent=sample('f');
+  ledger.save(begin(independent),()=>independent);
+  assert.equal(ledger.list().length,2);
+});
+
+test('F17/F24: only an explicit ordered chain matching the actual retained versions may be appended',t=>{
+  const {folder}=workspace(t),db=openLedger(folder);t.after(()=>db.close());
+  const root=sample('a'),m=sample('b',root.inputVersion),n=sample('c',m.inputVersion),end=sample('d',n.inputVersion);
+  const parent=(s:Source)=>s===end?n:s===n?m:null;
+  const {id}=db.save(begin(root),()=>root);
+  for(const via of [[m],[n],[n,m],[sample('e'),n]]){
+    const op=bundle(id,1,end,...via);
+    assert.throws(()=>db.save(op,()=>end,parent),fails('PATH_CHANGED'));
+    assert.equal(db.find(op.key),null);
+  }
+  assert.throws(()=>db.save(edit(id,1,'attach',end),()=>end,parent),fails('PATH_CHANGED'));
+  assert.throws(()=>db.save(begin(end),()=>end,parent),fails('PARENT_REGISTERED'));
+  assert.equal(db.history(id).length,1);
+  assert.equal(db.save(bundle(id,1,end,m,n),()=>end,parent).revision,4);
+  assert.deepEqual(db.history(id).map(r=>r.source.inputVersion[0]),['a','b','c','d']);
+});
+
+test('F18: refuse a batch that would span the per-item capacity before committing its prefix',t=>{
+  const {folder}=workspace(t),a=openLedger(folder);t.after(()=>a.close());
+  const root=sample('a'),m=sample('b',root.inputVersion),end=sample('c',m.inputVersion);
+  const {id}=a.save(begin(root),()=>root);
+  for(let i=1;i<199;i++)a.save(edit(id,i,'note'),()=>assert.fail());
+  const op=bundle(id,199,end,m);
+  assert.throws(()=>a.save(op,()=>end,s=>s===end?m:null),fails('REVISION_LIMIT'));
+  assert.equal(a.history(id).length,199);assert.equal(a.find(op.key),null);
+  assert.equal(a.save(edit(id,199,'attach',m),()=>m).revision,200);
+});
+
+test('F24: reject empty, repeated, excessive, malformed or misplaced intermediate references',()=>{
+  const s=sample('a'),id=randomUUID();
+  const m=bind(sample('b'));
+  for(const via of [null,[],[m,m],[m,bind(s)],[{...m,note:'x'}],['v'],Array(20).fill(m)]){
+    assert.throws(()=>command({...form,action:'attach',...bind(s),via},randomUUID(),id,'"1"'),fails('INVALID_FORM'));
+  }
+  assert.throws(()=>command({...form,...bind(s),via:[m]},randomUUID(),null),fails('INVALID_FORM'));
+  assert.throws(()=>command({...form,action:'start',via:[m]},randomUUID(),id,'"1"'),fails('INVALID_FORM'));
+  assert.equal(command({...form,...bind(s)},randomUUID(),null).via,undefined);
+});

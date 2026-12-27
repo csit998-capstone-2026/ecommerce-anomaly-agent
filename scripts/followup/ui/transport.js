@@ -7,6 +7,9 @@ const messages={
   FORM_TOO_LARGE:'提交内容过长。请精简文字后再保存。',
   ITEM_GONE:'未找到跟进事项，请刷新列表。',
   ALREADY_REGISTERED:'同一输入版本已登记，请查看已有记录。',
+  RELATED_REGISTRATION:'同一原表的另一份补查已有跟进。本次报告未写入，请先查看已有事项。',
+  PATH_CHANGED:'补查顺序已变化。请从最新报告重新打开关联预览。',
+  MISSING_LINK:'中间补查报告已不在本机。请按原输入重新核实，并在每次补查后及时关联。',
   PARENT_REGISTERED:'上次报告已有跟进，请在原事项中关联补查。',
   NOT_SUCCESSOR:'此次补查无法衔接当前版本。请核对门店、商品、日期和上次报告。',
   INVALID_TRANSITION:'当前状态不能执行这个操作，请查看最新记录。',
@@ -43,6 +46,21 @@ export async function request(path,write){
 function mismatch(){
   return Object.assign(new Error('保存回执与这次提交不匹配。请再次核对。'),{unverified:true});
 }
+function continuous(before,now){
+  return before&&now&&before.inputVersion===now.parentVersion&&before.skuId===now.skuId&&
+    before.storeId===now.storeId&&before.synthetic===now.synthetic&&
+    ['baselineWindow','anomalyWindow'].every(k=>before[k].start===now[k].start&&before[k].end===now[k].end);
+}
+export function continuousPath(original,via,final){
+  if(!original||!final||!Array.isArray(via)||via.length>19)return false;
+  const seen=new Set([original.inputVersion]);
+  let before=original;
+  for(const now of [...via,final]){
+    if(!continuous(before,now)||seen.has(now.inputVersion))return false;
+    seen.add(now.inputVersion);before=now;
+  }
+  return true;
+}
 export async function verifiedEntries(ack,operation){
   if(!validId(ack.id)||!Number.isInteger(ack.revision)||ack.revision<1)throw mismatch();
   try{
@@ -51,9 +69,19 @@ export async function verifiedEntries(ack,operation){
     if(!row||history.some((r,i)=>r.id!==ack.id||r.revision!==i+1))throw mismatch();
     if(operation){
       const {id,data,revision}=operation;
-      if((id&&ack.id!==id)||ack.revision!==(revision??0)+1||row.action!==(data.action??'create')||
+      const via=data.via??[];
+      if((id&&ack.id!==id)||ack.revision!==(revision??0)+1+via.length||row.action!==(data.action??'create')||
         row.owner!==data.owner.trim()||row.note!==data.note.replace(/\r\n/g,'\n').trim()||row.due!==data.due||
         data.inputVersion&&(row.source.inputVersion!==data.inputVersion||row.source.runId!==data.runId))throw mismatch();
+      if(data.action==='attach'){
+        const refs=[...via,data];
+        for(const [i,ref] of refs.entries()){
+          const before=history[revision+i-1],now=history[revision+i];
+          if(!before||!now||now.action!=='attach'||now.owner!==row.owner||now.due!==row.due||
+              now.source.runId!==ref.runId||now.source.inputVersion!==ref.inputVersion||
+              !continuous(before.source,now.source)||now.status!==before.status)throw mismatch();
+        }
+      }
     }
     return history;
   }catch(e){

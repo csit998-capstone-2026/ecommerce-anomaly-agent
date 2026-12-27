@@ -5,7 +5,7 @@ import {HttpRequestError} from '../../src/runtime/requests.ts';
 import {createRequestMetrics,requestId} from '../../src/runtime/http-telemetry.ts';
 import {openLedger} from './ledger.ts';
 import {deskPage,content} from './public.ts';
-import {Problem,command,exact,itemId,runId,sourceOf,keyDigest} from './model.ts';
+import {type Source,Problem,command,exact,itemId,runId,sourceOf,keyDigest} from './model.ts';
 
 const root='/api/followup';
 const protection={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -32,6 +32,17 @@ function permitted(req:IncomingMessage){
 }
 
 function routes(store:ReturnType<typeof createRunStore>,ledger:ReturnType<typeof openLedger>){
+  // Reconstruct unregistered intermediates from retained tasks only. The client supplies no business values.
+  function predecessor(child:Source){
+    const live=store.get(child.runId);
+    const meta=live?.report?.revision;
+    if(!meta||live!.inputVersion!==child.inputVersion||meta.parentVersion!==child.parentVersion||
+        !Number.isSafeInteger(meta.sequence)||meta.sequence<1)throw new Problem(409,'MISSING_LINK');
+    if(meta.sequence===1)return null; // The original file is already identified by its digest.
+    const previous=store.get(meta.parentRunId);
+    if(!previous||previous.report?.revision?.sequence!==meta.sequence-1)throw new Problem(409,'MISSING_LINK');
+    return sourceOf(previous,{runId:meta.parentRunId,inputVersion:meta.parentVersion},child.runId);
+  }
   return async(req:IncomingMessage,res:ServerResponse)=>{
     permitted(req);
     const part=req.url!.slice(root.length);
@@ -48,8 +59,13 @@ function routes(store:ReturnType<typeof createRunStore>,ledger:ReturnType<typeof
         const live=store.get(id);
         if(!live)throw new Problem(404,'RUN_GONE');
         const source=sourceOf(live,{runId:id,inputVersion:live.inputVersion});
-        return send(res,200,{source,existingId:ledger.binding(source.inputVersion),
-          parentId:source.parentVersion?ledger.binding(source.parentVersion):null});
+        const draft=ledger.preview(source,predecessor);
+        // Previews are ephemeral. Keep metric/day pairs outside the persisted source object.
+        const changes=(draft.existingId||draft.relatedId?[]:[...(draft.via??[]),source]).flatMap(s=>{
+          const slots=store.get(s.runId)?.report?.revision?.changes;
+          return slots?[{runId:s.runId,items:slots.map(({metric,observedDate})=>({metric,observedDate}))}]:[];
+        });
+        return send(res,200,{...draft,...changes.length&&{changes}});
       }
       if(item){
         const history=ledger.history(item);
@@ -70,7 +86,7 @@ function routes(store:ReturnType<typeof createRunStore>,ledger:ReturnType<typeof
         return send(res,200,receipt,{'X-Followup-Key':keyDigest(key)});
       }
       const cmd=command(body,key,item,req.headers['if-match']);
-      const receipt=ledger.save(cmd,ref=>sourceOf(store.get(ref.runId),ref));
+      const receipt=ledger.save(cmd,ref=>sourceOf(store.get(ref.runId),ref),predecessor);
       return send(res,receipt.replayed?200:201,receipt,{'X-Followup-Key':cmd.key});
     }
     throw new Problem(405,'INVALID_ROUTE');

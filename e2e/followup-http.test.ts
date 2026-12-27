@@ -2,7 +2,7 @@ import {test,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as wait} from 'node:timers/promises';
@@ -15,12 +15,12 @@ const expect=(version:number)=>({...key(),'If-Match':'"'+version+'"'});
 const form={owner:'小林',note:'按渠道核实转化',due:'2027-01-02'};
 const ref=({runId,inputVersion}:any)=>({runId,inputVersion});
 
-async function service(t:TestContext){
+async function service(t:TestContext,limit=20){
   const dir=await mkdtemp(join(tmpdir(),'desk-test-'));
   t.after(()=>rm(dir,{force:true,recursive:true}));
   const count=await localTokenizer();
   async function open(){
-    const server=createDesk(dir,{contextTokenCounter:count});
+    const server=createDesk(dir,{contextTokenCounter:count,maxRecords:limit});
     server.listen(0,'127.0.0.1');await once(server,'listening');
     t.after(()=>server.shutdown());
     const address=server.address();assert.ok(address&&typeof address!=='string');
@@ -132,4 +132,100 @@ test('F02/F09: reject unverifiable, foreign, overlarge and stale requests before
   await call(root+'/receipt',{},key(),404);
   assert.equal((await call(root)).data.items.length,0);
   assert.deepEqual((await call(root+'/stats')).data.totals,{items:0,events:0,closed:0});
+});
+
+async function later(desk:Awaited<ReturnType<typeof service>>,job:any,day:number,price=415){
+  const v={'X-Input-Version':job.inputVersion},path='/api/runs/'+job.runId+'/supplements';
+  const fill={source:'合成价格表',sourceUpdatedAt:'2024-11-27T02:00:00Z',fetchedAt:'2024-11-27T03:00:00Z',
+    entries:[{metric:'price',observedDate:'2024-11-0'+day,value:price}]};
+  const next=(await desk.call(path+'/preview',fill,v)).data.inputVersion;
+  return desk.completed((await desk.call(path,fill,{...v,...key(),'X-Revision-Version':next},202)).data.runId);
+}
+async function rootJob(desk:Awaited<ReturnType<typeof service>>){
+  const sample=JSON.parse(await readFile('examples/two-price-gaps.json','utf8'));
+  return desk.completed((await desk.call('/api/runs',sample,key(),202)).data.runId);
+}
+
+test('F15/F17/F19: two price fixes in succession are one controlled, replayable request to the existing item',async t=>{
+  const desk=await service(t);
+  const a=await rootJob(desk);
+  const {id}=(await desk.call(root,{...form,...ref(a)},key(),201)).data;
+  const path=root+'/items/'+id;
+  const b=await later(desk,a,4),c=await later(desk,b,5,420);
+  const preview=(await desk.call(root+'/runs/'+c.runId)).data;
+  assert.equal(preview.parentId,id);
+  assert.equal(preview.existingId,null);assert.deepEqual(preview.via.map(ref),[ref(b)]);
+  assert.deepEqual(preview.changes,[
+    {runId:b.runId,items:[{metric:'price',observedDate:'2024-11-04'}]},
+    {runId:c.runId,items:[{metric:'price',observedDate:'2024-11-05'}]}]);
+  assert.equal((await desk.call(root+'/items/'+id,{...form,action:'attach',...ref(c),via:[ref(b)],changes:preview.changes},expect(1),400)).data.code,'INVALID_FORM');
+  assert.equal((await desk.call(root+'/runs/'+b.runId,undefined,{},409)).data.code,'SUPERSEDED');
+  assert.equal((await desk.call(root,{...form,...ref(c)},key(),409)).data.code,'PARENT_REGISTERED');
+  const body={...form,action:'attach',...ref(c)};
+  assert.equal((await desk.call(path,body,expect(1),409)).data.code,'PATH_CHANGED');
+  const command={...body,via:[ref(b)]};
+  const headers=expect(1);
+  const replies=await Promise.all(Array.from({length:8},()=>desk.call(path,command,headers,0)));
+  assert.equal(replies.filter(r=>r.status===201).length,1);
+  assert.equal(replies.filter(r=>r.status===200&&r.data.replayed).length,7);
+  assert.ok(replies.every(r=>r.data.revision===3&&r.data.id===id));
+  const conflict=await desk.call(path,command,expect(1),412);
+  assert.equal(conflict.data.code,'STALE_EDIT');
+  assert.equal((await desk.call(path,{...command,via:[ref(a)]},headers,409)).data.code,'KEY_CONFLICT');
+  const history=await desk.call(path);
+  assert.ok(!JSON.stringify(history.data).includes('observedDate')&&!JSON.stringify(history.data).includes('changes'));
+  assert.equal(history.tag,'"3"');assert.deepEqual(history.data.history.map((x:any)=>ref(x.source)),[a,b,c].map(ref));
+  assert.equal((await desk.call(root)).data.count,1);
+  const stats=(await desk.call(root+'/stats')).data;
+  assert.equal(stats.session.batches,1);assert.equal(stats.session.batchReports,2);assert.equal(stats.session.written,2);
+  assert.equal(stats.totals.events,3);
+  assert.ok(!JSON.stringify(stats).includes(a.inputVersion));
+  await desk.stop();
+  const restart=await desk.open();
+  const ack=await restart.call(path,command,headers);
+  assert.deepEqual(ack.data,{id,revision:3,replayed:true});
+  assert.equal((await restart.call(root)).data.count,1);
+  const ancestor=await rootJob(restart);
+  const other=await later(restart,ancestor,4,419);
+  assert.equal((await restart.call(root+'/runs/'+other.runId)).data.parentId,id);
+  assert.equal((await restart.call(path,{...form,action:'attach',...ref(other)},expect(3),409)).data.code,'NOT_SUCCESSOR');
+});
+
+test('F16: starting with the current report reserves its earlier input across process restarts',async t=>{
+  const desk=await service(t);
+  const a=await rootJob(desk),b=await later(desk,a,4),c=await later(desk,b,5,420);
+  const {id}=(await desk.call(root,{...form,...ref(c)},key(),201)).data;
+  await desk.stop();
+  const restart=await desk.open();
+  const base=await rootJob(restart);
+  assert.equal((await restart.call(root+'/runs/'+base.runId)).data.relatedId,id);
+  const conflict=await restart.call(root,{...form,...ref(base)},key(),409);
+  assert.equal(conflict.data.code,'RELATED_REGISTRATION');assert.equal(conflict.data.itemId,id);
+  const sibling=await later(restart,base,4,418);
+  assert.equal((await restart.call(root+'/runs/'+sibling.runId)).data.relatedId,id);
+  assert.equal((await restart.call(root,{...form,...ref(sibling)},key(),409)).data.code,'RELATED_REGISTRATION');
+  assert.equal((await restart.call(root)).data.count,1);
+  assert.equal((await restart.call(root+'/items/'+id)).data.history.length,1);
+});
+
+test('F17: an evicted unregistered intermediate blocks, but a durable directly linked version still works',async t=>{
+  for(const register of [false,true]){
+    const desk=await service(t,2);
+    const a=await rootJob(desk);
+    const {id}=(await desk.call(root,{...form,...ref(a)},key(),201)).data;
+    const b=await later(desk,a,4),path=root+'/items/'+id;
+    if(register)await desk.call(path,{...form,action:'attach',...ref(b)},expect(1),201);
+    const c=await later(desk,b,5,420);
+    await desk.diagnose();
+    await desk.call('/api/runs/'+b.runId,undefined,{},404);
+    if(register){
+      assert.equal((await desk.call(root+'/runs/'+c.runId)).data.parentId,id);
+      await desk.call(path,{...form,action:'attach',...ref(c)},expect(2),201);
+    }else{
+      assert.equal((await desk.call(root+'/runs/'+c.runId,undefined,{},409)).data.code,'MISSING_LINK');
+      assert.equal((await desk.call(root,{...form,...ref(c)},key(),409)).data.code,'MISSING_LINK');
+    }
+    assert.equal((await desk.call(root)).data.count,1);
+    assert.equal((await desk.call(path)).data.history.length,register?3:1);
+  }
 });
