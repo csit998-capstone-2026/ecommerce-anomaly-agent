@@ -185,7 +185,7 @@
     <p id="stock-scope" class="muted"></p>
     <div id="stock-controls" hidden>
       <p>试算缺报日期的日结库存。只区分零库存与有货，其他已读指标保持不变。</p>
-      <p class="muted">各组合等权，不代表概率。只看补齐后可能的下一步。标记与下方补录表相互独立。</p>
+      <p class="muted">各组合等权，不代表概率。未证实比原清单更省时。试算标记不带入补录表。</p>
       <button id="stock-run" type="button">试算核对顺序</button>
       <div id="stock-running" hidden>
         <span role="status">正在逐一复算库存组合…</span>
@@ -203,7 +203,7 @@
         <p class="muted">标记已核对的日期，也可以试选不同情况。这里只做比较。</p>
         <div id="stock-flags"></div>
         <div class="daily-actions">
-          <button type="button" id="stock-jump">到建议日填实际件数 ↓</button>
+          <button type="button" id="stock-jump">到这天填实际件数 ↓</button>
           <button type="button" class="plain" id="stock-back">查看本次试算 ↑</button>
           <button type="button" class="plain" id="stock-reset">清空试算标记</button>
         </div>

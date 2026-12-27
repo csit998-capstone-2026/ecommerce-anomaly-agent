@@ -76,6 +76,8 @@ for(const width of [320,1200])test('I16–19 mark three zero days, undo the firs
   await press(p,'stock-why');
   assert.match(await p.innerText('#stock-review'),/不代表概率/);
   assert.doesNotMatch(await p.innerText('#stock-review'),/%/);
+  assert.match(await p.innerText('#stock-review'),/未证实.*省时/);
+  assert.match(await p.innerText('#stock-result'),/等权试算/);
   assert.equal(await p.locator('#stock-flags fieldset').count(),6);
   const first=p.locator('#stock-flag-0-unknown');
   await first.focus();await first.press('ArrowRight');

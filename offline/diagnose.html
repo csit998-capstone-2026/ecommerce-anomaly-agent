@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; worker-src blob:; object-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'; style-src 'sha256-LA769hycRNT3EMmBWE8e6ZUvFeXv8C9f3ZDd80NjzmM='; script-src 'sha256-4dYfhosQf7kD/HuSTuzl1uniuTynpejktgr4AGBelLk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; worker-src blob:; object-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'; style-src 'sha256-LA769hycRNT3EMmBWE8e6ZUvFeXv8C9f3ZDd80NjzmM='; script-src 'sha256-C9fungdqdqFBx50+jEN0RKCQJIGM31vBGiy0ZOVio+E='">
 <title>商流诊断 · 离线工作台</title>
 <style>*{box-sizing:border-box}
 :root{color:#102748;background:#f5f8fc;accent-color:#234cc5;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;--ink:#102748;--muted:#526882;--line:#d8e3f0;--brand:#2147ba}
@@ -554,7 +554,7 @@ dialog .row{margin-bottom:10px}
     <p id="stock-scope" class="muted"></p>
     <div id="stock-controls" hidden>
       <p>试算缺报日期的日结库存。只区分零库存与有货，其他已读指标保持不变。</p>
-      <p class="muted">各组合等权，不代表概率。只看补齐后可能的下一步。标记与下方补录表相互独立。</p>
+      <p class="muted">各组合等权，不代表概率。未证实比原清单更省时。试算标记不带入补录表。</p>
       <button id="stock-run" type="button">试算核对顺序</button>
       <div id="stock-running" hidden>
         <span role="status">正在逐一复算库存组合…</span>
@@ -572,7 +572,7 @@ dialog .row{margin-bottom:10px}
         <p class="muted">标记已核对的日期，也可以试选不同情况。这里只做比较。</p>
         <div id="stock-flags"></div>
         <div class="daily-actions">
-          <button type="button" id="stock-jump">到建议日填实际件数 ↓</button>
+          <button type="button" id="stock-jump">到这天填实际件数 ↓</button>
           <button type="button" class="plain" id="stock-back">查看本次试算 ↑</button>
           <button type="button" class="plain" id="stock-reset">清空试算标记</button>
         </div>
@@ -1473,7 +1473,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
     }
     const state=at(z,p);next=state.next;
     inputs.forEach((x,n)=>x.closest('fieldset').classList.toggle('stock-next',n===next));
-    const lead=next<0?'这些组合的排查方向一致':'先核对 '+dates[next];
+    const lead=next<0?'这些组合的排查方向一致':'等权试算 · 先核对 '+dates[next];
     const remaining=state.size+' 种组合 · '+state.actions.length+' 种排查方向';
     byId('stock-result').replaceChildren(el('strong',lead),el('span',remaining));
     byId('stock-actions').replaceChildren(...state.actions.map(k=>el('li',explain(k))));
@@ -1484,7 +1484,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       const zero=at(z|1<<next,p),positive=at(z,p|1<<next);
       const choice=branch=>branch.next<0?explain(branch.actions[0]):'剩 '+branch.actions.length+' 种方向';
       text.textContent='当天库存为零，'+choice(zero)+'。当天有货，'+choice(positive)+
-        '。按这个顺序平均核对 '+amount(state.sum/state.size)+' 天，最多 '+state.worst+' 天。';
+        '。各组合平均核对 '+amount(state.sum/state.size)+' 天，最多 '+state.worst+' 天。';
     }
     show('stock-strategy',next>=0);
     const list=byId('stock-paths');list.replaceChildren();
@@ -1495,7 +1495,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       list.append(row);
     }
     if(next<0)byId('stock-strategy').open=false;
-    write('stock-jump',next>=0?'到建议日填实际件数 ↓':'回到实际补录表 ↓');
+    write('stock-jump',next>=0?'到这天填实际件数 ↓':'回到实际补录表 ↓');
   }
   function ready(table){
     const ordered=plan.slots.map(x=>x.observedDate).sort();
@@ -1513,7 +1513,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       flags.append(row);
     }
     render();show('stock-running',false);show('stock-output',true);
-    if(document.activeElement===byId('stock-stop'))byId('stock-result').focus({preventScroll:true});
+    if(button.getRootNode().activeElement===byId('stock-stop'))byId('stock-result').focus({preventScroll:true});
   }
   function error(){
     stop();write('stock-status','试算中断或数据不符合条件。可重试，也可以继续在下方据实补录。');

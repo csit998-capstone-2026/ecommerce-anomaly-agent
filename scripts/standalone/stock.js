@@ -40,7 +40,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
     }
     const state=at(z,p);next=state.next;
     inputs.forEach((x,n)=>x.closest('fieldset').classList.toggle('stock-next',n===next));
-    const lead=next<0?'这些组合的排查方向一致':'先核对 '+dates[next];
+    const lead=next<0?'这些组合的排查方向一致':'等权试算 · 先核对 '+dates[next];
     const remaining=state.size+' 种组合 · '+state.actions.length+' 种排查方向';
     byId('stock-result').replaceChildren(el('strong',lead),el('span',remaining));
     byId('stock-actions').replaceChildren(...state.actions.map(k=>el('li',explain(k))));
@@ -51,7 +51,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       const zero=at(z|1<<next,p),positive=at(z,p|1<<next);
       const choice=branch=>branch.next<0?explain(branch.actions[0]):'剩 '+branch.actions.length+' 种方向';
       text.textContent='当天库存为零，'+choice(zero)+'。当天有货，'+choice(positive)+
-        '。按这个顺序平均核对 '+amount(state.sum/state.size)+' 天，最多 '+state.worst+' 天。';
+        '。各组合平均核对 '+amount(state.sum/state.size)+' 天，最多 '+state.worst+' 天。';
     }
     show('stock-strategy',next>=0);
     const list=byId('stock-paths');list.replaceChildren();
@@ -62,7 +62,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       list.append(row);
     }
     if(next<0)byId('stock-strategy').open=false;
-    write('stock-jump',next>=0?'到建议日填实际件数 ↓':'回到实际补录表 ↓');
+    write('stock-jump',next>=0?'到这天填实际件数 ↓':'回到实际补录表 ↓');
   }
   function ready(table){
     const ordered=plan.slots.map(x=>x.observedDate).sort();
@@ -80,7 +80,7 @@ function mountStock({current,selected,channel,command,artifact,controls}){
       flags.append(row);
     }
     render();show('stock-running',false);show('stock-output',true);
-    if(document.activeElement===byId('stock-stop'))byId('stock-result').focus({preventScroll:true});
+    if(button.getRootNode().activeElement===byId('stock-stop'))byId('stock-result').focus({preventScroll:true});
   }
   function error(){
     stop();write('stock-status','试算中断或数据不符合条件。可重试，也可以继续在下方据实补录。');
