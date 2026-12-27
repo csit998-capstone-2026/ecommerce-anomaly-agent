@@ -1,6 +1,6 @@
 import {reviewSheet,planSheetFill,revisionCopy} from './review-sheet.js';
 import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
-import { publicSnapshot, requestReference } from './runtime-ui.js';
+import { matchesRun, publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 import { browserVersion, localInputToIso, timeExplanation } from './intake.js';
 
@@ -34,19 +34,78 @@ function errorMessage(error,published){
   return published?'尚未收到复核回执。可以重试确认，系统会识别同一次提交。':'未能载入预览，请稍后重试。';
 }
 
+const fieldKey=slot=>slot.observedDate+'|'+slot.metric;
+const identity=run=>({runId:run.runId,inputVersion:run.inputVersion});
+function direct(parent,child){
+  return runId.test(child.runId)&&version.test(child.inputVersion)&&child.parentRunId===parent.runId&&child.runId!==parent.runId&&child.inputVersion!==parent.inputVersion&&
+    child.revisionNumber===(parent.revisionNumber??0)+1&&
+    ['caseId','storeId','skuId'].every(key=>parent[key]&&parent[key]===child[key]);
+}
+function completed(parent,child){
+  const revision=child.report?.revision;
+  return child.status==='completed'&&direct(parent,child)&&revision?.parentRunId===parent.runId&&
+    revision?.parentVersion===parent.inputVersion&&revision?.sequence===child.revisionNumber;
+}
+
+export function transferPlan(parent,draft,child){
+  if(!completed(parent,child))return null;
+  const changed=new Set(child.report.revision.changes.map(fieldKey));
+  const open=new Set(child.successorRunId||child.supplementPlan?.bulkRequired?[]:
+    (child.supplementPlan?.slots??[]).map(fieldKey));
+  const items=Object.entries(draft.entries).map(([key,value])=>({key,value,
+    status:changed.has(key)?'changed':open.has(key)?'open':'unavailable'}));
+  const entries=Object.fromEntries(items.filter(x=>x.status==='open').map(x=>[x.key,x.value]));
+  return {items,next:Object.keys(entries).length?{...draft,entries}:null};
+}
+
 export function createReviewDrafts(changed=()=>{}){
   const items=new Map();
   const id=run=>JSON.stringify([run.runId,run.inputVersion]);
+  function find(child){
+    return [...items.values()].find(entry=>entry.accepted&&entry.accepted.runId===child.runId&&
+      entry.accepted.inputVersion===child.inputVersion&&direct(entry.parent,child));
+  }
+  function forget(run){if(items.delete(id(run)))changed()}
   return {
     save(run,value){
-      const key=id(run),old=items.delete(key);
-      items.set(key,structuredClone(value));
+      const key=id(run),previous=items.get(key);
+      // Rendering the same values again keeps the receipt. Any edit creates a new generation.
+      const entry=previous&&JSON.stringify(previous.value)===JSON.stringify(value)?previous:{
+        value:structuredClone(value),mark:Symbol(),parent:{...identity(run),revisionNumber:run.revisionNumber,
+          storeId:run.storeId,skuId:run.skuId,caseId:run.caseId}};
+      items.delete(key);
+      items.set(key,entry);
       if(items.size>20)items.delete(items.keys().next().value);
-      if(!old)changed();
+      if(!previous)changed();
     },
-    get:run=>structuredClone(items.get(id(run))),
+    get:run=>structuredClone(items.get(id(run))?.value),
     has:run=>items.has(id(run)),
-    forget(run){if(items.delete(id(run)))changed()},
+    mark:run=>items.get(id(run))?.mark,
+    accept(parent,mark,child,changes){
+      const entry=items.get(id(parent));
+      if(!entry||entry.mark!==mark||!direct(entry.parent,child))return false;
+      entry.accepted={...identity(child),slots:changes?.map(fieldKey).sort()};
+      return true;
+    },
+    parent(child){
+      const entry=find(child);
+      return entry?identity(entry.parent):null;
+    },
+    complete(child){
+      const entry=find(child);
+      if(!entry||!completed(entry.parent,child))return false;
+      const slots=entry.accepted.slots;
+      if(slots&&JSON.stringify(slots)!==JSON.stringify(child.report.revision.changes?.map(fieldKey).sort()))return false;
+      forget(entry.parent);
+      return true;
+    },
+    comparison(child){
+      const rev=child.report?.revision;
+      if(!rev)return null;
+      const entry=items.get(id({runId:rev.parentRunId,inputVersion:rev.parentVersion}));
+      return entry?transferPlan(entry.parent,entry.value,child):null;
+    },
+    forget,
   };
 }
 
@@ -68,18 +127,92 @@ export function linkReviewSlot(host,calendar,run,metrics){
   find.setAttribute('aria-controls',form.id);
 }
 
-export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile,originalText,parseOriginal}){
+const statusLabel={changed:'本版已补查',open:'仍可填',unavailable:'当前不可填'};
+function showHeld(parent,draft,items,metrics){
+  node(parent,'p',draft.source?'草稿来源　'+draft.source:'草稿未填写来源');
+  if(draft.updated||draft.fetched){
+    const time=value=>value?value.replace('T',' '):'未填';
+    const when=node(parent,'p',null,{class:'draft-time'});
+    node(when,'span','更新 '+time(draft.updated));
+    node(when,'span','获取 '+time(draft.fetched));
+  }
+  const list=node(parent,'ul',null);
+  for(const {key,value,status} of items){
+    const [day,metric]=key.split('|');
+    const item=node(list,'li',null);
+    node(item,'span',day+' · '+metrics[metric]+'　'+value+(metric==='promotion_active'?'':' '+units[metric]));
+    if(status)node(item,'strong',statusLabel[status]);
+  }
+}
+
+function preservedDraft(host,run,drafts,metrics){
+  const saved=drafts.get(run);
+  if(!saved)return;
+  const box=node(host,'details',null,{id:'held-draft',class:'held-review'});
+  const title=node(box,'summary','本页还保留着原报告的补查草稿');
+  const content=node(box,'div',null);
+  node(content,'p','下面是你填的值，不能据此确认新报告采用了它们。刷新或关闭页面后草稿会消失。');
+  showHeld(content,saved,Object.entries(saved.entries).map(([key,value])=>({key,value})),metrics);
+  const clear=button(content,'held-clear','清空这份草稿',()=>{
+    drafts.forget(run);
+    content.hidden=true;
+    title.textContent='本页这份草稿已清空，离开前可撤销';
+    undo.hidden=false;undo.focus({preventScroll:true});
+  });
+  const undo=button(box,'held-undo','撤销清空',()=>{
+    if(!host.contains(box))return;
+    drafts.save(run,saved);
+    content.hidden=false;undo.hidden=true;
+    title.textContent='本页还保留着原报告的补查草稿';
+    clear.focus({preventScroll:true});
+  });
+  undo.hidden=true;
+}
+
+function compareDraft(host,run,drafts,metrics,carry){
+  const plan=drafts.comparison(run);
+  if(!plan)return;
+  const rev=run.report.revision;
+  const src={runId:rev.parentRunId,inputVersion:rev.parentVersion};
+  const saved=drafts.get(src);
+  const box=node(host,'section',null,{id:'compare-draft',class:'held-review','aria-label':'对照上版草稿'});
+  node(box,'strong','核对上版草稿');
+  node(box,'p','显示的是本页上次填写的值。“已补查”只表示本版已补过这一项，不代表采用了同一数值。');
+  showHeld(box,saved,plan.items,metrics);
+  if(!plan.next||!carry)return;
+  const copy=button(box,'carry-draft','只带入仍可填的 '+Object.keys(plan.next.entries).length+' 项',()=>{
+    if(!host.contains(box))return;
+    const actual=drafts.comparison(run);
+    if(!actual?.next||JSON.stringify(actual.next)!==JSON.stringify(plan.next)||!carry(plan.next)){
+      message.textContent='上版草稿或本页输入有变化，未带入任何内容。';
+      return;
+    }
+    message.textContent='已带入仍缺的核对值和来源。请复查原表时间，再重新预览。';
+    copy.hidden=true;
+  });
+  const message=node(box,'p','这一步只填写本页草稿，上版草稿仍会保留。',{role:'status'});
+  function update(){
+    copy.disabled=drafts.has(run);
+    if(copy.disabled)message.textContent='本版已有草稿，不会覆盖。可先核对日期与来源。';
+    else if(!copy.hidden)message.textContent='这一步只填写本页草稿，上版草稿仍会保留。';
+  }
+  update();
+  return update;
+}
+
+export function createReviewPanel(host,{request,metrics,open,refresh,draftsChanged,readFile,originalText,parseOriginal,notify=()=>{},relink=()=>{}}){
   const drafts=createReviewDrafts(draftsChanged);
   let active=null;
   function render(run){
-    if(run&&active?.id===run.runId&&active.next===run.successorRunId)return;
+    if(run?.status==='completed')drafts.complete(run);
+    if(run&&active?.id===run.runId&&active.version===run.inputVersion&&active.next===run.successorRunId)return;
     host.replaceChildren();
     host.hidden=true;
     active=null;
     if(!run||run.status!=='completed')return;
     const plan=run.supplementPlan;
     const revision=run.report?.revision;
-    const state={id:run.runId,next:run.successorRunId};
+    const state={id:run.runId,version:run.inputVersion,next:run.successorRunId};
     active=state;
     const live=()=>active===state;
     if(revision){
@@ -114,22 +247,73 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         action.setAttribute('aria-controls','supplement-form');
       }else if(!run.successorRunId)node(text,'p',check.action);
     }
+    let carry,updateCarry;
     if(run.successorRunId){
-      drafts.forget(run);
       const row=node(host,'div',null,{class:'version-change'});
       node(row,'span','这份报告已有后续复核，原始结论保留在此。');
-      button(row,'revision-next','查看后续复核',()=>open(run.successorRunId));
+      button(row,'revision-next','查看后续复核',()=>open(run.successorRunId,null,run));
+      preservedDraft(host,run,drafts,metrics);
     }else if(plan){
       if(plan.conflictCount){
         node(host,'p','发现 '+plan.conflictCount+' 处来源冲突。请在原表核对 '+
           plan.conflicts.map(r=>r.observedDate+' '+metrics[r.metric]).join('、')+' 后重新导入。此处不能覆盖有效记录。');
       }
       if(plan.bulkRequired)node(host,'p','单期超过 366 天，请整理完整报表后再导入。');
-      else if(plan.slots.length)formFor(run,plan,live);
+      else if(plan.slots.length)carry=formFor(run,plan,live,()=>updateCarry?.(),state);
+    }
+    updateCarry=compareDraft(host,run,drafts,metrics,carry);
+    if(run.successorRunId||carry){
+      const row=node(host,'div',null,{class:'revision-check-row'});
+      const note=node(row,'span','',{id:'revision-sync',role:'status'});
+      const action=button(row,'revision-check','检查复核状态',()=>state.check(true));
+      let checking=false,again=false,explicit=false;
+      // Notifications are hints only. Read the original run and keep its report and chat on screen.
+      state.check=async (manual=false)=>{
+        if(!live())return;
+        explicit=explicit||manual;
+        if(state.publishing){state.deferred=true;return}
+        if(checking){again=true;return}
+        checking=true;
+        action.disabled=true;
+        try{
+          do{
+            again=false;
+            if(explicit)note.textContent='正在核对本机的版本记录…';
+            const result=await request('/api/runs/'+encodeURIComponent(run.runId));
+            if(!live())return;
+            if(state.publishing){state.deferred=true;return}
+            if(!matchesRun(run.runId,result,run.inputVersion)||result.status!=='completed'||
+               JSON.stringify(result.report)!==JSON.stringify(run.report)||
+               JSON.stringify(result.supplementPlan)!==JSON.stringify(run.supplementPlan)){
+              note.textContent='返回的报告或范围不一致，请重新核对。当前内容已保留。';
+              continue;
+            }
+            if(result.successorRunId!==state.next){
+              const inside=host.contains(document.activeElement);
+              const next=result.successorRunId;
+              render(result);
+              relink(result);
+              const changed=host.querySelector('#revision-sync');
+              if(changed)changed.textContent=next?'已发现后续复核，仍显示原报告。':'后续任务未完成，可重新补查。';
+              if(inside)host.querySelector(next?'#revision-next':'#revision-check')?.focus({preventScroll:true});
+              refresh();
+              if(again)void active?.check?.();
+              return;
+            }
+            if(explicit)note.textContent=state.next?'已有后续复核，可查看其状态。':'核对时尚无后续复核。';
+          }while(live()&&again);
+        }catch(error){
+          if(live())note.textContent=error.status===404?'本机已找不到原任务，请保留本页并核对原表。':
+            '暂时无法核对，已保留本页内容。'+requestReference(error);
+        }finally{
+          checking=false;explicit=false;
+          if(live())action.disabled=false;
+        }
+      };
     }
     host.hidden=!host.childElementCount;
   }
-  function formFor(run,plan,live){
+  function formFor(run,plan,live,onDraft,state){
     const details=node(host,'details',null,{id:'supplement-form'});
     const first=plan.slots[0];
     const isPublic=publicSnapshot(run);
@@ -304,7 +488,6 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       announce('');
     }
     let cleared;
-    const fieldKey=slot=>slot.observedDate+'|'+slot.metric;
     function copy(){
       return {source:source.value,updated:updated.value,fetched:fetched.value,
         entries:Object.fromEntries(values.filter(({input})=>input.value!=='').map(({slot,input})=>[fieldKey(slot),input.value]))};
@@ -321,6 +504,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       const used=!!(next.source||next.updated||next.fetched||Object.keys(next.entries).length);
       if(used)drafts.save(run,next);
       else drafts.forget(run);
+      onDraft();
       notice.textContent=recovered?'已恢复补查草稿。请核对内容并重新预览。':
         used?'草稿只保留在本页面，刷新或关闭后清空。':cleared?'草稿已清空，离开报告前可撤销。':'';
       if(demo)demo.hidden=used;
@@ -393,6 +577,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         announce('确认后将新建报告，请核对日期和数值。');
         proposal.hidden=false;
       }catch(error){
+        if(live()&&error.code==='HAS_SUCCESSOR')void state.check?.(true);
         if(live()&&epoch===ticket)announce(error.message==='mismatch'?'预览与本次补查内容不一致，请重新预览。':
           errorMessage(error,false)+requestReference(error),'error');
       }finally{if(live()&&epoch===ticket)preview.disabled=false}
@@ -404,7 +589,8 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       }catch{edit();announce('内容已变化，请重新预览。','error');return}
       const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
       if(!key){announce(pendingLimit,'error');return}
-      submitting=true;
+      const mark=drafts.mark(run);
+      state.publishing=submitting=true;
       copyTicket++;
       copyNote.textContent='';
       components.forEach(el=>el.disabled=true);
@@ -412,21 +598,39 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       try{
         const child=await request(path,{method:'POST',body,headers:{...headers,
           'X-Revision-Version':inputVersion,'Idempotency-Key':key}},15000);
-        if(child.parentRunId!==run.runId||child.inputVersion!==inputVersion||!runId.test(child.runId))throw Error('mismatch');
+        if(!direct(run,child)||child.inputVersion!==inputVersion||!runId.test(child.runId))throw Error('mismatch');
         closeRequest(intentVersion,key);
-        drafts.forget(run);
+        drafts.accept(run,mark,child,draft.changes);
+        notify();
         refresh();
-        if(live())open(child.runId,inputVersion);
+        if(live())open(child.runId,inputVersion,run);
+        else if(active?.id===run.runId)void active.check?.();
       }catch(error){
         if([400,403,409,410,412,413,415,422,428].includes(error.status))closeRequest(intentVersion,key);
+        if(error.code==='HAS_SUCCESSOR')state.deferred=true;
         const refusal=capacityRefusal(error,intentVersion,key);
         if(live())announce((refusal||errorMessage(error,true))+requestReference(error),'error');
       }finally{
         releaseRequest(intentVersion,key);
-        if(live()){submitting=false;components.forEach(el=>el.disabled=false)}
+        state.publishing=submitting=false;
+        if(live()){
+          components.forEach(el=>el.disabled=false);
+          if(state.deferred){state.deferred=false;void state.check?.(true)}
+        }
       }
     }
+    return saved=>{
+      if(!live()||submitting||drafts.has(run)||values.some(x=>x.input.value!==''||x.input.validity.badInput)||
+        source.value||updated.value||fetched.value)return false;
+      edit();cleared=undefined;restore(saved);remember(true);
+      details.open=true;
+      const first=values.find(x=>x.input.value!=='');
+      if(first){first.input.focus({preventScroll:true});first.input.scrollIntoView({block:'center'})}
+      return true;
+    };
   }
   render.hasDraft=drafts.has;
+  render.recover=drafts.parent;
+  render.check=()=>active?.check?.();
   return render;
 }

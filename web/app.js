@@ -4,7 +4,7 @@ import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.j
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
 import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
-import { matchesRun, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
+import { matchesRun, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
 
@@ -115,9 +115,19 @@ setUpReceipts($('#pending-receipts'),{request:fetchJson,changed:showSubmissionSc
     return '未能确认原任务的数据版本，已保留提醒。';
   return null;
 }});
+// The channel contains no task identity or operating data. A signal can only trigger a read.
+let revisionChannel;
+function notifyRevision(){
+  try{revisionChannel?.postMessage('review-changed')}catch{}
+}
 const renderReview = createReviewPanel($('#review-panel'),{
   metrics:businessMetricNames, request:fetchJson, refresh:refreshHistory, readFile:fileText,
-  open:(id,version)=>openHistoryRun(id,version,true),
+  open:(id,version,from)=>openHistoryRun(id,version,true,from),
+  notify:notifyRevision,
+  relink:run=>{
+    $('#check-onset')?.remove();
+    linkReviewSlot($('#review-panel'),$('#event-sequence'),run,businessMetricNames);
+  },
   originalText:version=>currentView.validation?.inputVersion===version&&
     currentView.validatedBody===currentView.datasetBody?currentView.validatedBody:null,
   parseOriginal:text=>{
@@ -128,6 +138,11 @@ const renderReview = createReviewPanel($('#review-panel'),{
   },
   draftsChanged:()=>{if(currentView.history)renderRunHistory(currentView.history)}
 });
+try{
+  revisionChannel=new BroadcastChannel('commerce-diagnosis-review-v1');
+  revisionChannel.onmessage=event=>{if(event.data==='review-changed')void renderReview.check()};
+}catch{}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void renderReview.check()});
 function showStep(n) {
   document.querySelectorAll('.workflow-steps span').forEach((el,i)=>{
     if (i===n-1) el.setAttribute('aria-current','step');
@@ -1411,6 +1426,9 @@ function resetResult() {
   $('#run-identity-id').textContent='';
   $('#run-identity-version').textContent='';
   renderReview(null);
+  currentView.expectedParent=null;
+  $('#revision-recover').hidden=true;
+  $('#revision-recover').onclick=null;
   currentView.revisionJump=null;
   currentView.runSelection++;
   launchError='';
@@ -1462,10 +1480,11 @@ function leaveOtherCitation(runId) {
     history.replaceState(history.state,'','#workbench');
   }
 }
-function openHistoryRun(runId,version,jump=false) {
+function openHistoryRun(runId,version,jump=false,from=null) {
   leaveOtherCitation(runId);
   resetResult();
   if(jump)currentView.revisionJump=runId;
+  if(from)currentView.expectedParent=revisionAnchor(from);
   currentView.activeRunId = runId;
   currentView.activeRunFromHistory = true;
   currentView.activeVersion=version??currentView.history?.runs.find(row=>row.runId===runId)?.inputVersion??null;
@@ -1577,6 +1596,9 @@ function renderRunState(run) {
   const status = run?.status;
   const label = runStatusLabel(status);
   currentView.activeStatus=status;
+  const original=status==='failed'||status==='cancelled'?renderReview.recover(run):null;
+  $('#revision-recover').hidden=!original;
+  $('#revision-recover').onclick=original?()=>openHistoryRun(original.runId,original.inputVersion,true):null;
   showStep(status==='completed'?4:3);
   const busy=status==='queued'||status==='running';
   const follow=!!waitingForUpload&&status==='completed'&&!document.hidden&&!$('#view-workbench').hidden;
@@ -1684,7 +1706,8 @@ async function pollRun(runId) {
   try {
     const run = await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
-    if(!matchesRun(runId,run,currentView.activeVersion)) {
+    const parent=currentView.expectedParent;
+    if(!matchesRun(runId,run,currentView.activeVersion,parent)) {
       const version=currentView.activeVersion;
       resetResult();
       currentView.activeRunId=runId;
@@ -1697,6 +1720,10 @@ async function pollRun(runId) {
     }
     currentView.activeVersion=run.inputVersion;
     showSubmissionScope();
+    if(parent&&!['queued','running'].includes(run.status)){
+      notifyRevision();
+      currentView.expectedParent=null;
+    }
     renderRunState(run);
     if (run.status === 'queued' || run.status === 'running') {
       currentView.pollTimer = setTimeout(() => { void pollRun(runId); }, 1200);

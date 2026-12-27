@@ -4,7 +4,7 @@ CSIT998 小组项目。给定一家店、一个商品和两段日期，系统先
 
 **示例 02** 中，5 月 28 日商品只卖出 59 件，当天库存还有 96 件。6 月 1 日库存才归零。系统据此把访客下降列为初跌线索，把断货列为可能的后续影响。切换到示例 04，库存和访客数据都不可用，系统会暂缓归因。
 
-[五分钟演示与分工](docs/operator-rehearsal.md) · [两页答辩提纲](output/pdf/defense-board.pdf) · [操作说明](web/README.md) · [接口与重试](docs/diagnosis-api.md) · [实验复现](docs/reproduction.md) · [双人复核](docs/reviewer-guide.md)
+[五分钟演示与分工](docs/operator-rehearsal.md) · [两页答辩提纲](output/pdf/defense-board.pdf) · [操作说明](web/README.md) · [接口与重试](docs/diagnosis-api.md) · [实验复现](docs/reproduction.md) · [双人复核](docs/reviewer-guide.md) · [双窗口补查](docs/two-window-review.md)
 
 ## 运行与演示
 

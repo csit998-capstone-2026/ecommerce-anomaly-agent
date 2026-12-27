@@ -1,11 +1,58 @@
+import {outcomeLabels} from './business-view.js';
+
 export function publicSnapshot(data) {
   return data?.sourceDeclaration?.catalogMatch==='uci-online-retail-201109';
 }
 function sameDeclaration(a,b) {
   return ['authenticated','synthetic','provenance','catalogMatch'].every(k=>a?.[k]===b?.[k]);
 }
-export function matchesRun(id,run,version) {
-  if (!run || run.runId!==id || (version && run.inputVersion!==version)) return false;
+const runKey=/^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function validChanges(changes,scope){
+  if(!Array.isArray(changes)||!changes.length||changes.length>60)return false;
+  const keys=new Set();
+  for(const slot of changes){
+    const day=slot?.observedDate;
+    if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(Date.parse(day))||
+       new Date(day).toISOString().slice(0,10)!==day||!Object.hasOwn(names,slot.metric))return false;
+    const window=slot.window==='baseline'?scope?.baselineWindow:slot.window==='anomaly'?scope?.anomalyWindow:null;
+    if(!window||day<window.start||day>window.end)return false;
+    keys.add(day+'|'+slot.metric);
+  }
+  return keys.size===changes.length;
+}
+export function revisionAnchor(run){
+  const {runId,inputVersion,revisionNumber=0,storeId,skuId,caseId,outcome}=run;
+  return {runId,inputVersion,revisionNumber,storeId,skuId,caseId,outcome,
+    changeRatio:run.report.salesSummary.changeRatio,missing:run.supplementPlan?.total,
+    slots:(run.supplementPlan?.slots??[]).map(slot=>slot.observedDate+'|'+slot.metric)};
+}
+function fromParent(run,parent){
+  if(run.parentRunId!==parent.runId||run.revisionNumber!==parent.revisionNumber+1||
+      ['caseId','storeId','skuId'].some(key=>run[key]!==parent[key]))return false;
+  if(run.status!=='completed')return true;
+  const rev=run.report.revision,prev=rev.previous;
+  return rev.parentVersion===parent.inputVersion&&prev.changeRatio===parent.changeRatio&&
+    prev.outcome===parent.outcome&&prev.missing===parent.missing&&
+    rev.changes.every(slot=>parent.slots.includes(slot.observedDate+'|'+slot.metric));
+}
+function revisionMatches(run){
+  const {parentRunId,revisionNumber,successorRunId}=run;
+  if(successorRunId!==undefined&&(!runKey.test(successorRunId)||successorRunId===run.runId||successorRunId===parentRunId))return false;
+  const link=run.report?.revision;
+  if(parentRunId===undefined)return revisionNumber===undefined&&link===undefined;
+  if(!runKey.test(parentRunId)||parentRunId===run.runId||!Number.isSafeInteger(revisionNumber)||revisionNumber<1)return false;
+  if(run.status!=='completed')return link===undefined;
+  return link?.parentRunId===parentRunId&&link.sequence===revisionNumber&&
+    /^[0-9a-f]{64}$/.test(link.parentVersion)&&link.parentVersion!==run.inputVersion&&
+    Object.hasOwn(outcomeLabels,link.previous?.outcome)&&
+    (link.previous.changeRatio===null||Number.isFinite(link.previous.changeRatio))&&
+    Number.isSafeInteger(link.previous.missing)&&validChanges(link.changes,run.report.diagnosisCase)&&
+    link.previous.missing>=link.changes.length;
+}
+
+export function matchesRun(id,run,version,parent=null) {
+  if (!run || run.runId!==id || (version && run.inputVersion!==version) || !revisionMatches(run)) return false;
+  if (parent&&!fromParent(run,parent))return false;
   if (run.status!=='completed') return ['queued','running','cancelled','failed'].includes(run.status);
   const report=run.report,scope=report?.diagnosisCase,view=run.dashboard?.run;
   if (!report||!scope||!view||report.runId!==id||!run.inputVersion||

@@ -48,3 +48,21 @@
  #supplement-form summary { padding:12px; }
  #review-panel button { width:100%; }
 }
+.revision-check-row{display:flex;align-items:center;gap:5px 14px;justify-content:flex-end;flex-wrap:wrap;color:var(--secondary);font-size:13px}
+.revision-check-row span:not(:empty){flex:1 1 200px;line-height:1.6}
+#review-panel #revision-check{background:transparent;color:#2253a8;border-color:transparent;font-size:13px;padding:7px 3px}
+#review-panel #revision-check:hover{text-decoration:underline}
+.held-review{padding:13px 16px;border:1px solid #e8d5b4;border-radius:12px;background:#fffaf1;margin:10px 0}
+.held-review summary,.held-review>strong{font-weight:650;color:#774a19}
+.held-review summary{cursor:pointer;line-height:1.5;padding:9px 0}
+.held-review ul{display:grid;max-height:200px;overflow:auto;padding:0;margin:9px 0;list-style:none}
+.held-review li{display:flex;align-items:center;gap:8px 16px;justify-content:space-between;flex-wrap:wrap;padding:7px 0;border-top:1px solid #ebddc4}
+.held-review li strong{font-weight:600;font-size:13px;color:#785321}
+.held-review button{margin-top:6px}
+.draft-time{display:flex;flex-wrap:wrap;gap:2px 14px}
+#review-panel #carry-draft:disabled{cursor:not-allowed}
+@media(max-width:540px){
+  .held-review{padding:10px 12px}
+  .held-review button{width:100%}
+  #revision-recover{max-width:100%;white-space:normal}
+}

@@ -68,6 +68,8 @@ curl -sS -H 'Content-Type: application/json' -H "Idempotency-Key: $key" \
 
 ### 补查的两次提交
 
+**并发复核**　`202` 仅确认受理。页面暂存提交时的草稿及子任务关联，直到读到匹配的已完成子报告才清除所提交的那一版。若返回 `409 HAS_SUCCESSOR`，读取原报告的 `successorRunId`，按需跟进已经受理的复核。浏览器在同源页面间只传固定更新信号。信号仅触发 GET。未提交草稿只存在于各自页面，明确点击才带入直接子版仍缺的项目。详见[演练](two-window-review.md)。
+
 只补本次 `supplementPlan.slots` 列出的指标和日期。冲突需查源，不能靠补一条记录覆盖有效值。每批至多 60 项，任一不合法则整批拒绝。超过 366 天的窗口请整理原表后重新导入。
 
 1. 以原任务版本作为 `X-Input-Version`，将下方示例正文发给预览接口。本例只适用于 `GET /api/datasets/examples/gap` 产生的原任务。
