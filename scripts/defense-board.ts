@@ -9,7 +9,9 @@ import {sourceSnapshot} from '../eval/source-snapshot.ts';
 import {studyModel} from '../web/operator-review.js';
 
 type Cell=string|number;
-type View={
+import {marketViews} from './market-views.ts';
+
+export type View={
   id:string;condition:string;heading:string;scope:string;method:string;source:string;
   columns:string[];rows:Cell[][];axis:number;base:number;pick:number;lower?:boolean;max?:number;
   takeaway:string;caveat:string;details?:Cell[][];kind:string;
@@ -49,6 +51,8 @@ export async function boardData(read=readReviewInput){
     sources[key]=hash('sha256',await result(key));
   }
   assert.equal(sources['operator-index-v5'],'96fbf7050504e93cd86cec6f29ef82849be89309fb19ee7d0b3c2e309a8f66bc');
+  const market=await marketViews(once,code.sourceSha256);
+  Object.assign(sources,market.sources);
   const digest=hash('sha256',JSON.stringify(sources));
   const modules:Section[]=[
     {id:'m1',name:'调度与修复',short:'调度',owner:'Yan Zhuo',views:[]},
@@ -162,6 +166,8 @@ export async function boardData(read=readReviewInput){
         ' 组少查，'+stats.ties+' 组相同，'+stats.losses+' 组多查。',
       caveat:'屏蔽和恢复的是真实交易汇总中的已知值。原本未知的 537 个日期未填零。该试验只验证筛查与工作量，不能验证异常原因。'});
   }
+  m4!.views.push(...market.m4);
+  m5!.views.push(...market.m5);
   return {schema:'operator-defense-v1',digest,sources,modules};
 }
 

@@ -6,7 +6,9 @@ import {boardData,renderBoard} from '../scripts/defense-board.ts';
 
 test('R236: a damaged source binary or protocol cannot produce a complete board',async()=>{
   for(const suffix of ['operator-index-v4.json','operator-index-v5.json','repair-study.json','completion-study.json','packet-study.json',
-    'paired-routing-study.json','paired-routing.md','context-packet.ts']){
+    'paired-routing-study.json','paired-routing.md','context-packet.ts',
+    'market-development.json','market-confirmation.json','market-manifest.json','market-http.json',
+    'market/generate.ts','market/robust.ts','market/judge.ts','market/methods.ts','market-http.ts']){
     await assert.rejects(boardData(async path=>{
       const bytes=await readReviewInput(path);
       return path.endsWith(suffix)?Buffer.concat([bytes,Buffer.from(' ')]):bytes;
@@ -68,6 +70,20 @@ test('R237–239: display the exact paired comparison and expose regressions, ne
   assert.deepEqual(two(5,'budget-4'),[3831,3776]);
   assert.deepEqual(two(5,'days-all'),[1605,1467]);
   assert.deepEqual(two(5,'days-recentEdges'),[275,276]);
+  assert.deepEqual(two(4,'market-timeline'),[911,956]);
+  assert.deepEqual(two(4,'market-low'),[280,280]);
+  assert.deepEqual(two(4,'market-high'),[328,357]);
+  assert.deepEqual(two(4,'market-criteria'),[950,980]);
+  assert.deepEqual(two(4,'market-stability'),[950,960]);
+  assert.match(get(4,'market-stability').kind,/未启用/);
+  assert.deepEqual(two(5,'market-2'),[759,782]);
+  assert.deepEqual(two(5,'market-4'),[18505,17807]);
+  for(const [module,condition] of [[4,'market-timeline'],[4,'market-stability'],[5,'market-2'],[5,'market-4']] as const){
+    const view=get(module,condition);
+    assert.equal(view.details!.length,13);
+    for(const [col,index] of [[2,view.base],[3,view.pick]] as const)
+      assert.equal(view.details!.reduce((n,r)=>n+Number(r[col]),0),view.rows[index]![1]);
+  }
 });
 
 test('R240–243: deterministic single-file output contains nothing requiring an HTTP service',async()=>{

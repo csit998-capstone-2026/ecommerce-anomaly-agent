@@ -28,7 +28,8 @@ npm run verify:full
 2. `check:release` 比对归档、参考预测、证据来源、五项改进、关联实验和离线页面。部分研究会执行真实 HTTP 读取或重新跑计算。此命令不重新等待长时试验，也不重新生成浏览器截图。[实际清单](../scripts/check-release.ts)
 3. `verify:full` 运行单元与集成测试、早期回归、固定和加强实验，最后启动真实服务并用 Chromium 完成端到端测试。常规验收不包含重测墙钟时延或授权店铺验证。仅希望快速验证可以用 `npm run verify`，它把扩展实验换为固定模拟集评分。
 4. 两条验收命令各自在仓库 `dist/` 下生成独立副本，沿用上层已安装的模块。不会导入 `data/local/`。核对副本和输入指纹，遇到源文件变化即停止。可捕获的成功与失败都会清理本次副本。强制终止可能留下 `dist/verify-*` 目录。脚本不需要 Git 历史，不会自动提交任何文件。CI 的本地配置不代表远端已经执行。
-5. `npm run check:operator` 检查五模块实验来源和现有对照。完整重新运行当前诊断和固定对照用 `npm run reproduce:operator`。包括 960 份压力集及 288 份已知回归，需等待数分钟。按真实商品配置数解释样本量。
+5. `npm run check:operator` 检查五模块实验来源和现有对照。完整重新运行当前诊断和固定对照用 `npm run reproduce:operator`。包括 960 份压力集及 288 份已知回归，需等待数分钟。按商品配置数解释样本量。
+6. [含下单波动的独立生成试验](market-review.md)可用 `node scripts/market-study.ts --reproduce` 逐条复算。`check:release` 已包含该组存档检查和默认报价的 39 个接口回放。
 
 ### 当前改进的细分复核
 

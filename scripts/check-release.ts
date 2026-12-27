@@ -4,6 +4,8 @@ import {isolated,runStage,snapshot} from './verify-clean.ts';
 // These are read-only checks. Timing samples and first observations are not regenerated.
 export const checks=[
   ['scripts/check-public-versions.ts'],
+  ['scripts/market-study.ts','--check'],
+  ['scripts/market-http.ts','--reproduce'],
   ['scripts/check-rehearsal.ts','--historical'],
   ['scripts/operator-roundtrip-reference.ts','--reproduce'],
   ...['confirmation','check-operator','export-walkthrough','defense-board',

@@ -12,7 +12,7 @@ function el(tag,text,css){
 }
 const format=x=>typeof x==='number'?x.toLocaleString('zh-CN',{maximumFractionDigits:4}):x;
 const ref=id=>'eval/results/'+id+'.json';
-const commands={'repair-study':'node scripts/repair-study.ts --check','completion-study':'node scripts/completion-study.ts --check',
+const commands={'market-confirmation':'node scripts/market-study.ts --reproduce','repair-study':'node scripts/repair-study.ts --check','completion-study':'node scripts/completion-study.ts --check',
   'packet-study':'node scripts/packet-study.ts --check','paired-routing-study':'node scripts/paired-routing-study.ts --check'};
 const labelHeader=(v)=>['情景','条件数',v.rows[v.base][0],v.rows[v.pick][0],'改动后未答对'];
 const codeOf=n=>'M'+(n+1);
@@ -144,7 +144,7 @@ function paper(){
   const titles=['从任务执行到证据选择','从异常排序到定向补查'];
   const notes=[
     '分别比较相同输入下的故障恢复、证据覆盖与工具选路成本。',
-    'M4 与 M5 共用 48 个模拟商品的 20 种情景。两组结果不能相加。'];
+    '先看 48 个商品的规则情景，再用另 96 个商品检验下单波动。分开报告两组结果。'];
   const edges=[
     '94 组无法可靠恢复的条件全部隔离。当前四节点图没有观察到关键路径加速。',
     '在 16 Token 下三种方法都无法同时保留双方证据。引用覆盖无法替代回答质量。',
@@ -174,8 +174,10 @@ function paper(){
       const part=el('section');
       part.append(el('h2','合并效果与证据边界'),el('p','原流程的正确决定为 '+combined.rows[0][1]+
         ' / 960，两项改动合用后为 '+combined.rows[3][1]+' / 960。'+combined.caveat),
+        el('p','随机下单的 1,248 例另算。M4 同读六项时答对 911 → 956 例。M5 最多补查 4 次，两种顺序都答对 950 例，均有 114 次错误强判断。自适应少读 26 次。'),
+        el('p',ref('market-confirmation'),'ref'),
         el('p','以上数据来自内部合成、受控故障与公开交易回放。重复条件不增加独立商品数。没有真实店铺的根因标签或线上收益数据。'),
-        el('p','逐条件数据见 offline/defense-board.html。切换条件后可导出完整表格，按 SHA-256 与仓库中的原始数据比对。','notes'),
+        el('p','复核条件与逐项来源见 offline/defense-board.html。','notes'),
         el('p','公开交易来源为 Chen, D. (2015), Online Retail, UCI · DOI 10.24432/C5BW33 · CC BY 4.0。','notes'));
       sheet.append(part);
     }

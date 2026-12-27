@@ -71,6 +71,9 @@ test('R236–243: every comparison is usable without a service, on mobile, with 
   assert.match(printed,/最多补查 4 次/);
   assert.match(printed,/5 个模拟商品/);
   assert.match(printed,/operator-study-first/);
+  assert.match(printed,/1,?248/);
+  assert.match(printed,/114/);
+  assert.match(printed,/market-confirmation/);
   assert.doesNotMatch(printed,/分组错位|paired-merged/);
   const bytes=await p.pdf({preferCSSPageSize:true,printBackground:true});
   assert.equal(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length,2);
