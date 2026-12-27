@@ -66,3 +66,31 @@ export function filledChecklist(api,scope,fields,result){
     JSON.stringify(parsed.fills)!==JSON.stringify(expected))throw refusal();
   return csv;
 }
+
+// The server usually reports a content length. Bound actual decoded bytes as
+// they arrive even without a length and cancel the stream on the first excess.
+export async function boundedRecord(res,limit=32*1048576){
+  const reader=res.body?.getReader();
+  if(!reader)throw refusal();
+  const excessive=()=>Error('报告过大，请改用原有补查清单。');
+  const encoded=res.headers.get('content-encoding');
+  const length=(!encoded||encoded==='identity')&&res.headers.get('content-length');
+  const chunks=[];
+  let total=0,done=false;
+  try{
+    if(length&&Number(length)>limit)throw excessive();
+    while(!done){
+      const part=await reader.read();done=part.done;
+      if(done)break;
+      total+=part.value.byteLength;
+      if(total>limit)throw excessive();
+      if(part.value.byteLength)chunks.push(part.value);
+    }
+    if(!total)throw Error('报告内容为空，请检查连接。');
+    if(length&&Number(length)!==total)throw Error('报告接收不完整，请重新核对。');
+    return new Blob(chunks);
+  }finally{
+    if(!done)await reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+}

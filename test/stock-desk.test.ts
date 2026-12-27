@@ -84,3 +84,24 @@ test('I25 retain decimal prices exactly and reject a value that would silently r
   for(const value of ['298.0100000000000000001','7999999999999999.49','0.00000000000000000000000000000000000000000000107'+'0'.repeat(4)])
     assert.throws(()=>convert(value));
 });
+
+test('I30 bound response bytes before holding an entire oversized record in memory',async()=>{
+  const {boundedRecord}=await import('../scripts/stock-desk/contract.js');
+  let releases=0;
+  const make=(chunks:number[],headers?:Record<string,string>)=>{
+    const entries=chunks.map(n=>new Uint8Array(n));
+    return new Response(new ReadableStream({
+      pull(c){const b=entries.shift();if(b)c.enqueue(b);else c.close()},
+      cancel(){releases++}
+    },{highWaterMark:0}),{headers});
+  };
+  assert.equal((await boundedRecord(make([2,1,4]),7)).size,7);
+  assert.equal((await boundedRecord(make([2,1,4],{'content-length':'100','content-encoding':'gzip'}),7)).size,7);
+  await assert.rejects(boundedRecord(make([3,2,4,1]),8),/过大/);
+  await assert.rejects(boundedRecord(make([3,3,5,2],{'content-length':'6'}),6),/过大/);
+  await assert.rejects(boundedRecord(make([1],{'content-length':'512'}),6),/过大/);
+  assert.equal(releases,3);
+  await assert.rejects(boundedRecord(make([]),5),/为空/);
+  await assert.rejects(boundedRecord(new Response(null),5));
+  await assert.rejects(boundedRecord(make([3],{'content-length':'6'}),6),/不完整/);
+});
