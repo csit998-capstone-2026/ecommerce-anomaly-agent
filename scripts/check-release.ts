@@ -29,6 +29,7 @@ export const checks=[
   ['scripts/retry-audit.ts','--check'],
   ['scripts/retry-display.ts','--check'],
   ['scripts/round-study.ts','--check'],
+  ['scripts/allocation-study.ts','--check'],
   ['scripts/round-http.ts','--check'],
   ['scripts/round-reader.ts','--check'],
   // This also replays the 240-store HTTP run. Reuse the same distinct tasks.

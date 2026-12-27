@@ -22,7 +22,7 @@ test('delivery verification covers all five mechanisms, archived results and bot
     'scripts/visitor-study.ts --check','scripts/visitor-coverage.ts --check','scripts/inflight-recovery.ts --check',
     'scripts/desk-contention.ts --check','scripts/ledger-publication.ts --check',
     'scripts/retry-study.ts --check','scripts/retry-audit.ts --check','scripts/retry-display.ts --check',
-    'scripts/round-study.ts --check','scripts/round-http.ts --check',
+    'scripts/round-study.ts --check','scripts/allocation-study.ts --check','scripts/round-http.ts --check',
     'scripts/round-reader.ts --check','scripts/round-preservation.ts --reproduce'])
     assert.ok(calls.find(c=>c.join(' ')===command),command);
 });

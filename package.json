@@ -14,6 +14,7 @@
     "repeat:contention": "node scripts/desk-contention.ts --repeat",
     "doctor": "node scripts/desk-check.ts",
     "desk": "node scripts/followup/start.ts",
+    "check:selection": "node scripts/allocation-study.ts --check",
     "demo:rounds": "node scripts/round-http.ts --demo",
     "check:rounds": "node scripts/round-study.ts --check && node scripts/round-http.ts --check && node scripts/round-reader.ts --check && node scripts/round-preservation.ts --check",
     "reproduce:rounds": "node scripts/round-study.ts --check && node scripts/round-http.ts --check && node scripts/round-reader.ts --check && node scripts/round-preservation.ts --reproduce",
