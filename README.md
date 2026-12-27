@@ -97,6 +97,7 @@ npm run verify:full
 |---|---|
 | `npm run verify` | 快速验收，覆盖单元、常规回归、固定评测、HTTP 和浏览器 |
 | `npm run review:questions -- 报告.json 交接.html` | 用已下载报告创建只在本机打开的双项复核页，包含经营数据 |
+| `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |
 | `npm run check:operator` | 复核五模块实验的当前版本和索引 |
 | `npm run reproduce:operator` | 重新执行 960 例及 288 例多组对照，核对逐案例结果 |
 | `npm run eval:extended` | 研究用，重算主表和加强实验，更新工作目录内的结果。保留原交付请使用验收命令 |

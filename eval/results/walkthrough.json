@@ -1,7 +1,7 @@
 {
   "schema": "operator-tour-1",
   "source": {
-    "application": "11b3fe28871e41af7d0114b068d6e8854eff9bf6a0b56f47aee54359fcd6c555",
+    "application": "25a534583755f325f444fa93b4883bc020863411a4ffa691ba13eda72cfc5cdb",
     "files": {
       "specs/002-operator-reliability/software-tour.md": "4a7a080a7f6729b0950166a5e14c10423dc225b69a67df7fa566b32da57012e2",
       "scripts/export-walkthrough.ts": "1d6034f3fa2158139d0790d6dd02e79e42523dc7ecd832d5b414362769941200",
@@ -31,7 +31,7 @@
       "title": "销量下降，库存何时归零？",
       "section": "经营诊断",
       "caption": "55479e02021d3c41bfdd7604b04a79d5cc565ab6486d7b1e6ba4809576a5bf10",
-      "image": "c6d50c80cf9697478977994937ffb8cb3ae3ff95c38265f42d7865c01681db6b"
+      "image": "e801d15cca3cfe0039d9f89d31efdef233a37364372c0f096a8e52538b852b2a"
     },
     {
       "title": "用两天的记录交叉核对",
@@ -55,19 +55,19 @@
       "title": "降幅很大也可以暂不归因",
       "section": "补查复核",
       "caption": "eb75a3b7d172f6824424589adbdcee5e4c1d2e197209559562b1e4eaa0937de4",
-      "image": "b8bde527f8f3e105c33ae43888e41dd158cc449a8b6a7661674ac5f9dabcca31"
+      "image": "4cb75cd0fba020b933945d2d4b373c9fc8bb6f6b1f8751dd3887425794d55106"
     },
     {
       "title": "订单没少，为什么少卖了？",
       "section": "补查复核",
       "caption": "65a1fc0d1f04d448f7dbfc7c49c7815982af054f398d5490653a117a8155e544",
-      "image": "05a385a78ad03ec6d998a8df12b96cfb98d28cf4a0f66598bd6e27ca50024095"
+      "image": "4aff315cafdd467039a137c47828900cbb19d18c2890f2b7b77493e029e3e481"
     },
     {
       "title": "起跌日究竟缺哪一项？",
       "section": "补查复核",
       "caption": "6ab7905370ccf1a79cd804f5f6aaac1d7033f75b124f0a9f3956b0073e99a864",
-      "image": "83e1693b5d3771e8744329a511583417bccdca8607a3bd14d2cb3093f804bf4c"
+      "image": "3e915d4a20504d708e9a0b9a461997eeeb63a088dd892c39bea5609374f9edd6"
     },
     {
       "title": "先预览，再确认",
@@ -79,13 +79,13 @@
       "title": "补查后，先核对转化下降",
       "section": "补查复核",
       "caption": "6743d3a03d8e880f65a0c0bbe8fb7a0d674c050537815752a28dcd03848e7978",
-      "image": "5eff987dde6103ff969d19bac4b484a9789db1373f1d8538de8765968ebdf02f"
+      "image": "2c43a56c5563cf8098a051148f298668e6cfcfee84d7d3d7c53fa65b60fdc5d2"
     },
     {
       "title": "一次重试会多跑一次吗？",
       "section": "补查复核",
       "caption": "fb1b592a74c20969c291f33f20eac5303efe66c571208f366c9c1bd3aa97602e",
-      "image": "ee9af1a013e24c733c07dc19fe78b8d22c912395906b69607cdcd74dbc671200"
+      "image": "9ba1eb7a46ca37b0514ad12cd0be01282394c611440f749da981328a7852f9b4"
     },
     {
       "title": "哪一条历史记录会改变初跌日？",
@@ -97,7 +97,7 @@
       "title": "真实交易能验证到哪一步？",
       "section": "补查复核",
       "caption": "4dc2494e505be43cb305c4e2d22a6c3192a4c527935ceee3e6bf6e5e276343cd",
-      "image": "f5f5c7312d8f6de8b0528343c8ffc2fa861a708ab42ab0de1ccada17d9123d9f"
+      "image": "c6b12af714810337dd49cd128c74e8e319c7daf8c5f98104b2e154783cba20f6"
     },
     {
       "title": "从五个模块选择一项复现",
@@ -166,5 +166,5 @@
       "image": "375269c43edf4626642a86e084e5dbbf1589f3f4afba6323e0be350898a6cccf"
     }
   ],
-  "digest": "e1ec26e312bb721cb794d335c28721a4d7875a0004156d6e5a461e23e8144362"
+  "digest": "3804bbcd61f844c93601ecd100c96ea1f66d44d3b359996c30cccc8267ceab13"
 }

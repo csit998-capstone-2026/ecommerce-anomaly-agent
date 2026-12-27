@@ -40,6 +40,7 @@ npm run verify:full
 |---|---|
 | `chain-study` | [1,608 个任务](chain.md)的重复受理、修复、正文预算与追问。单例用 `npm run demo:paths` |
 | `barrier-study` | 首次核对拒绝、备用路径需审批时，两类接口是否在两次读取后停止 |
+| `workbench-study` | [工作台接口与双项证据](workbench-study.md)的批量重放，按组复核报告、引用和适配器计数 |
 | `runtime-comparison` | [14 组归档](../eval/archive/review-r372/README.md)和 10 组常规实验。确认诊断结果与减少的底层调用 |
 | `repair-study`、`concurrency-study` | 真实只读链路中的受控缺行、错误路径、共享、取消、版本冲突、迟到与名额回收 |
 | `packet-study`、`focused-study` | 完整 JSON 证据正文的预算和回查、限制两条引用时的取舍 |

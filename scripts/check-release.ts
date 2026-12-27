@@ -6,6 +6,7 @@ export const checks=[
   ['scripts/check-public-versions.ts'],
   ['scripts/market-study.ts','--check'],
   ['scripts/market-http.ts','--reproduce'],
+  ['scripts/workbench-study.ts','--check'],
   ['scripts/sales-mix-study.ts','--check'],
   ['scripts/runtime-comparison.ts','--check'],
   ['scripts/barrier-study.ts','--check'],

@@ -15,6 +15,7 @@
     "review:cases": "node scripts/reviewers.ts",
     "demo:api": "node examples/diagnosis-flow.ts",
     "demo:paths": "node scripts/chain-study.ts --demo",
+    "check:workbench": "node scripts/workbench-study.ts --check",
     "check:paths": "node scripts/chain-study.ts --check",
     "demo:offline": "node scripts/export-walkthrough.ts",
     "demo:review": "node scripts/confirmation-view.ts",
