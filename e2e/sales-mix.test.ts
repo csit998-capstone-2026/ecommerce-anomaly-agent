@@ -128,3 +128,18 @@ test('R368/R372: warn when weekday and availability selection reverses direction
     await fits();
   }
 });
+
+test('R372: a positive change in the accessible subset cannot clear an unresolved case',async t=>{
+  const {p,call,panel,importFile,expand,fits}=await session(t);
+  const id=await importFile('examples/market-reversal.json');
+  const txt=await expand();
+  assert.match(txt,/可比日与全期日均销量的变化方向不同/);
+  assert.match(txt,/多卖 6\.50 件/);
+  assert.match(txt,/302\.50 件.*309\.00 件/s);
+  assert.ok(txt.includes('8/14 天'));
+  await panel.locator('.mix-detail>summary').click();
+  assert.equal(await panel.locator('.mix-days li').count(),6);
+  assert.equal(await p.locator('#result-overview').getAttribute('data-outcome'),'uncertain');
+  assert.equal((await call('/api/runs/'+id+'/report')).data.outcome,'uncertain');
+  await fits();
+});
