@@ -62,6 +62,8 @@ npm run demo
 
 **故障演示**　运行 `npm run demo:paths`，在同一个商品上比较销量缺行后允许扫描和需要审批的两种结果。用 `npm run check:paths` 重放 1,608 个本机任务。每档预算的 115 对可恢复故障中，76 对减少读取，39 对持平。详见[工具、恢复和追问的联合复核](docs/chain.md)。
 
+**同价重试**　打开[库存读取推演](offline/retry-review.html)，把编号从 20 换到 21，再调高 C 的报价。确认批每种条件 20,480 次模拟请求。新方案在同组共同故障时多成功 118 次，独立故障时少成功 28 次，两种条件均无单次加价。正式服务仍只提供索引和扫描。[算法、费用和反例](docs/retry-budget.md)。
+
 **首个方向能解释全部下降吗**　打开[单一解释复核页](offline/direction-review.html)，选「期末连续缺货」。原报告先查访客，试算只能补回 124 件缺口中的约 56.72 件，还需要核对库存。跟进版工作台也可直接展开复核。[3,240 例对照实验](docs/direction-review.md)中，定向复核减少了错误强判断，漏答却多了 79 例。保留原判断，仅按需展示提醒。
 
 ## 诊断实验结果
@@ -111,6 +113,7 @@ npm run verify:full
 | `npm run review:questions -- 报告.json 交接.html` | 用已下载报告创建只在本机打开的双项复核页，包含经营数据 |
 | `npm run check:visitors` | [访客试算](docs/visitor-recovery.md)的开发与确认重算，核对正常查询下哪些报告可算 |
 | `npm run check:workbench` | [1,596 份报告与 8,664 次两项对照](docs/workbench-study.md)的完整接口复核，包含复用、错版与过期重试 |
+| `npm run check:retry` | 重算备用路径报价、分配、模拟成败及配对区间，核对演示页 |
 | `npm run check:operator` | 复核五模块实验的当前版本和索引 |
 | `npm run demo:rounds` | 临时服务演示两组清单、同版复用和响应丢失 |
 | `npm run check:rounds` | 重算选品顺序，核对离线阅读器及已保存的记录 |

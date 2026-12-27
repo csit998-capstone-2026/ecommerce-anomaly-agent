@@ -20,6 +20,7 @@ test('delivery verification covers all five mechanisms, archived results and bot
   for(const command of ['scripts/check-rehearsal.ts --historical','scripts/check-rehearsal.ts',
     'scripts/operator-records.ts --check','scripts/fixed-study.ts --check','scripts/fixed-demo.ts --check',
     'scripts/visitor-study.ts --check','scripts/visitor-coverage.ts --check','scripts/inflight-recovery.ts --check',
+    'scripts/retry-study.ts --check','scripts/retry-audit.ts --check','scripts/retry-display.ts --check',
     'scripts/round-study.ts --check','scripts/round-http.ts --check',
     'scripts/round-reader.ts --check','scripts/round-preservation.ts --reproduce'])
     assert.ok(calls.find(c=>c.join(' ')===command),command);
