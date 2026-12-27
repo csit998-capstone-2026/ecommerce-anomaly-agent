@@ -1,0 +1,1112 @@
+{
+  "batch": "confirmation",
+  "plan": "4847e5762f07517ff9e8293c1865d99f4e386c37761ee6d40d5e0c1274c4b32f",
+  "raw": "7d769fff03880600725e7edcb04079e9fefc3166ab25c1de762ec2aa3fb8577f",
+  "selectionSource": "543f38bff81eefba97398510ad0f3b98d37ca629d44828dc5a1ebbda1a7baef4",
+  "ticksPerItem": 10000000,
+  "results": {
+    "mix": {
+      "1": {
+        "n": 240,
+        "eligible": 6095,
+        "all": 12878868154644,
+        "excluded": 2440034181056,
+        "scores": {
+          "volume": {
+            "n": 240,
+            "covered": 1800760001648,
+            "observed": 367024,
+            "active": 115,
+            "shared": 240
+          },
+          "ratio": {
+            "n": 240,
+            "covered": 1394968637792,
+            "observed": 145239,
+            "active": 237,
+            "shared": 36
+          },
+          "minimum": {
+            "n": 240,
+            "covered": 2649647474404,
+            "observed": 307140,
+            "active": 205,
+            "shared": 130
+          },
+          "votes": {
+            "n": 240,
+            "covered": 2457178457016,
+            "observed": 315570,
+            "active": 181,
+            "shared": 151
+          },
+          "median": {
+            "n": 240,
+            "covered": 2261542440568,
+            "observed": 300616,
+            "active": 164,
+            "shared": 121
+          },
+          "trimmed": {
+            "n": 240,
+            "covered": 2570699819660,
+            "observed": 308988,
+            "active": 194,
+            "shared": 135
+          },
+          "recent": {
+            "n": 240,
+            "covered": 1723188755460,
+            "observed": 294034,
+            "active": 121,
+            "shared": 102
+          },
+          "stable": {
+            "n": 240,
+            "covered": 2649647474404,
+            "observed": 307140,
+            "active": 205,
+            "shared": 130
+          },
+          "upper": {
+            "n": 240,
+            "covered": 3417277894596,
+            "observed": 260120,
+            "active": 240,
+            "shared": 81
+          }
+        }
+      },
+      "3": {
+        "n": 240,
+        "eligible": 6095,
+        "all": 12878868154644,
+        "excluded": 2440034181056,
+        "scores": {
+          "volume": {
+            "n": 720,
+            "covered": 4235401773748,
+            "observed": 819508,
+            "active": 336,
+            "shared": 720
+          },
+          "ratio": {
+            "n": 720,
+            "covered": 3550462436880,
+            "observed": 380230,
+            "active": 672,
+            "shared": 180
+          },
+          "minimum": {
+            "n": 720,
+            "covered": 5194385795568,
+            "observed": 670331,
+            "active": 510,
+            "shared": 444
+          },
+          "votes": {
+            "n": 720,
+            "covered": 5061434502552,
+            "observed": 684272,
+            "active": 469,
+            "shared": 486
+          },
+          "median": {
+            "n": 720,
+            "covered": 4677501446524,
+            "observed": 661954,
+            "active": 434,
+            "shared": 420
+          },
+          "trimmed": {
+            "n": 720,
+            "covered": 5093630579964,
+            "observed": 681497,
+            "active": 473,
+            "shared": 458
+          },
+          "recent": {
+            "n": 720,
+            "covered": 4998687882624,
+            "observed": 664147,
+            "active": 417,
+            "shared": 421
+          },
+          "stable": {
+            "n": 720,
+            "covered": 5193892101992,
+            "observed": 665471,
+            "active": 513,
+            "shared": 440
+          },
+          "upper": {
+            "n": 720,
+            "covered": 7201592598176,
+            "observed": 561486,
+            "active": 720,
+            "shared": 320
+          }
+        }
+      },
+      "5": {
+        "n": 240,
+        "eligible": 6095,
+        "all": 12878868154644,
+        "excluded": 2440034181056,
+        "scores": {
+          "volume": {
+            "n": 1200,
+            "covered": 5771899810920,
+            "observed": 1114031,
+            "active": 522,
+            "shared": 1200
+          },
+          "ratio": {
+            "n": 1200,
+            "covered": 4792379690800,
+            "observed": 611423,
+            "active": 951,
+            "shared": 405
+          },
+          "minimum": {
+            "n": 1200,
+            "covered": 6647652550244,
+            "observed": 901960,
+            "active": 759,
+            "shared": 767
+          },
+          "votes": {
+            "n": 1200,
+            "covered": 6522207284196,
+            "observed": 894176,
+            "active": 733,
+            "shared": 783
+          },
+          "median": {
+            "n": 1200,
+            "covered": 6072793925424,
+            "observed": 895519,
+            "active": 660,
+            "shared": 735
+          },
+          "trimmed": {
+            "n": 1200,
+            "covered": 6666772030924,
+            "observed": 923359,
+            "active": 713,
+            "shared": 797
+          },
+          "recent": {
+            "n": 1200,
+            "covered": 6929806481080,
+            "observed": 906607,
+            "active": 683,
+            "shared": 757
+          },
+          "stable": {
+            "n": 1200,
+            "covered": 6540766524024,
+            "observed": 874032,
+            "active": 773,
+            "shared": 735
+          },
+          "upper": {
+            "n": 1200,
+            "covered": 9015093044852,
+            "observed": 696802,
+            "active": 1200,
+            "shared": 515
+          }
+        }
+      }
+    },
+    "spike": {
+      "1": {
+        "n": 240,
+        "eligible": 7211,
+        "all": 6829978733328,
+        "excluded": 1128559500764,
+        "scores": {
+          "volume": {
+            "n": 240,
+            "covered": 823730148292,
+            "observed": 424547,
+            "active": 49,
+            "shared": 240
+          },
+          "ratio": {
+            "n": 240,
+            "covered": 1234584458164,
+            "observed": 141616,
+            "active": 223,
+            "shared": 21
+          },
+          "minimum": {
+            "n": 240,
+            "covered": 1985858461808,
+            "observed": 278546,
+            "active": 174,
+            "shared": 65
+          },
+          "votes": {
+            "n": 240,
+            "covered": 1614621111016,
+            "observed": 300894,
+            "active": 132,
+            "shared": 87
+          },
+          "median": {
+            "n": 240,
+            "covered": 1719167058220,
+            "observed": 286441,
+            "active": 140,
+            "shared": 69
+          },
+          "trimmed": {
+            "n": 240,
+            "covered": 1882626695732,
+            "observed": 288923,
+            "active": 155,
+            "shared": 70
+          },
+          "recent": {
+            "n": 240,
+            "covered": 401629917052,
+            "observed": 328806,
+            "active": 23,
+            "shared": 89
+          },
+          "stable": {
+            "n": 240,
+            "covered": 1989206622576,
+            "observed": 275803,
+            "active": 176,
+            "shared": 64
+          },
+          "upper": {
+            "n": 240,
+            "covered": 2691150011952,
+            "observed": 204852,
+            "active": 240,
+            "shared": 40
+          }
+        }
+      },
+      "3": {
+        "n": 240,
+        "eligible": 7211,
+        "all": 6829978733328,
+        "excluded": 1128559500764,
+        "scores": {
+          "volume": {
+            "n": 720,
+            "covered": 1690037637284,
+            "observed": 1024238,
+            "active": 117,
+            "shared": 720
+          },
+          "ratio": {
+            "n": 720,
+            "covered": 2531260300712,
+            "observed": 427049,
+            "active": 433,
+            "shared": 147
+          },
+          "minimum": {
+            "n": 720,
+            "covered": 3485882049716,
+            "observed": 643524,
+            "active": 396,
+            "shared": 231
+          },
+          "votes": {
+            "n": 720,
+            "covered": 3190470935792,
+            "observed": 630816,
+            "active": 336,
+            "shared": 236
+          },
+          "median": {
+            "n": 720,
+            "covered": 3112547485372,
+            "observed": 664854,
+            "active": 324,
+            "shared": 248
+          },
+          "trimmed": {
+            "n": 720,
+            "covered": 3437672308180,
+            "observed": 688103,
+            "active": 356,
+            "shared": 258
+          },
+          "recent": {
+            "n": 720,
+            "covered": 1996624454524,
+            "observed": 780841,
+            "active": 143,
+            "shared": 337
+          },
+          "stable": {
+            "n": 720,
+            "covered": 3477562119284,
+            "observed": 590924,
+            "active": 411,
+            "shared": 199
+          },
+          "upper": {
+            "n": 720,
+            "covered": 5052036064168,
+            "observed": 400114,
+            "active": 719,
+            "shared": 118
+          }
+        }
+      },
+      "5": {
+        "n": 240,
+        "eligible": 7211,
+        "all": 6829978733328,
+        "excluded": 1128559500764,
+        "scores": {
+          "volume": {
+            "n": 1200,
+            "covered": 2545918970440,
+            "observed": 1452452,
+            "active": 201,
+            "shared": 1200
+          },
+          "ratio": {
+            "n": 1200,
+            "covered": 2802138005620,
+            "observed": 684621,
+            "active": 493,
+            "shared": 336
+          },
+          "minimum": {
+            "n": 1200,
+            "covered": 4178979745968,
+            "observed": 931764,
+            "active": 548,
+            "shared": 489
+          },
+          "votes": {
+            "n": 1200,
+            "covered": 3912460388436,
+            "observed": 788171,
+            "active": 520,
+            "shared": 390
+          },
+          "median": {
+            "n": 1200,
+            "covered": 3760809113148,
+            "observed": 995124,
+            "active": 449,
+            "shared": 543
+          },
+          "trimmed": {
+            "n": 1200,
+            "covered": 4106491807536,
+            "observed": 1009714,
+            "active": 486,
+            "shared": 553
+          },
+          "recent": {
+            "n": 1200,
+            "covered": 3151035904060,
+            "observed": 1070763,
+            "active": 275,
+            "shared": 639
+          },
+          "stable": {
+            "n": 1200,
+            "covered": 4076331000756,
+            "observed": 761404,
+            "active": 604,
+            "shared": 371
+          },
+          "upper": {
+            "n": 1200,
+            "covered": 5643814605040,
+            "observed": 618120,
+            "active": 1092,
+            "shared": 308
+          }
+        }
+      }
+    },
+    "persistent": {
+      "1": {
+        "n": 240,
+        "eligible": 7336,
+        "all": 25967698786376,
+        "excluded": 1234877529984,
+        "scores": {
+          "volume": {
+            "n": 240,
+            "covered": 3454928366904,
+            "observed": 425833,
+            "active": 201,
+            "shared": 240
+          },
+          "ratio": {
+            "n": 240,
+            "covered": 1377809689948,
+            "observed": 149001,
+            "active": 240,
+            "shared": 27
+          },
+          "minimum": {
+            "n": 240,
+            "covered": 3868724093148,
+            "observed": 413180,
+            "active": 234,
+            "shared": 190
+          },
+          "votes": {
+            "n": 240,
+            "covered": 3771053300020,
+            "observed": 418366,
+            "active": 225,
+            "shared": 216
+          },
+          "median": {
+            "n": 240,
+            "covered": 3794264750312,
+            "observed": 403829,
+            "active": 228,
+            "shared": 175
+          },
+          "trimmed": {
+            "n": 240,
+            "covered": 3830836421952,
+            "observed": 413798,
+            "active": 230,
+            "shared": 192
+          },
+          "recent": {
+            "n": 240,
+            "covered": 3083818391916,
+            "observed": 388168,
+            "active": 185,
+            "shared": 151
+          },
+          "stable": {
+            "n": 240,
+            "covered": 3868724093148,
+            "observed": 413180,
+            "active": 234,
+            "shared": 190
+          },
+          "upper": {
+            "n": 240,
+            "covered": 4196241232708,
+            "observed": 382948,
+            "active": 240,
+            "shared": 150
+          }
+        }
+      },
+      "3": {
+        "n": 240,
+        "eligible": 7336,
+        "all": 25967698786376,
+        "excluded": 1234877529984,
+        "scores": {
+          "volume": {
+            "n": 720,
+            "covered": 8756239598636,
+            "observed": 1042666,
+            "active": 617,
+            "shared": 720
+          },
+          "ratio": {
+            "n": 720,
+            "covered": 4389118229440,
+            "observed": 458573,
+            "active": 720,
+            "shared": 162
+          },
+          "minimum": {
+            "n": 720,
+            "covered": 9452381883052,
+            "observed": 1003569,
+            "active": 697,
+            "shared": 611
+          },
+          "votes": {
+            "n": 720,
+            "covered": 9243508811248,
+            "observed": 1013725,
+            "active": 673,
+            "shared": 658
+          },
+          "median": {
+            "n": 720,
+            "covered": 9166734846960,
+            "observed": 990435,
+            "active": 665,
+            "shared": 579
+          },
+          "trimmed": {
+            "n": 720,
+            "covered": 9380916623216,
+            "observed": 1003379,
+            "active": 686,
+            "shared": 610
+          },
+          "recent": {
+            "n": 720,
+            "covered": 8682693581596,
+            "observed": 979945,
+            "active": 621,
+            "shared": 562
+          },
+          "stable": {
+            "n": 720,
+            "covered": 9452381883052,
+            "observed": 1003569,
+            "active": 697,
+            "shared": 611
+          },
+          "upper": {
+            "n": 720,
+            "covered": 10187021995164,
+            "observed": 943423,
+            "active": 720,
+            "shared": 520
+          }
+        }
+      },
+      "5": {
+        "n": 240,
+        "eligible": 7336,
+        "all": 25967698786376,
+        "excluded": 1234877529984,
+        "scores": {
+          "volume": {
+            "n": 1200,
+            "covered": 12380675304116,
+            "observed": 1478906,
+            "active": 1007,
+            "shared": 1200
+          },
+          "ratio": {
+            "n": 1200,
+            "covered": 7073459264216,
+            "observed": 732467,
+            "active": 1200,
+            "shared": 342
+          },
+          "minimum": {
+            "n": 1200,
+            "covered": 13272804629940,
+            "observed": 1409995,
+            "active": 1146,
+            "shared": 1025
+          },
+          "votes": {
+            "n": 1200,
+            "covered": 13085206222200,
+            "observed": 1426490,
+            "active": 1109,
+            "shared": 1087
+          },
+          "median": {
+            "n": 1200,
+            "covered": 12959657448288,
+            "observed": 1402784,
+            "active": 1092,
+            "shared": 999
+          },
+          "trimmed": {
+            "n": 1200,
+            "covered": 13158421645128,
+            "observed": 1416587,
+            "active": 1119,
+            "shared": 1039
+          },
+          "recent": {
+            "n": 1200,
+            "covered": 12805905714776,
+            "observed": 1394975,
+            "active": 1048,
+            "shared": 954
+          },
+          "stable": {
+            "n": 1200,
+            "covered": 13275953805684,
+            "observed": 1409544,
+            "active": 1147,
+            "shared": 1024
+          },
+          "upper": {
+            "n": 1200,
+            "covered": 14399697199948,
+            "observed": 1349758,
+            "active": 1200,
+            "shared": 907
+          }
+        }
+      }
+    },
+    "late": {
+      "1": {
+        "n": 240,
+        "eligible": 5619,
+        "all": 25967698786376,
+        "excluded": 8014988867048,
+        "scores": {
+          "volume": {
+            "n": 240,
+            "covered": 2127689935204,
+            "observed": 309220,
+            "active": 143,
+            "shared": 240
+          },
+          "ratio": {
+            "n": 240,
+            "covered": 1278299521856,
+            "observed": 142584,
+            "active": 229,
+            "shared": 43
+          },
+          "minimum": {
+            "n": 240,
+            "covered": 2535277473464,
+            "observed": 270423,
+            "active": 201,
+            "shared": 146
+          },
+          "votes": {
+            "n": 240,
+            "covered": 2701545410916,
+            "observed": 278111,
+            "active": 197,
+            "shared": 174
+          },
+          "median": {
+            "n": 240,
+            "covered": 2259215236468,
+            "observed": 257126,
+            "active": 178,
+            "shared": 124
+          },
+          "trimmed": {
+            "n": 240,
+            "covered": 2579425525392,
+            "observed": 271045,
+            "active": 192,
+            "shared": 151
+          },
+          "recent": {
+            "n": 240,
+            "covered": 2637595006804,
+            "observed": 255304,
+            "active": 165,
+            "shared": 118
+          },
+          "stable": {
+            "n": 240,
+            "covered": 2521817573660,
+            "observed": 270027,
+            "active": 201,
+            "shared": 146
+          },
+          "upper": {
+            "n": 240,
+            "covered": 4001026358500,
+            "observed": 204435,
+            "active": 240,
+            "shared": 69
+          }
+        }
+      },
+      "3": {
+        "n": 240,
+        "eligible": 5619,
+        "all": 25967698786376,
+        "excluded": 8014988867048,
+        "scores": {
+          "volume": {
+            "n": 720,
+            "covered": 5528246718544,
+            "observed": 676263,
+            "active": 431,
+            "shared": 720
+          },
+          "ratio": {
+            "n": 720,
+            "covered": 2978101914708,
+            "observed": 384830,
+            "active": 561,
+            "shared": 240
+          },
+          "minimum": {
+            "n": 720,
+            "covered": 6120580116880,
+            "observed": 579683,
+            "active": 555,
+            "shared": 480
+          },
+          "votes": {
+            "n": 720,
+            "covered": 5940275833500,
+            "observed": 582747,
+            "active": 531,
+            "shared": 506
+          },
+          "median": {
+            "n": 720,
+            "covered": 5292563413556,
+            "observed": 561293,
+            "active": 482,
+            "shared": 438
+          },
+          "trimmed": {
+            "n": 720,
+            "covered": 6342400346172,
+            "observed": 587592,
+            "active": 533,
+            "shared": 501
+          },
+          "recent": {
+            "n": 720,
+            "covered": 7293535913892,
+            "observed": 574353,
+            "active": 559,
+            "shared": 456
+          },
+          "stable": {
+            "n": 720,
+            "covered": 5811905472112,
+            "observed": 566090,
+            "active": 551,
+            "shared": 458
+          },
+          "upper": {
+            "n": 720,
+            "covered": 9276861549016,
+            "observed": 475103,
+            "active": 720,
+            "shared": 328
+          }
+        }
+      },
+      "5": {
+        "n": 240,
+        "eligible": 5619,
+        "all": 25967698786376,
+        "excluded": 8014988867048,
+        "scores": {
+          "volume": {
+            "n": 1200,
+            "covered": 8565658906156,
+            "observed": 912573,
+            "active": 716,
+            "shared": 1200
+          },
+          "ratio": {
+            "n": 1200,
+            "covered": 3889672315980,
+            "observed": 569350,
+            "active": 774,
+            "shared": 472
+          },
+          "minimum": {
+            "n": 1200,
+            "covered": 8808151832976,
+            "observed": 785034,
+            "active": 889,
+            "shared": 852
+          },
+          "votes": {
+            "n": 1200,
+            "covered": 7983670769012,
+            "observed": 747851,
+            "active": 866,
+            "shared": 786
+          },
+          "median": {
+            "n": 1200,
+            "covered": 7929232891760,
+            "observed": 759789,
+            "active": 805,
+            "shared": 792
+          },
+          "trimmed": {
+            "n": 1200,
+            "covered": 9391219050204,
+            "observed": 803087,
+            "active": 880,
+            "shared": 895
+          },
+          "recent": {
+            "n": 1200,
+            "covered": 10601599114848,
+            "observed": 776279,
+            "active": 948,
+            "shared": 805
+          },
+          "stable": {
+            "n": 1200,
+            "covered": 7891591921720,
+            "observed": 738307,
+            "active": 884,
+            "shared": 758
+          },
+          "upper": {
+            "n": 1200,
+            "covered": 12566296532896,
+            "observed": 646846,
+            "active": 1200,
+            "shared": 629
+          }
+        }
+      }
+    },
+    "common": {
+      "1": {
+        "n": 240,
+        "eligible": 7693,
+        "all": 12878868154644,
+        "excluded": 530024490068,
+        "scores": {
+          "volume": {
+            "n": 240,
+            "covered": 1695038858276,
+            "observed": 430299,
+            "active": 106,
+            "shared": 240
+          },
+          "ratio": {
+            "n": 240,
+            "covered": 1414939664144,
+            "observed": 156122,
+            "active": 238,
+            "shared": 32
+          },
+          "minimum": {
+            "n": 240,
+            "covered": 2481123158120,
+            "observed": 361360,
+            "active": 181,
+            "shared": 134
+          },
+          "votes": {
+            "n": 240,
+            "covered": 1900526140772,
+            "observed": 416249,
+            "active": 123,
+            "shared": 214
+          },
+          "median": {
+            "n": 240,
+            "covered": 2276219837248,
+            "observed": 352395,
+            "active": 158,
+            "shared": 114
+          },
+          "trimmed": {
+            "n": 240,
+            "covered": 2317850410428,
+            "observed": 369514,
+            "active": 160,
+            "shared": 138
+          },
+          "recent": {
+            "n": 240,
+            "covered": 1712104064832,
+            "observed": 352741,
+            "active": 116,
+            "shared": 102
+          },
+          "stable": {
+            "n": 240,
+            "covered": 2481123158120,
+            "observed": 361360,
+            "active": 181,
+            "shared": 134
+          },
+          "upper": {
+            "n": 240,
+            "covered": 3572375371176,
+            "observed": 287933,
+            "active": 240,
+            "shared": 68
+          }
+        }
+      },
+      "3": {
+        "n": 240,
+        "eligible": 7693,
+        "all": 12878868154644,
+        "excluded": 530024490068,
+        "scores": {
+          "volume": {
+            "n": 720,
+            "covered": 4088732564380,
+            "observed": 998074,
+            "active": 308,
+            "shared": 720
+          },
+          "ratio": {
+            "n": 720,
+            "covered": 3564782143248,
+            "observed": 417810,
+            "active": 668,
+            "shared": 160
+          },
+          "minimum": {
+            "n": 720,
+            "covered": 5056718122944,
+            "observed": 874422,
+            "active": 441,
+            "shared": 482
+          },
+          "votes": {
+            "n": 720,
+            "covered": 4394265330816,
+            "observed": 959848,
+            "active": 340,
+            "shared": 642
+          },
+          "median": {
+            "n": 720,
+            "covered": 4667371340620,
+            "observed": 813459,
+            "active": 407,
+            "shared": 413
+          },
+          "trimmed": {
+            "n": 720,
+            "covered": 4873061117036,
+            "observed": 891484,
+            "active": 402,
+            "shared": 503
+          },
+          "recent": {
+            "n": 720,
+            "covered": 5002846199428,
+            "observed": 834362,
+            "active": 389,
+            "shared": 438
+          },
+          "stable": {
+            "n": 720,
+            "covered": 5056718122944,
+            "observed": 874422,
+            "active": 441,
+            "shared": 482
+          },
+          "upper": {
+            "n": 720,
+            "covered": 7805614150772,
+            "observed": 662017,
+            "active": 720,
+            "shared": 287
+          }
+        }
+      },
+      "5": {
+        "n": 240,
+        "eligible": 7693,
+        "all": 12878868154644,
+        "excluded": 530024490068,
+        "scores": {
+          "volume": {
+            "n": 1200,
+            "covered": 5783905541056,
+            "observed": 1394809,
+            "active": 481,
+            "shared": 1200
+          },
+          "ratio": {
+            "n": 1200,
+            "covered": 4782896721540,
+            "observed": 674892,
+            "active": 942,
+            "shared": 331
+          },
+          "minimum": {
+            "n": 1200,
+            "covered": 6647697769472,
+            "observed": 1248756,
+            "active": 655,
+            "shared": 882
+          },
+          "votes": {
+            "n": 1200,
+            "covered": 6140493528056,
+            "observed": 1323413,
+            "active": 535,
+            "shared": 1046
+          },
+          "median": {
+            "n": 1200,
+            "covered": 6189470138808,
+            "observed": 1143242,
+            "active": 624,
+            "shared": 758
+          },
+          "trimmed": {
+            "n": 1200,
+            "covered": 6558459142812,
+            "observed": 1278216,
+            "active": 605,
+            "shared": 926
+          },
+          "recent": {
+            "n": 1200,
+            "covered": 7044952490308,
+            "observed": 1188115,
+            "active": 627,
+            "shared": 778
+          },
+          "stable": {
+            "n": 1200,
+            "covered": 6641175878456,
+            "observed": 1244444,
+            "active": 657,
+            "shared": 877
+          },
+          "upper": {
+            "n": 1200,
+            "covered": 10104711342948,
+            "observed": 857835,
+            "active": 1200,
+            "shared": 478
+          }
+        }
+      }
+    }
+  },
+  "control": "votes",
+  "comparisons": [
+    {
+      "against": "volume",
+      "n": 240,
+      "gain": 399.37097010166667,
+      "better": 143,
+      "worse": 13,
+      "tied": 84,
+      "interval": [
+        316.5094112716667,
+        481.4567172216667
+      ]
+    },
+    {
+      "against": "votes",
+      "n": 240,
+      "gain": 55.190666433333334,
+      "better": 49,
+      "worse": 20,
+      "tied": 171,
+      "interval": [
+        1.2356410316666666,
+        107.703860745
+      ]
+    }
+  ],
+  "adopt": false
+}
