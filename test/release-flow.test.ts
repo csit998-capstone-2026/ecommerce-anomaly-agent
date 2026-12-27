@@ -19,7 +19,7 @@ test('delivery verification covers all five mechanisms, archived results and bot
   assert.equal(new Set(calls.map(c=>c.join(' '))).size,calls.length);
   for(const command of ['scripts/check-rehearsal.ts --historical','scripts/check-rehearsal.ts',
     'scripts/operator-records.ts --check','scripts/fixed-study.ts --check','scripts/fixed-demo.ts --check',
-    'scripts/visitor-study.ts --check','scripts/visitor-coverage.ts --check'])
+    'scripts/visitor-study.ts --check','scripts/visitor-coverage.ts --check','scripts/inflight-recovery.ts --check'])
     assert.ok(calls.find(c=>c.join(' ')===command),command);
 });
 test('a malformed study prevents any subsequent success message',async()=>{

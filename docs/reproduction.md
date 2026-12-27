@@ -25,7 +25,7 @@ npm run verify:full
 ```
 
 1. `demo:api` 在独立本机服务验证真实接口、回执和补查，结束后释放端口。[命令的每一步](diagnosis-api.md)
-2. `check:release` 比对归档、参考预测、证据来源、五项改进、关联实验和离线页面。部分研究会执行真实 HTTP 读取或重新跑计算。此命令不重新等待长时试验，也不重新生成浏览器截图。[实际清单](../scripts/check-release.ts)
+2. `check:release` 比对归档、参考预测、证据来源、五项改进、关联实验和离线页面。部分研究会执行真实 HTTP 读取或重新跑计算。三窗口在途核对会启动本地 Chromium，请先安装浏览器。此命令不重新等待长时试验，也不重新生成浏览器截图。[实际清单](../scripts/check-release.ts)
 3. `verify:full` 运行单元与集成测试、早期回归、固定和加强实验，最后启动真实服务并用 Chromium 完成端到端测试。常规验收不包含重测墙钟时延或授权店铺验证。仅希望快速验证可以用 `npm run verify`，它把扩展实验换为固定模拟集评分。
 4. 两条验收命令各自在仓库 `dist/` 下生成独立副本，沿用上层已安装的模块。不会导入 `data/local/`。核对副本和输入指纹，遇到源文件变化即停止。可捕获的成功与失败都会清理本次副本。强制终止可能留下 `dist/verify-*` 目录。脚本不需要 Git 历史，不会自动提交任何文件。CI 的本地配置不代表远端已经执行。
 5. `npm run check:operator` 检查五模块实验来源和现有对照。完整重新运行当前诊断和固定对照用 `npm run reproduce:operator`。包括 960 份压力集及 288 份已知回归，需等待数分钟。按商品配置数解释样本量。
@@ -115,3 +115,22 @@ node scripts/operator-soak.ts --check operator-mycheck
 运行 `node scripts/service-publication.ts --preview dist/soak-preview interrupted eval/archive/operator-interrupted.ndjson` 可对这份旧记录生成离线预览。请先确保父目录 `dist` 已存在，子目录没有使用过。预览会标注中断或未完成，不能代替完整交付核对。
 
 另开终端可执行 `node scripts/inspect-soak.ts eval/results/operator-mycheck.ndjson` 只读查看进度。未完成时返回码 2。中断的片段保留为排错材料，不拼接成一次连续运行。前一轮的[中断记录](../eval/archive/operator-interrupted.ndjson)单独保留。
+
+## 三个窗口的在途恢复
+
+一个运营和一个复核人导入同一商品，两个响应都在受理后丢失。另一个人主动单独诊断。测试用实际快照工具暂停第一次销量读取，让测试可稳定地进入指定状态。前两个标签各带自己的键核对同一任务，第三个标签必须保留自己的任务。视口宽度为 320、1,360、768 像素。
+
+```sh
+node scripts/inflight-recovery.ts --demo
+node scripts/inflight-recovery.ts --check
+```
+
+前者用 02 演示，后者用 02、04 和流量反转样本逐条比对[九组记录](../eval/results/inflight-recovery.json)。每组使用新服务，执行位设为一个。三种时序各测三个输入，共 18 次回执核对，9 次合并在途任务，0 次重复创建，52 次实际指标调用。共受理 18 个独立任务，完成 15 个，取消 3 个。
+
+| 操作时机 | 核对内容 | 读取次数合计 |
+|---|---|---:|
+| 两人加入执行中的诊断，取消提示时选择继续 | 同一报告可下载，独立重算的经营内容一致 | 20 |
+| 确认共同取消，故意迟回一次销量结果 | 旧任务无报告，旧工具排空后新任务才进入执行位 | 16 |
+| 另一商品先占用执行位，在排队时找回两个回执 | 两个窗口都回到原商品，沿用排队编号继续 | 16 |
+
+并行读取的发起顺序与完成顺序可以不同。工具入口按次与执行轨迹逐个核对，返回指标比较包含重复项的集合，报告另核对业务数据、证据和建议。取消提示和确认各有一次专用请求，均不计入重交数据。这里测量指定时序能否成立，不能推断日常碰到这种时序的概率。[验收规则](../specs/002-operator-reliability/inflight-recovery.md) · [浏览器测试](../e2e/inflight-recovery.test.ts) · [回执说明](reconcile-first.md)
