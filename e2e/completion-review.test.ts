@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {hash} from 'node:crypto';
 import {chromium} from 'playwright-core';
 import {start} from './operator-service.ts';
 
@@ -53,8 +54,10 @@ test('R146: isolate a corrupt response, display the losing condition and export 
   const file=await pending;
   const csv=await readFile((await file.path())!,'utf8');
   assert.match(csv,/观察期首尾/);assert.match(csv,/,275,/);assert.match(csv,/,276,/);
-  assert.match(csv,/2a05d6d95152/);
-  assert.equal(csv.trim().split(/\r?\n/).length,7);
+  const rows=csv.trim().split(/\r?\n/);
+  const expected=hash('sha256',await readFile('eval/results/completion-study.json'));
+  assert.equal(rows.length,7);
+  for(const row of rows.slice(1))assert.equal(row.split(',').at(-1),'"'+expected+'"');
   await p.selectOption('#completion-source','synthetic');
   assert.match(await p.innerText('#completion-effect'),/4\.48%/);
   await p.selectOption('#completion-condition','full');

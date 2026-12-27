@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/*.test.ts",
+    "test": "node --test --test-concurrency=2 test/*.test.ts",
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
     "demo:offline": "node scripts/export-walkthrough.ts",
@@ -18,10 +18,11 @@
     "eval": "node eval/run.ts",
     "diagnose": "node src/cli.ts",
     "example": "node scripts/export-example.ts",
-    "test:e2e": "node --test e2e/*.test.ts",
-    "verify": "npm test && npm run eval && npm run mock:score && npm run test:e2e",
+    "test:e2e": "node --test --test-concurrency=2 e2e/*.test.ts",
+    "verify": "node scripts/verify-clean.ts",
     "eval:extended": "node scripts/reproduce.ts",
-    "verify:full": "npm test && npm run eval && npm run eval:extended && npm run test:e2e",
+    "verify:full": "node scripts/verify-clean.ts --full",
+    "check:release": "node scripts/check-release.ts",
     "mock:generate": "node scripts/generate-mock-bundle.ts",
     "mock:score": "node scripts/score-mock-bundle.ts"
   },

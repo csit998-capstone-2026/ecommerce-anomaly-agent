@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {access} from 'node:fs/promises';
+import {checkDelivery,checks} from '../scripts/check-release.ts';
+
+test('delivery verification covers all five mechanisms, archived results and both offline views',async()=>{
+  const calls:string[][]=[];
+  await checkDelivery('.',async(dir,_name,args)=>{assert.equal(dir,'.');calls.push(args)});
+  assert.deepEqual(calls,checks);
+  for(const [path,...args] of calls){
+    await access(path);
+    assert.ok(args.every(v=>['--check','--historical','--reproduce'].includes(v)));
+    if(path.includes('-study.ts'))assert.deepEqual(args,['--check']);
+  }
+  const names=calls.map(([f])=>f);
+  for(const id of ['check-public-versions','check-operator','repair-study','packet-study','paired-routing-study',
+    'count-study','gap-study','concurrency-study','operator-roundtrip-reference','check-rehearsal',
+    'export-walkthrough','defense-board'])assert.ok(names.includes('scripts/'+id+'.ts'),id);
+  assert.equal(new Set(calls.map(c=>c.join(' '))).size,calls.length);
+  assert.ok(calls.find(c=>c.join(' ')==='scripts/check-rehearsal.ts --historical'));
+});
+test('a malformed study prevents any subsequent success message',async()=>{
+  let n=0;
+  await assert.rejects(checkDelivery('.',async()=>{if(++n===3)throw Error('invalid study')}),/invalid study/);
+  assert.equal(n,3);
+});

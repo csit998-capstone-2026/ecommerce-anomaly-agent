@@ -11,7 +11,7 @@ permissions:
 jobs:
   acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,4 +22,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright-core install --with-deps --only-shell chromium
+      - run: npm run check:release
       - run: npm run verify:full

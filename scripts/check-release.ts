@@ -1,0 +1,28 @@
+import {fileURLToPath} from 'node:url';
+import {isolated,runStage,snapshot} from './verify-clean.ts';
+
+// These are read-only checks. Timing samples and first observations are not regenerated.
+export const checks=[
+  ['scripts/check-public-versions.ts'],
+  ['scripts/check-rehearsal.ts','--historical'],
+  ['scripts/operator-roundtrip-reference.ts','--reproduce'],
+  ...['confirmation','check-operator','export-walkthrough','defense-board',
+    'count-study','price-study','gap-study','invariance-study','repair-study',
+    'weekday-study','completion-study','sensitivity-study','focused-study','packet-study',
+    'paired-routing-study','onset-study','onset-sweep-study','concurrency-study'
+  ].map(name=>['scripts/'+name+'.ts','--check']),
+];
+
+export async function checkDelivery(dir:string,run=runStage){
+  for(const args of checks)await run(dir,args.join(' '),args);
+}
+
+if(import.meta.main){
+  if(process.argv.length!==2)throw Error('Usage: node scripts/check-release.ts');
+  await isolated(fileURLToPath(new URL('../',import.meta.url)),async(dir,id)=>{
+    console.log('Release evidence',id);
+    await checkDelivery(dir);
+    if(await snapshot(dir)!==id)throw Error('Verification unexpectedly edited one or more input files');
+  });
+  console.log(checks.length,'delivery checks passed. Inputs intact.');
+}
