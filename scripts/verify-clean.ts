@@ -34,7 +34,7 @@ export async function snapshot(base:string,copyTo?:string){
         continue;
       }
       if(!info.isFile())throw Error('Unsupported acceptance input: '+rel);
-      if(!sources.test(name)&&rel!=='.github/workflows/acceptance.yml')continue;
+      if(!sources.test(name)&&rel!=='.github/workflows/acceptance.yml'&&rel!=='eval/results/desk-copies.sha256')continue;
       const bytes=await readFile(source);
       hash.update(JSON.stringify([rel,bytes.length])).update(bytes);
       if(copyTo)await writeFile(path.join(copyTo,rel),bytes,{flag:'wx',mode:0o600});

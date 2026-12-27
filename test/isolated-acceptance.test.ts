@@ -93,3 +93,18 @@ test('npm and CI use the clean paths and check delivery before re-evaluation',as
   const workflow=await readFile('.github/workflows/acceptance.yml','utf8');
   assert.match(workflow,/npm run check:release[\s\S]+npm run verify:full/);
 });
+
+test('F119: include the published copy digest in isolated input identity, never local backups or arbitrary private checksums',async t=>{
+  const root=await sample(t),file='eval/results/desk-copies.sha256';
+  const local='data/local/copies/batch';
+  await mkdir(path.join(root,local),{recursive:true});
+  for(const rel of [file,'eval/results/desk-copies.ndjson','docs/customer.sha256',local+'/manifest.json',local+'/followup.sqlite'])
+    await writeFile(path.join(root,rel),'original');
+  const id=await snapshot(root);
+  await isolated(root,async dir=>{
+    for(const rel of [file,'eval/results/desk-copies.ndjson'])assert.equal(await readFile(path.join(dir,rel),'utf8'),'original');
+    for(const rel of ['docs/customer.sha256','data/local'])await assert.rejects(lstat(path.join(dir,rel)),{code:'ENOENT'});
+  });
+  await writeFile(path.join(root,file),'changed');
+  assert.notEqual(id,await snapshot(root));
+});
