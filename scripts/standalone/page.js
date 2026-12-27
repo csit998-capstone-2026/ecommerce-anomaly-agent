@@ -186,15 +186,15 @@ function launchLocal({samples,plot,review},sourceText){
       if(f)void take(f);
     });
   }
-  on('example-stock',()=>open(new Blob([JSON.stringify(review.stock.input)]),'input',true));
-  on('example-gap',()=>open(new Blob([review.gap]),'input',true));
+  on('example-stock',()=>open(new Blob([readExample(review.stock.input)]),'input',true));
+  on('example-gap',()=>open(new Blob([readExample(review.gap)]),'input',true));
   on('open-input',()=>view('input-file').click());
   on('open-saved',()=>view('saved-file').click());
   on('open-pair',()=>view('pair-file').click());
   picker('pair-file',f=>open(f,'pair'));
   picker('input-file',f=>open(f,/\.csv$/i.test(f.name)?'csv':'input'));
   picker('saved-file',f=>open(f,'open'));
-  for(const id of ['02','04'])on('example'+Number(id),()=>open(new Blob([samples[id]]),'input',true));
+  for(const id of ['02','04'])on('example'+Number(id),()=>open(new Blob([readExample(samples[id])]),'input',true));
   for(const id of ['clear','cancel'])on(id,()=>reset());
   window.addEventListener('pagehide',()=>reset(false));
   on('template',()=>download('商品日报模板.csv','\uFEFF门店 ID,商品 SKU,日期,成交件数,访客数,支付订单数,可售库存,商品价格,促销标记\r\n','text/csv;charset=utf-8'));

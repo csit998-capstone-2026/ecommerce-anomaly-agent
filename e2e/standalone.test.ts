@@ -171,3 +171,22 @@ test('L10: unsupported environments direct the user to a working alternative bef
   await waitFor(p,'unsupported');assert.match(await txt(p,'#unsupported'),/浏览器/);
   assert.ok(await p.locator('#example2').isDisabled());assert.equal(p.workers().length,0);
 });
+
+test('D09 user downloads all four original inputs byte for byte after running the offline examples',async t=>{
+  const p=await start(t,960);
+  const {inspectInput}=await import('../scripts/standalone/engine.js');
+  const {checkedLesson}=await import('../scripts/local-update/lesson.ts');
+  const {input}=await checkedLesson();
+  for(const [button,raw] of [
+    ['example2',await data('02')],['example4',await data('04')],
+    ['example-gap',await readFile('data/rehearsal/gap.json','utf8')],['example-stock',JSON.stringify(input)]
+  ] as const){
+    const packet=await inspectInput(raw);
+    await p.locator('#'+button).press('Enter');await waitFor(p,'report');
+    const downloaded=await get(p,'download-input');
+    assert.equal(downloaded,JSON.stringify(packet.input));
+    const report=JSON.parse(await get(p,'download-report'));
+    assert.equal(report.inputVersion,packet.inputVersion);
+    await p.click('#clear');await waitFor(p,'home');
+  }
+});

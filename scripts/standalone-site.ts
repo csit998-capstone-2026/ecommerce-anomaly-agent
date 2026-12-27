@@ -2,6 +2,7 @@ import {hash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
+import {packExample} from './standalone/samples.ts';
 import {engineBundle} from './standalone/build.ts';
 import {safeWorkerSource,updateBundle} from './local-update/build.ts';
 import {compileTable} from './compact-count/table.ts';
@@ -76,9 +77,12 @@ export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
   const tree=(await file('scripts/stock-order/tree.js')).replace('export function stockTree(','function stockTree(');
-  const controller=tree+'\n'+(await Promise.all(['chart','result','followup','meter','pair','daily','stock','page'].map(k=>source(k+'.js')))).join('\n');
+  const samplesReader=(await source('example.js')).replace('export function readExample','function readExample');
+  const controller=samplesReader+'\n'+tree+'\n'+(await Promise.all(['chart','result','followup','meter','pair','daily','stock','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
-  const options={...await materials(),review:await updateTools(worker)};
+  const {plot,samples}=await materials(),review=await updateTools(worker);
+  const options={plot,samples:Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,packExample(v)])),
+    review:{...review,gap:packExample(review.gap),stock:{...review.stock,input:packExample(JSON.stringify(review.stock.input))}}};
   const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';
   new Script(script,{filename:'local-page.js'});
   assert.doesNotMatch(css,/<\/style|@import|url\s*\(/i);
