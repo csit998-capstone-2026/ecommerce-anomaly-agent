@@ -2,6 +2,7 @@ import {hash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
+import {walkWorker} from './decision-replay/bundle.ts';
 import {packExample} from './standalone/samples.ts';
 import {engineBundle} from './standalone/build.ts';
 import {safeWorkerSource,updateBundle} from './local-update/build.ts';
@@ -70,15 +71,17 @@ async function updateTools(script:string){
   assert.equal(input.synthetic,true);
   assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
   const scope=await stockWorker(script.slice(0,boundary),common,base);
-  return {extension,boundary,common:common.length,pair,daily,scope,stock:await checkedLesson(),
+  return {extension,boundary,common:common.length,pair,daily,scope,walk:await walkWorker(script.slice(0,boundary),base),stock:await checkedLesson(),
     gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
 }
 export async function buildPage(){
-  const body=await source('page.html');
-  const css=await source('page.css');
+  const walk=(path:string)=>file('scripts/decision-replay/'+path);
+  const panel=await walk('panel.html');
+  const body=(await source('page.html')).replace('%%WALK%%',()=>panel);
+  const css=await source('page.css')+'\n'+await walk('display.css');
   const tree=(await file('scripts/stock-order/tree.js')).replace('export function stockTree(','function stockTree(');
   const samplesReader=(await source('example.js')).replace('export function readExample','function readExample');
-  const controller=samplesReader+'\n'+tree+'\n'+(await Promise.all(['chart','result','followup','meter','pair','daily','stock','page'].map(k=>source(k+'.js')))).join('\n');
+  const controller=await walk('display.js')+'\n'+await walk('local.js')+'\n'+samplesReader+'\n'+tree+'\n'+(await Promise.all(['chart','result','followup','meter','pair','daily','stock','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
   const {plot,samples}=await materials(),review=await updateTools(worker);
   const options={plot,samples:Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,packExample(v)])),

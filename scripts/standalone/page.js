@@ -34,7 +34,9 @@ function launchLocal({samples,plot,review},sourceText){
   }
   function channel(observer,paired=false){
     const common=sourceText.slice(0,review.boundary);
-    const chunks=observer?.scope?
+    const chunks=observer?.walk?
+      [common.slice(0,review.walk.cut),review.walk.expose,review.walk.controller]:
+      observer?.scope?
       [common.slice(0,review.scope.cut),review.scope.expose,review.extension.slice(0,review.common),review.scope.controller]:
       paired||observer?.pair||observer?.daily?
       [common,review.extension.slice(0,review.common),observer?.daily?review.daily:review.pair]:
@@ -81,7 +83,7 @@ function launchLocal({samples,plot,review},sourceText){
     return api;
   }
   function reset(reveal=true){
-    changes.clear();meter.clear();pairs.clear();
+    walk.close();changes.clear();meter.clear();pairs.clear();
     const prior=current;current=null;prior?.end();
     for(const key of [...urls])release(key);
     report=null;topic=undefined;ready='';matchTurn++;proofTurn++;proofRows=[];proofIndex=0;
@@ -216,13 +218,15 @@ function launchLocal({samples,plot,review},sourceText){
   on('run',()=>execute(current,ready));
   const command=action=>({...action,runId:report.runId,inputVersion:report.inputVersion});
   const pairs=mountPairs({current:()=>current,selected:()=>report,channel,command,download});
-  const meter=mountMeter({
+  const analysis={
     current:()=>current,selected:()=>report,channel,showProof,
     async artifact(){
       if(report.phase==='archive')return changes.archiveFile();
       return new Blob([await current.send(command({type:'export',which:'report'}))]);
     }
-  });
+  };
+  const meter=mountMeter(analysis);
+  const walk=localWalk(analysis);
   const changes=mountUpdates({
     current:()=>current,selected:()=>report,channel,command,stock:review.stock,download,
     publish(next,child){

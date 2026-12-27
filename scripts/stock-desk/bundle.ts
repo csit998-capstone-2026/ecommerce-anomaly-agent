@@ -47,13 +47,17 @@ export async function deskModule(){
   const controller=(await raw('stock-desk/live.js')).replace('    // STOCK_PANEL',
     ()=>stock.trim().split('\n').map(row=>row?'    '+row:'').join('\n'));
   assert.ok(controller.includes('function mountStock('));
+  const walk=await read('decision-replay/panel.html'),walkTheme=await read('decision-replay/display.css');
+  assert.doesNotMatch(walk,/<(?:script|style|form|img|link|iframe|object|svg)|\b(?:src|href|on\w+)\s*=/i);
+  assert.doesNotMatch(walkTheme,/url\s*\(|@import|<\/style/);
   const code=[
     "import {reviewSheet as nativeReview,planSheetFill as nativeFill} from '/review-sheet.js';",
     '(()=>{',client,await raw('stock-order/tree.js'),
     'const decimal=(()=>{',format,'return decimal})();',
-    names,controller,
-    'attachStockDesk(reportSource,{worker:'+encode(await inventoryWorker())+
-      ',sheet:'+encode(form+sheet)+',style:'+encode(theme)+',example:'+encode({csv,version})+'});',
+    names,controller,await read('decision-replay/display.js'),await read('decision-replay/live.js'),
+    'const worker='+encode(await inventoryWorker())+';',
+    'deskWalk(reportSource,worker,'+encode(walk)+','+encode(walkTheme)+',names);',
+    'attachStockDesk(reportSource,{worker,sheet:' +encode(form+sheet)+',style:'+encode(theme)+',example:'+encode({csv,version})+'});',
     '})();',''
   ].join('\n');
   assert.doesNotMatch(code,/\.innerHTML|method:\s*['"]POST|localStorage|sessionStorage|\beval\s*\(/);
