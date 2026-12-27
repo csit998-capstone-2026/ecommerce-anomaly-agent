@@ -235,3 +235,98 @@ test('S41–S42: a stale item stays in the list and a late report never moves fo
   assert.equal(await p.evaluate(()=>document.activeElement?.id),'csv-source');
   assert.equal(await p.inputValue('#csv-source'),'ABC');
 });
+
+async function downloadBatch(p:Page){
+  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#round-save').press('Enter')]);
+  assert.match(d.suggestedFilename(),/^store-round-[a-f0-9]{12}\.json$/);
+  const bytes=await readFile(await d.path());
+  const parsed=JSON.parse(bytes.toString());
+  assert.equal(d.suggestedFilename(),'store-round-'+parsed.sha256.slice(0,12)+'.json');
+  return {bytes,data:parsed.data};
+}
+const jsonFile=(buffer:Buffer)=>({name:'archive.json',mimeType:'application/json',buffer});
+
+test('S44–49 S53: private snapshot after removal, lossless individual download, read-only reopening and original file check',async t=>{
+  const {base,open,posts}=await setup(t,320);
+  const p=await open();await practice(p);
+  for(const i of [1,2,4])await select(p,i);
+  await preview(p);await p.click('#round-launch');await done(p,3);
+  const ids=await p.locator('#round-tasks [data-run]').evaluateAll(list=>list.map(node=>node.getAttribute('data-run')));
+  const originals=await Promise.all(ids.map(async id=>(await fetch(base+'/api/runs/'+id+'/report')).json()));
+  const n=posts.length;
+  let denied=0;
+  await p.route(base+'/api/runs/**',route=>{denied++;return route.abort()});
+  await see(p,'#round-save','3');await fits(p);
+  const {bytes,data}=await downloadBatch(p);
+  assert.equal(data.selected,3);
+  assert.deepEqual(data.rows.map((row:any)=>row.report),originals);
+  assert.equal(denied,0);assert.equal(posts.length,n);
+  assert.ok(!bytes.includes(Buffer.from('酱碟-06'))&&!bytes.includes(Buffer.from('梁经理')));
+  await p.click('#round-new');await p.click('#round-restore');
+  await p.setInputFiles('#saved-json',jsonFile(bytes));
+  await see(p,'#saved-body','晨光杯-01');await see(p,'#saved-body','只读');
+  assert.equal(await p.locator('.sv-card').count(),3);
+  await fits(p);await p.locator('.sv-card details[data-pairs] summary').first().press('Enter');
+  await see(p,'.sv-card details[data-pairs][open]','2026-02-06');
+  await fits(p);
+  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('.sv-card [download]').first().click()]);
+  assert.equal(d.suggestedFilename(),'diagnosis-report-'+ids[0]+'.json');
+  assert.deepEqual(JSON.parse(await readFile(await d.path(),'utf8')),originals[0]);
+  await p.setInputFiles('#saved-csv',file(practiceRound().text));
+  await see(p,'#saved-compare-status','3 款相符');
+  assert.equal(denied,0);assert.equal(posts.length,n);
+  await p.locator('#saved-clear').press('Enter');assert.equal(await p.textContent('#saved-body'),'');
+  assert.equal(await p.evaluate(()=>document.activeElement?.id),'saved-pick');
+  await p.click('#round-restore-back');await p.waitForSelector('#round-practice');
+  assert.doesNotMatch(await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),/晨光杯|梁经理|observations|archive\.json/);
+  const desk=await fetch(base+'/api/followup/stats',{headers:{'X-Followup':'1'}});
+  assert.equal((await desk.json()).totals.items,0);
+});
+test('S44–46: confirming the selection twice cannot save pending items or double download',async t=>{
+  const {open,base}=await setup(t);const p=await open();await practice(p);
+  for(const i of [0,1,2,3])await select(p,i);
+  await preview(p);
+  let release=()=>{},n=0;const held=new Promise<void>(r=>release=r);
+  await p.route(base+'/api/runs',async route=>{
+    const req=route.request();
+    if(req.method()!=='POST'){await route.continue();return}
+    const k=n++;
+    if(k>0)await held;
+    await route.continue();
+  });
+  try{
+    await p.click('#round-launch');await done(p,1);
+    await see(p,'#round-save-info','3 款未包含');
+    let downloads=0;p.on('download',()=>{downloads++});
+    const [d]=await Promise.all([p.waitForEvent('download'),p.evaluate(()=>{
+      const btn=document.querySelector<HTMLButtonElement>('#round-save')!;btn.click();btn.click();
+    })]);
+    assert.equal(downloads,1);
+    const {data}=JSON.parse(await readFile(await d.path(),'utf8'));
+    assert.equal(data.rows.length,1);assert.equal(data.selected,4);
+    assert.equal(data.rows[0].report.diagnosisCase.skuId,'餐盘-03');
+    assert.doesNotMatch(JSON.stringify(data),/晨光杯|随行杯|保温壶/);
+  }finally{release()}
+  await done(p,4);
+  await see(p,'#round-save-status','新增');
+  const {data}=await downloadBatch(p);
+  assert.equal(data.rows.length,4);assert.equal(data.selected,4);
+});
+test('S46 S53: closing the dialog during a delayed digest suppresses the old download and unlocks the next batch',async t=>{
+  const {open}=await setup(t);const p=await open();await practice(p);
+  await select(p,1);await preview(p);await p.click('#round-launch');await done(p,1);
+  await p.evaluate(()=>{
+    const prior=crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest=async(...args)=>{crypto.subtle.digest=prior;
+      await new Promise<void>(resolve=>{(window as any).continueSave=resolve});
+      return prior(...args)};
+  });
+  let downloads=0;p.on('download',()=>{downloads++});
+  await p.click('#round-save');await p.waitForFunction(()=>!!(window as any).continueSave);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#round-dialog',{state:'hidden'});await p.click('#round-open');
+  await p.evaluate(()=>(window as any).continueSave());await p.waitForTimeout(130);
+  assert.equal(downloads,0);
+  assert.equal((await downloadBatch(p)).data.rows.length,1);
+  assert.equal(downloads,1);
+});

@@ -14,6 +14,9 @@ export function attachRounds(template,css,api){
   document.head.append(el('style',css));document.body.append(dialog);
   const $=id=>dialog.querySelector('#round-'+id);
   const scroll=dialog.querySelector('.rk-scroll');
+  const files=roundFiles({...api,reviewWeek});
+  const reader=createRoundReader($('saved'),files,api);
+  let exporting=0,lastExport=0;
   const metric={stock_on_hand:'库存',paid_orders:'支付订单',visitors:'访客',units_sold:'销量',price:'价格',promotion_active:'促销'};
   const names=arr=>arr.map(x=>metric[x]).join('、');
   const number=v=>v.toLocaleString('zh-CN');
@@ -39,11 +42,11 @@ export function attachRounds(template,css,api){
   $('close').onclick=$('return').onclick=()=>dialog.close();
   function show(value,heading){
     stage=value;
-    for(const [part,sections] of Object.entries({intro:['intro'],work:['work','selecting'],
+    for(const [part,sections] of Object.entries({intro:['intro'],saved:['saved','restore-footer'],work:['work','selecting'],
         review:['review','confirm'],outcome:['outcome','continuing']})){
       for(const name of sections)$(name).hidden=part!==value;
     }
-    $('stage').textContent={intro:'选择日报',work:'勾选商品',review:'数据预检',outcome:'巡检结果'}[stage];
+    $('stage').textContent={intro:'选择日报',saved:'查看存档',work:'勾选商品',review:'数据预检',outcome:'巡检结果'}[stage];
     $('error').hidden=true;$('error').textContent='';
     scroll.scrollTop=0;
     if(dialog.open&&heading)$(heading).focus({preventScroll:true});
@@ -54,6 +57,7 @@ export function attachRounds(template,css,api){
   }
   function clear(){
     note.hidden=true;note.replaceChildren();
+    reader.clear();resetExport();$('save-box').hidden=true;$('save-info').textContent='';
     generation++;working=queue=source=null;selected.clear();lastDone=-1;
     practice=false;method='volume';page=0;
     for(const name of ['file','source','declared','updated','fetched','search'])$(name).value='';
@@ -68,7 +72,11 @@ export function attachRounds(template,css,api){
     opener.textContent='多商品巡检';loadExisting.textContent='选多件一起查';
     show('intro','title');
   }
-  $('replace').onclick=clear;
+  $('replace').onclick=$('restore-back').onclick=clear;
+  $('restore').onclick=()=>{
+    if(stage!=='intro')return;
+    clear();show('saved');reader.focus();
+  };
   $('new').onclick=()=>{
     const s=queue?.view();
     if(!s||s.active||s.queued||opening)return;
@@ -293,7 +301,44 @@ export function attachRounds(template,css,api){
     }
     follow.observe(result,{attributes:true,attributeFilter:['hidden']});face();
   }
+  function resetExport(){
+    exporting++;lastExport=0;$('save').disabled=false;$('save-status').textContent='';
+  }
+  function updateExport(done){
+    if(lastExport&&done>lastExport){
+      $('save-status').textContent='上次下载含 '+lastExport+' 份。新增 '+(done-lastExport)+' 份，建议重新保存本批。';
+      $('save').disabled=false;
+    }
+  }
+  $('save').onclick=async()=>{
+    if(!queue||stage!=='outcome'||!dialog.open||$('save').disabled)return;
+    const snapshot=queue.snapshot();
+    if(!snapshot)return;
+    const mark=++exporting;lastExport=0;
+    const valid=()=>mark===exporting&&dialog.open&&stage==='outcome';
+    $('save').disabled=true;$('save-status').textContent='正在核对已完成的报告…';
+    try{
+      const {text,checksum}=await files.encode(snapshot);
+      if(!valid())return;
+      const link=el('a'),url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+      link.href=url;link.download='store-round-'+checksum.slice(0,12)+'.json';
+      try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+      $('save-status').textContent='已请求下载 '+snapshot.rows.length+' 份报告。请确认文件已保存在本机。';
+      lastExport=snapshot.rows.length;updateExport(queue.view().done);
+      // Prevent the second event in a double click from exporting twice.
+      setTimeout(()=>{if(valid())$('save').disabled=false},550);
+    }catch{
+      if(!valid())return;
+      $('save').disabled=false;
+      $('save-status').textContent='未能生成档案。请先分别下载报告，再核对本批数据。';
+    }
+  };
   function renderTasks(state){
+    updateExport(state.done);
+    $('save-box').hidden=state.done===0;
+    const skipped=state.rows.length-state.done;
+    $('save-info').textContent=skipped?'只保存已完成的报告，'+skipped+' 款未包含':'可保存本批全部已完成报告';
+    $('save').textContent='保存本批 '+state.done+' 份';
     const n=state.rows.length-state.blocked;
     const left=state.queued;
     const finished=state.done+state.failed;
@@ -394,10 +439,14 @@ export function attachRounds(template,css,api){
       if(owner===queue)$('new').disabled=!!(owner.view().active||owner.view().queued);
     }
   }
-  dialog.addEventListener('close',()=>{
-    if(dialog.open)return;
+  // Closing a saved archive discards that file only. Running batches survive it.
+  function closed(){
+    resetExport();
     generation++;
-    if(stage==='intro')clear();
-  });
+    if(stage==='intro'||stage==='saved')clear();
+  }
+  if('onbeforetoggle' in dialog){
+    dialog.addEventListener('beforetoggle',e=>{if(e.newState==='closed')closed()});
+  }else dialog.addEventListener('close',()=>{if(!dialog.open)closed()});
   clear();
 }

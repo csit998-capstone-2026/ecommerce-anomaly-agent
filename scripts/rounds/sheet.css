@@ -148,3 +148,15 @@ html:has(#round-dialog[open]){overflow:hidden}
  #round-picked .rk-selected{max-height:23px}
  #round-dialog .rk-footer{max-height:36dvh;overflow-y:auto}
 }
+
+#round-dialog .rk-restore{margin:0 0 10px}
+#round-dialog .rk-restore,#round-dialog #round-save-box .rk-line{align-items:center;flex-wrap:wrap;gap:4px 15px}
+#round-save-box{border:1px solid #d5e5f7;background:#f6faff;margin-bottom:16px;padding:13px 18px;border-radius:12px;font-size:14px}
+#round-save-box .rk-line>div{flex:1 1 310px}
+#round-save-status:not(:empty){color:#214894;margin-top:7px}
+#round-restore-footer{flex-wrap:wrap}
+@media(max-width:530px){
+ #round-dialog #round-save{width:100%;margin-top:5px}
+ #round-dialog #round-save-box{padding:12px}
+ #round-dialog .sv-view .sv-actions button{font-size:13px;padding-inline:10px}
+}

@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-1RaAd2JNSHFCtYE0V15loebhqQCcUAFI96nsBVI89kU='; style-src 'sha256-31K09iGpaHu/ZreHyOl8WwrMl6vGu4uMY17g1aV7B04='; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>巡检档案 · 商流诊断</title>
+<style>*{box-sizing:border-box}
+html{font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#112c4c;background:#f5f8fc}
+body{margin:0}
+main{width:min(920px,94%);margin:0 auto;padding:44px 14px 94px}
+header{margin-bottom:25px;line-height:1.72}
+header h1{font-size:32px;font-weight:700;line-height:1.4;letter-spacing:-.4px;margin:23px 0 8px}
+header p,footer{font-size:15px;color:#485f7b;margin:0}
+.tagline{display:flex;align-items:center;gap:12px;color:#1d4296;font-weight:680}
+.dots{background:#234fc4;width:28px;height:28px;border-radius:8px;padding:7px}
+.dots:before{content:"";display:block;width:5px;height:5px;background:white;border-radius:1px;box-shadow:0 9px white,9px 0 white,9px 9px white}
+.mode{color:#11695c;font-weight:580;font-size:13px;border-radius:7px;background:#e1f4ee;padding:3px 10px}
+footer{margin-top:26px;font-size:13px}
+@media(max-width:600px){main{width:100%;padding:22px 13px 58px}header h1{font-size:26px;margin-top:20px}header{margin-bottom:17px}}
+@media print{main{width:100%;padding:0}html{background:white}header{margin:0}}
+
+#round-saved.sv-view{--sv-blue:#1e40af;--sv-ink:#132d51;--sv-dim:#4c617a;--sv-line:#dce5f0;line-height:1.65;font-size:15px;font-variant-numeric:tabular-nums;color:var(--sv-ink);overflow-wrap:anywhere}
+#round-saved.sv-view *{box-sizing:border-box;min-width:0}
+#round-saved.sv-view [hidden]{display:none!important}
+#round-saved.sv-view :where(p,h3,h4,ol,ul,li){margin:0;padding:0}
+#round-saved.sv-view :where(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:inherit;color:var(--sv-blue);font-weight:610;font-size:14px;cursor:pointer}
+#round-saved.sv-view button{border-radius:9px;border:1px solid #c8d6ea;padding:6px 14px;background:white}
+#round-saved.sv-view button:hover{background:#f3f7ff}
+#round-saved.sv-view #saved-pick,#round-dialog #round-saved.sv-view #saved-pick{color:white;background:var(--sv-blue);border-color:var(--sv-blue)}
+#round-saved.sv-view #saved-pick:hover,#round-dialog #round-saved.sv-view #saved-pick:hover{background:#173488}
+#round-saved.sv-view :is(a,button,summary):focus-visible{outline:3px solid #405ac6;outline-offset:2px}
+#round-saved.sv-view summary{cursor:pointer;color:var(--sv-blue);font-size:14px;font-weight:620;min-height:44px;padding:10px 0}
+#round-saved.sv-view .sv-start,#round-saved.sv-view .sv-actions,#round-saved.sv-view .sv-line,#round-saved.sv-view .sv-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}
+#round-saved.sv-view .sv-actions{justify-content:start;gap:7px 10px}
+#round-saved.sv-view .sv-start{border:1px solid var(--sv-line);border-radius:13px;padding:20px;background:#fff}
+#round-saved.sv-view .sv-start strong{font-size:17px}
+#round-saved.sv-view .sv-fine,#round-saved.sv-view .sv-start p,#round-saved.sv-view .sv-intro details{color:var(--sv-dim);font-size:14px}
+#round-saved.sv-view .sv-status:not(:empty){margin-top:8px;font-size:14px;font-weight:610}
+#round-saved.sv-view .sv-status:empty{display:block;padding:0;margin:0}
+#round-saved.sv-view :is(.sv-status,.sv-check)[data-tone=ok]{color:#106453}
+#round-saved.sv-view :is(.sv-status,.sv-check)[data-tone=warning]{color:#954619}
+#round-saved.sv-view .sv-check{font-size:13px}
+#round-saved.sv-view .sv-compare,#round-saved.sv-view .sv-card,#round-saved.sv-view .sv-intro{border:1px solid var(--sv-line);margin-top:15px;padding:18px 22px;border-radius:14px;background:#fff}
+#round-saved.sv-view .sv-intro{background:#eff5fe;border-color:#d4e4f9}
+#round-saved.sv-view .sv-compare{padding-block:13px;background:#f9fbfe}
+#round-saved.sv-view h3,#round-saved.sv-view h4{font-size:19px;font-weight:700}
+#round-saved.sv-view .sv-origin{color:#1f479f;font-size:14px}
+#round-saved.sv-view .sv-period{white-space:pre-line;color:#46617d;font-size:14px;margin-top:7px}
+#round-saved.sv-view .sv-total{display:block;margin-top:13px;font-size:19px;font-weight:690}
+#round-saved.sv-view .sv-heading strong{color:#91441e}
+#round-saved.sv-view .sv-advice{margin:10px 0 16px}
+#round-saved.sv-view .sv-card details{border-top:1px solid var(--sv-line)}
+#round-saved.sv-view .sv-caution{background:#fff6e8;color:#834019;font-size:14px;padding:10px 13px;border-radius:9px;margin-top:12px}
+#round-saved.sv-view .sv-intro details{margin-top:8px}
+#round-saved.sv-view .sv-days{list-style:none;margin:10px 0 15px}
+#round-saved.sv-view .sv-days li{padding:9px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 15px;font-size:14px}
+#round-saved.sv-view .sv-days li+li{border-top:1px solid var(--sv-line)}
+#round-saved.sv-view .sv-days li[data-changed=true]{background:#fff5e6;color:#804019}
+#round-saved.sv-view .sv-days span,#round-saved.sv-view .sv-days strong{display:block}
+#round-saved.sv-view .sv-days small{color:#77461d;background:#fdf1de;padding:1px 6px;border-radius:5px;font-size:13px}
+#round-saved.sv-view .sv-readings{padding:0 0 14px;font-size:14px}
+#round-saved.sv-view .sv-readings p+p{margin-top:6px}
+#round-saved.sv-view .sv-readings ul{list-style:disc;padding-left:20px;margin:11px 0}
+#round-saved.sv-view .sv-card a{margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){
+ #round-saved.sv-view .sv-compare,#round-saved.sv-view .sv-start,#round-saved.sv-view .sv-card,#round-saved.sv-view .sv-intro{padding:13px}
+ #round-saved.sv-view .sv-heading,#round-saved.sv-view .sv-line{gap:5px 13px}
+ #round-saved.sv-view .sv-days li{padding:10px 6px;font-size:13px;grid-template-columns:1fr}
+ #round-saved.sv-view .sv-days li>:last-child{font-size:13px}
+ #round-saved.sv-view .sv-total{font-size:17px}
+ #round-saved.sv-view .sv-period{font-size:13px}
+ #round-saved.sv-view .sv-actions{gap:6px}
+ #round-saved.sv-view .sv-actions button{font-size:13px}
+}
+@media print{
+ #round-saved.sv-view .sv-start,#round-saved.sv-view .sv-actions,#round-saved.sv-view .sv-compare,#round-saved.sv-view .sv-card a{display:none}
+ #round-saved.sv-view .sv-card,#round-saved.sv-view .sv-days li{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="tagline"><span class="dots" aria-hidden="true"></span>商流诊断<span class="mode">离线查看</span></p>
+  <h1>巡检档案</h1>
+  <p>对照两周销量，找出需要回看原始订单的日期。可选原表核对，或单独取回每份报告。</p>
+</header>
+<noscript>请使用允许本地 JavaScript 的浏览器打开此离线阅读器。</noscript>
+<section id="round-saved" aria-label="读取巡检档案"></section>
+<footer>只读取你选择的文件。请妥善保管原始业务记录。文件校验值无法证明来源真实。</footer>
+</main>
+<script type="module">const csv=(()=>{
+const METRIC_UNITS = Object.freeze({
+  units_sold: 'items',
+  paid_orders: 'orders',
+  visitors: 'visitors',
+  stock_on_hand: 'items',
+  price: 'CNY',
+  promotion_active: 'flag',
+});
+
+const METRICS = Object.keys(METRIC_UNITS);
+const REQUIRED_HEADERS = ['date', ...METRICS];
+const COUNT_METRICS = new Set(['units_sold', 'paid_orders', 'visitors', 'stock_on_hand']);
+
+function parseCsv(csvText) {
+  if (typeof csvText !== 'string') throw new Error('CSV 内容必须是文本。');
+  const text = csvText.startsWith('\uFEFF') ? csvText.slice(1) : csvText;
+  const records = [];
+  let cells = [];
+  let field = '';
+  let inQuotes = false;
+  let closedQuote = false;
+  let line = 1;
+  let rowLine = 1;
+
+  function finishField() {
+    cells.push(field);
+    field = '';
+    closedQuote = false;
+  }
+
+  function finishRow() {
+    finishField();
+    if (!(cells.length === 1 && cells[0].trim() === '')) {
+      records.push({ cells, line: rowLine });
+    }
+    cells = [];
+  }
+
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    const newline = char === '\n' || char === '\r';
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index++;
+        } else {
+          inQuotes = false;
+          closedQuote = true;
+        }
+      } else if (newline) {
+        field += '\n';
+        if (char === '\r' && text[index + 1] === '\n') index++;
+        line++;
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (closedQuote && char !== ',' && !newline && char !== ' ' && char !== '\t') {
+      throw new Error(`CSV 第 ${line} 行：引号结束后只能接逗号或换行。`);
+    }
+    if (char === ',') {
+      finishField();
+    } else if (newline) {
+      finishRow();
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      line++;
+      rowLine = line;
+    } else if (char === '"') {
+      if (field !== '') throw new Error(`CSV 第 ${line} 行：双引号必须位于字段开头。`);
+      inQuotes = true;
+    } else if (!closedQuote) {
+      field += char;
+    }
+  }
+  if (inQuotes) throw new Error(`CSV 第 ${rowLine} 行：双引号未闭合。`);
+  if (field !== '' || cells.length > 0 || closedQuote) finishRow();
+  if (records.length === 0) throw new Error('CSV 为空，请提供表头和至少一行数据。');
+  return records;
+}
+
+function validDate(value, label) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${label} 必须为 YYYY-MM-DD 日期。`);
+  }
+  const timestamp = Date.parse(`${value}T00:00:00Z`);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) {
+    throw new Error(`${label} 不是有效的日历日期。`);
+  }
+  return value;
+}
+
+function validWindow(window, label) {
+  if (!window || typeof window !== 'object') throw new Error(`${label} 必须包含 start 和 end。`);
+  const start = validDate(window.start, `${label}.start`);
+  const end = validDate(window.end, `${label}.end`);
+  if (start > end) throw new Error(`${label} 的开始日期不能晚于结束日期。`);
+  return { start, end };
+}
+
+function validTimestamp(value, label) {
+  if (typeof value !== 'string') throw new Error(`${label} 必须由调用方提供含时区的 ISO 时间。`);
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) throw new Error(`${label} 必须由调用方提供含时区的 ISO 时间。`);
+  validDate(match[1], label);
+  const [, , hour, minute, second, zone] = match;
+  if (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59 ||
+      (zone !== 'Z' && (Number(zone.slice(1, 3)) > 23 || Number(zone.slice(4)) > 59))) {
+    throw new Error(`${label} 包含无效的时间或时区。`);
+  }
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) throw new Error(`${label} 不是有效的时间。`);
+  return timestamp;
+}
+
+function requiredText(value, label) {
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`请提供${label}。`);
+  return value.trim();
+}
+
+function metricValue(raw, metric, line) {
+  const text = raw.trim();
+  if (text === '') return null;
+  if (!/^\d+(?:\.\d+)?$/.test(text)) {
+    throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负数，留空才表示缺失。`);
+  }
+  const value = Number(text);
+  if (!Number.isFinite(value) || (COUNT_METRICS.has(metric) && !Number.isSafeInteger(value))) {
+    throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负${COUNT_METRICS.has(metric) ? '整数' : '数值'}。`);
+  }
+  if (metric === 'promotion_active' && value !== 0 && value !== 1) {
+    throw new Error(`CSV 第 ${line} 行的 promotion_active 只能是 0 或 1。`);
+  }
+  return value;
+}
+
+/** Convert one-store, one-SKU daily CSV into the existing BusinessDataset JSON contract. */
+function buildDatasetFromDailyCsv({
+  csvText, storeId, skuId, baselineWindow, anomalyWindow,
+  sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance, caseId,
+  allowMissingMetrics = false, selectedDatesOnly = false, scope,
+}) {
+  const store = requiredText(storeId, '店铺 ID');
+  const sku = requiredText(skuId, '商品 SKU');
+  const id = requiredText(caseId, '案例 ID');
+  const source = requiredText(sourceName, '数据来源名称');
+  const baseline = validWindow(baselineWindow, '基线窗口');
+  const anomaly = validWindow(anomalyWindow, '异常窗口');
+  if (baseline.end >= anomaly.start) throw new Error('基线窗口和异常窗口不能重叠，且基线必须在异常期之前。');
+  const updated = validTimestamp(sourceUpdatedAt, 'sourceUpdatedAt');
+  const fetched = validTimestamp(fetchedAt, 'fetchedAt');
+  if (updated > fetched) throw new Error('sourceUpdatedAt 不能晚于 fetchedAt。');
+  if (synthetic !== undefined && typeof synthetic !== 'boolean') throw new Error('synthetic 必须是布尔值。');
+  if (provenance !== undefined) requiredText(provenance, '来源说明 provenance');
+
+  const { days, storeId: csvStore, skuId: csvSku } = parseDaily(csvText,allowMissingMetrics === true,scope);
+  if (csvStore && store !== csvStore) throw new Error('CSV 中的门店 ID 与填写内容不一致。');
+  if (csvSku && sku !== csvSku) throw new Error('CSV 中的商品 SKU 与填写内容不一致。');
+  const observations = [];
+  let baseDays=0, currentDays=0;
+  for (const record of days) {
+    const day = record.date;
+    if(day>=baseline.start && day<=baseline.end)baseDays++;
+    else if(day>=anomaly.start && day<=anomaly.end)currentDays++;
+    else if(selectedDatesOnly === true)continue;
+    else throw new Error(`CSV 第 ${record.line} 行日期 ${day} 不在基线或异常窗口内。`);
+    for (const metric of METRICS) {
+      const value = record.values[metric];
+      observations.push({
+        schemaVersion: 1,
+        observationId: `${id}:${metric}:${day}`,
+        caseId: id,
+        storeId: store,
+        skuId: sku,
+        observedDate: day,
+        metric,
+        value,
+        unit: METRIC_UNITS[metric],
+        source: `${source}:${metric}`,
+        sourceUpdatedAt: value === null ? null : sourceUpdatedAt,
+        fetchedAt,
+        status: value === null ? 'missing' : 'ok',
+      });
+    }
+  }
+  if(selectedDatesOnly===true && (!baseDays||!currentDays)){
+    throw new Error((!baseDays?'对照期':'异常期')+'内没有原始报表记录，请修改日期范围。');
+  }
+  return {
+    diagnosisCase: {
+      schemaVersion: 1,
+      caseId: id,
+      storeId: store,
+      skuId: sku,
+      baselineWindow: baseline,
+      anomalyWindow: anomaly,
+    },
+    observations,
+    ...(synthetic === undefined ? {} : { synthetic }),
+    ...(provenance === undefined ? {} : { provenance: provenance.trim() }),
+  };
+}
+
+const aliases = new Map([
+  ['日期','date'],['成交件数','units_sold'],['访客数','visitors'],['支付订单数','paid_orders'],
+  ['可售库存','stock_on_hand'],['商品价格','price'],['促销标记','promotion_active'],
+  ['门店id','store_id'],['店铺id','store_id'],['storeid','store_id'],
+  ['商品sku','sku_id'],['sku','sku_id'],['skuid','sku_id'],
+]);
+function groupDaily(text,partial) {
+  const records=parseCsv(text);
+  const headers=records[0].cells.map(cell=>{
+    const key=cell.trim().toLowerCase();
+    return aliases.get(key.replaceAll(' ',''))??key;
+  });
+  if (new Set(headers).size !== headers.length) throw new Error('CSV 表头存在重复列名，请检查中英文同义列。');
+  const missing=(partial?['date','units_sold']:REQUIRED_HEADERS).filter(h=>!headers.includes(h));
+  if (missing.length)throw new Error('CSV 缺少必需表头：'+missing.join('、')+'。'+
+    (!partial&&!missing.includes('units_sold')&&!missing.includes('date')?'仅做部分指标诊断时，请先勾选允许缺列。':''));
+  if (records.length === 1) throw new Error('CSV 只有表头，请至少添加一日数据。');
+  const column=Object.fromEntries(headers.map((name,i)=>[name,i]));
+  const missingMetrics=METRICS.filter(m=>!headers.includes(m));
+  const groups=new Map();
+  function identifier(row,name,label){
+    if(!Object.hasOwn(column,name))return undefined;
+    const value=row.cells[column[name]].trim();
+    if(!value||value.length>128||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)){
+      throw new Error('CSV 第 '+row.line+' 行的'+label+'须为 1 至 128 个字符，不能包含控制字符。');
+    }
+    return value;
+  }
+  for(const row of records.slice(1)){
+    if(row.cells.length!==headers.length){
+      throw new Error('CSV 第 '+row.line+' 行有 '+row.cells.length+' 列，表头要求 '+headers.length+' 列。');
+    }
+    const storeId=identifier(row,'store_id','门店 ID');
+    const skuId=identifier(row,'sku_id','商品 SKU');
+    const key=JSON.stringify([storeId,skuId]);
+    if(!groups.has(key))groups.set(key,{storeId,skuId,records:[]});
+    groups.get(key).records.push(row);
+  }
+  return {groups,column,missingMetrics};
+}
+
+function dailyCsvScopes(text){
+  return [...groupDaily(text,true).groups.values()].map(({storeId,skuId,records})=>
+    ({storeId,skuId,rows:records.length}));
+}
+
+function parseDaily(text,partial,selection) {
+  const {groups,column,missingMetrics}=groupDaily(text,partial);
+  if(!selection && groups.size!==1)throw new Error('CSV 包含多家门店或多个商品，请先选择门店和 SKU。');
+  const scope=selection ? groups.get(JSON.stringify([selection.storeId,selection.skuId])) : groups.values().next().value;
+  if(!scope||selection&&(scope.storeId!==selection.storeId||scope.skuId!==selection.skuId)){
+    throw new Error('当前选择与 CSV 不匹配，请重新选择门店和 SKU。');
+  }
+  return readDailyGroup(scope,column,missingMetrics);
+}
+
+function readDailyGroup(scope,column,missingMetrics){
+  const seen=new Set();
+  let emptyCells=0;
+  const days=scope.records.map(({cells,line})=>{
+    const date=validDate(cells[column.date].trim(),`CSV 第 ${line} 行 date`);
+    if(seen.has(date))throw new Error(`CSV 第 ${line} 行日期 ${date} 重复；每行只能代表一天。`);
+    seen.add(date);
+    const values={};
+    for(const metric of METRICS){
+      if(!Object.hasOwn(column,metric)){values[metric]=null;continue;}
+      const value=metricValue(cells[column[metric]],metric,line);
+      if(value===null)emptyCells++;
+      values[metric]=value;
+    }
+    return {line,date,values};
+  });
+  days.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return {days,storeId:scope.storeId,skuId:scope.skuId,missingMetrics,emptyCells};
+}
+
+/** Local two-week screening. No missing-day estimates or per-product moving goalposts. */
+function csvPriorities(text) {
+  const {groups,column,missingMetrics}=groupDaily(text,true);
+  const excluded={earlier:0,gaps:0,zero:0,invalid:0};
+  const candidates=[],tails=[],scopes=[];
+  let end=null;
+  for(const [index,scope] of [...groups.values()].entries()){
+    const {storeId,skuId,records}=scope;
+    scopes.push({storeId,skuId,rows:records.length});
+    if(groups.size===1)continue;
+    try{
+      const {days}=readDailyGroup(scope,column,missingMetrics);
+      const tail=days.slice(-14);
+      const latest=tail.at(-1).date;
+      if(!end||latest>end)end=latest;
+      tails.push({index,storeId,skuId,tail,latest});
+    }catch{excluded.invalid++}
+  }
+  const start=end&&new Date(Date.parse(end)-13*86400000).toISOString().slice(0,10);
+  for(const {index,storeId,skuId,tail,latest} of tails){
+    if(latest!==end){excluded.earlier++;continue;}
+    if(tail.length!==14||tail[0].date!==start||tail.some(d=>d.values.units_sold===null)){
+      excluded.gaps++;continue;
+    }
+    const sum=rows=>rows.reduce((n,row)=>n+row.values.units_sold,0);
+    const before=sum(tail.slice(0,7)),after=sum(tail.slice(7));
+    if(!Number.isSafeInteger(before+after)){excluded.invalid++;continue;}
+    if(!before){excluded.zero++;continue;}
+    const delta=before-after;
+    if(BigInt(delta)*10n>=BigInt(before))candidates.push({index,skuId,storeId,before,after,delta});
+  }
+  const compare=(a='',b='')=>a===b?0:a<b?-1:1;
+  // Equal lost units and a smaller positive baseline imply a greater decline ratio.
+  candidates.sort((a,b)=>b.delta-a.delta||a.before-b.before||compare(a.storeId,b.storeId)||compare(a.skuId,b.skuId));
+  const total=groups.size;
+  const comparable=groups.size===1?0:total-Object.values(excluded).reduce((n,k)=>n+k,0);
+  return {start,end,total,comparable,excluded,candidates,scopes};
+}
+
+function previewDailyCsv(text,scope) {
+  const {days, ...details}=parseDaily(text,true,scope);
+  const dates=days.map(x=>x.date);
+  const start=dates[0],end=dates.at(-1);
+  const between=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000+1;
+  const recent=dates.slice(-14);
+  const suggestion=recent.length===14 && between(recent[0],end)===14
+    ? {baselineWindow:{start:recent[0],end:recent[6]},anomalyWindow:{start:recent[7],end},excluded:dates.length-14}
+    : null;
+  return {start,end,days:dates.length,gaps:between(start,end)-days.length,...details,suggestion};
+}
+
+async function dailyCaseId(text,store,sku,scope,windows) {
+  // Hash selected measurements only, never the raw export, line numbers or extra columns.
+  const included=(date,w)=>date>=w.start&&date<=w.end;
+  const days=parseDaily(text,true,scope).days
+    .filter(({date})=>!windows||included(date,windows.baselineWindow)||included(date,windows.anomalyWindow))
+    .map(({date,values})=>[date,...METRICS.map(metric=>values[metric])]);
+  const encoded=new TextEncoder().encode(JSON.stringify([store,sku,days]));
+  const digest=await crypto.subtle.digest('SHA-256',encoded);
+  return 'csv-'+Array.from(new Uint8Array(digest,0,16),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+return {METRIC_UNITS,buildDatasetFromDailyCsv,dailyCaseId};})();
+const intake=(()=>{
+function normalized(value,depth=0){
+  if(depth>32||typeof value==='number'&&!Number.isFinite(value))throw new Error('Invalid dataset structure');
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  if(Array.isArray(value))return '['+value.map(v=>normalized(v,depth+1)).join(',')+']';
+  return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+normalized(value[k],depth+1)).join(',')+'}';
+}
+async function browserVersion(data){
+  return snapshotDigest(normalized(data));
+}
+async function snapshotDigest(text){
+  const bytes=new TextEncoder().encode(text);
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+return {browserVersion};})();
+// This file is shared by the browser and the study. No random labels, raw
+// product table, quotes, or counterfactual inputs are available to this stage.
+const MS=86400000;
+const units={visitors:'visitors',units_sold:'items',stock_on_hand:'items',paid_orders:'orders'};
+const primary=['traffic_decline','conversion_decline'];
+const text=s=>typeof s==='string'&&s.trim().length>0;
+function instant(s){
+  if(!text(s)||!/^\d{4}-\d\d-\d\d$/.test(s))return NaN;
+  const at=Date.parse(s);
+  return Number.isFinite(at)&&new Date(at).toISOString().startsWith(s)?at:NaN;
+}
+function range(w){
+  const start=instant(w?.start),len=(instant(w?.end)-start)/MS+1;
+  if(!(len>=7&&len<=56&&len%7===0))return;
+  return Array.from({length:len},(_,i)=>{
+    const d=new Date(start+MS*i);
+    return {date:d.toISOString().slice(0,10),weekday:d.getUTCDay()};
+  });
+}
+function calendar(scope){
+  const before=range(scope.baselineWindow),after=range(scope.anomalyWindow);
+  if(!before||!after||before.at(-1).date>=after[0].date)return;
+  return {before,after};
+}
+const ratio=(a,b)=>b===0n?null:Number(a)/Number(b);
+const down=(a,b)=>b>0n&&100n*a<=85n*b;
+function measure(days,weeks,hasOrders,traffic,weekday=-1){
+  let baseU=0n,currentU=0n,bU=0n,aU=0n,bV=0n,aV=0n,bO=0n,aO=0n,gain=0n;
+  let stockDays=0,zeros=0,restocked=false;
+  for(const d of days){
+    if(d.weekday===weekday)continue;
+    baseU+=d.ref.u;currentU+=d.u;
+    if(d.zero){zeros++;continue}
+    if(zeros)restocked=true;
+    stockDays++;bU+=d.ref.u;aU+=d.u;
+    bV+=d.ref.v;aV+=d.v;
+    if(hasOrders){bO+=d.ref.o;aO+=d.o}
+    const missing=d.ref.v-d.v*weeks;
+    if(missing>0n)gain+=missing;
+  }
+  const drop=baseU-currentU*weeks,fall=drop>0n&&bU>aU*weeks;
+  const less=fall&&down(aV*weeks,bV);
+  const joint=less&&hasOrders&&aO>=10n&&bO>=20n*weeks&&down(aO*bV,bO*aV);
+  const trigger=less&&down(aU*bV,bU*aV);
+  const late=traffic&&fall&&zeros>0&&!restocked&&aV*weeks<bV&&
+    gain*aU>0n&&2n*gain*aU<drop*aV;
+  return {weekday,joint,late,trigger,stockDays,zeros,restocked,
+    drop:ratio(drop,weeks),gap:ratio(gain,weeks),extra:ratio(gain*aU,weeks*aV),
+    baseUnits:ratio(baseU,weeks),units:Number(currentU),
+    baseStockUnits:ratio(bU,weeks),stockUnits:Number(aU),
+    baseVisits:ratio(bV,weeks),visits:Number(aV),visitRatio:ratio(aV*weeks,bV),
+    yieldRatio:ratio(aU*bV,bU*aV),rateRatio:hasOrders?ratio(aO*bV,bO*aV):null,
+    baseOrders:hasOrders?ratio(bO,weeks):null,orders:hasOrders?Number(aO):null};
+}
+
+export function reviewDirection(report){
+  const direction=report?.ranking?.[0]?.cause;
+  if(report?.verification?.status!=='supported'||!primary.includes(direction))return {status:'other'};
+  const {diagnosisCase:scope,queriedMetrics:queries,observations:obs}=report;
+  const ids=['caseId','skuId','storeId'];
+  if(!scope||!ids.every(k=>text(scope[k]))||!Array.isArray(queries)||!Array.isArray(obs))return {status:'scope'};
+  const periods=calendar(scope);
+  if(!periods)return {status:'window'};
+  const {before,after}=periods;
+  const map=new Map([...before,...after].map(d=>[d.date,{}]));
+  for(const r of obs){
+    if(!r||!ids.every(k=>r[k]===scope[k])||!queries.includes(r.metric)||!map.has(r.observedDate))
+      return {status:'scope'};
+    const key=r.metric;
+    if(!Object.hasOwn(units,key))continue;
+    const item=map.get(r.observedDate);
+    const valid=r.status==='ok'&&r.unit===units[key]&&Number.isSafeInteger(r.value)&&r.value>=0&&
+      text(r.sourceUpdatedAt)&&Date.parse(r.sourceUpdatedAt)>=Date.parse(r.observedDate);
+    const equal=!Object.hasOwn(item,key)||item[key]===r.value;
+    item[key]=valid&&equal?r.value:null;
+  }
+  const all=[...before,...after];
+  const missing=key=>all.find(d=>map.get(d.date)[key]==null);
+  for(const metric of ['units_sold','visitors','stock_on_hand']){
+    if(!queries.includes(metric))return {status:'unread',metric};
+    const invalid=missing(metric);
+    if(invalid)return {status:'quality',metric,date:invalid.date};
+  }
+  const invalidOrder=missing('paid_orders');
+  const orders=!queries.includes('paid_orders')?'unread':invalidOrder?'incomplete':'ok';
+  const hasOrders=orders==='ok',weeks=BigInt(before.length/7);
+  const refs=Array.from({length:7},()=>({u:0n,v:0n,o:0n}));
+  const active=new Set(),days=[];
+  for(const {date,weekday} of all){
+    const {units_sold:amount,visitors,stock_on_hand:stock,paid_orders:count}=map.get(date);
+    if(!visitors)return {status:'visitors',date};
+    if(count!=null&&(count>amount||count>visitors||(count===0)!==(amount===0)))return {status:'inconsistent',date};
+    const base=date<=scope.baselineWindow.end;
+    if(!stock&&(base||amount!==0))return {status:'inventory',date};
+    const ref=refs[weekday],u=BigInt(amount),v=BigInt(visitors),o=hasOrders?BigInt(count):0n;
+    if(base){ref.v+=v;ref.u+=u;ref.o+=o}
+    else{
+      if(stock)active.add(weekday);
+      days.push({weekday,date,zero:stock===0,u,v,o,ref});
+    }
+  }
+  if(active.size!==7)return {status:'coverage',weekdays:active.size};
+  const score=weekday=>measure(days,weeks,hasOrders,direction==='traffic_decline',weekday);
+  const full=score(-1);
+  if(full.drop<=0)return {status:'no-decline'};
+  const checks=refs.map((_,i)=>score(i));
+  const votes={joint:checks.filter(c=>c.joint).length,late:checks.filter(c=>c.late).length};
+  const stable={joint:full.joint&&votes.joint>=6,late:full.late&&votes.late>=6};
+  const canAsk=orders==='unread'&&!stable.late;
+  return {status:'ready',direction,orders,...orders==='incomplete'&&{missingOrder:invalidOrder.date},
+    full,checks,votes,stable,canAsk,askOrders:canAsk&&full.trigger,
+    days:days.map(({weekday,date,zero,u,v,o,ref})=>({weekday,date,zero,
+      units:Number(u),visits:Number(v),orders:hasOrders?Number(o):null,baseUnits:ratio(ref.u,weeks),
+      baseVisits:ratio(ref.v,weeks),baseOrders:hasOrders?ratio(ref.o,weeks):null}))};
+}
+
+// Check self-consistency and the visible job. A file alone cannot authenticate
+// its issuer or reconstruct instructions the agent never executed.
+export function inspectReport(report,calculate,expected){
+  const valid=ok=>{if(!ok)throw Error('报告不完整或与当前任务不一致。请重新下载完整报告。')};
+  const label=v=>typeof v==='string'&&v.length<=256&&v.trim().length>0;
+  const isList=v=>Array.isArray(v)&&v.length<=30000;
+  const d=report?.diagnosisCase,s=report?.salesSummary;
+  valid(d?.schemaVersion===1&&s&&label(d.caseId)&&label(d.skuId)&&label(d.storeId));
+  const {ranking,verification,observations,queriedMetrics,runId,inputVersion,trace,outcome,evidence}=report;
+  valid(/^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(runId)&&
+    /^[0-9a-f]{64}$/.test(inputVersion)&&label(runId)&&label(inputVersion));
+  const day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().startsWith(x);
+  const {baselineWindow:b,anomalyWindow:a}=d;
+  for(const w of [b,a])valid(day(w?.start)&&day(w.end)&&w.start<=w.end);
+  valid(b.end<a.start);
+  if(expected){
+    valid(runId===expected.id&&inputVersion===expected.version&&d.storeId===expected.store&&
+      d.skuId===expected.sku&&outcome===expected.outcome&&b.start===expected.before?.start&&
+      b.end===expected.before.end&&a.start===expected.after?.start&&a.end===expected.after.end);
+  }
+  const causes=['stockout','traffic_decline','conversion_decline','price_or_promotion_change'];
+  valid(isList(ranking)&&ranking.length===4&&new Set(ranking.map(r=>r?.cause)).size===4&&
+    ranking.every(r=>r?.caseId===d.caseId&&causes.includes(r.cause)&&Number.isFinite(r.score)));
+  valid(verification?.caseId===d.caseId&&['supported','insufficient','contradicted','needs_data'].includes(verification.status));
+  const result=s.gap||s.changeRatio===null?'incomparable':verification.screening?.outcome==='normal'?'normal':
+    verification.timing?.outcome==='joint'?'joint':verification.status==='supported'?'investigate':'uncertain';
+  valid(result===outcome);
+  const fields=['units_sold','paid_orders','visitors','stock_on_hand','price','promotion_active'];
+  valid(isList(queriedMetrics)&&queriedMetrics.every(v=>fields.includes(v))&&
+    isList(trace)&&trace.at(-1)?.kind==='stop'&&trace.every((e,i)=>e?.step===i+1));
+  const actual=trace.filter(e=>e.kind==='tool_result').map(e=>e.metric);
+  if(actual.length===queriedMetrics.length+1&&verification.status==='insufficient'&&
+    verification.reason?.startsWith('补查 '+actual.at(-1)+' 失败'))actual.pop();
+  valid(JSON.stringify(actual)===JSON.stringify(queriedMetrics));
+  const queried=new Set(queriedMetrics);
+  const ids=new Set(),inside=(v,w)=>v>=w.start&&v<=w.end;
+  valid(isList(observations));
+  for(const row of observations){
+    valid(row&&row.caseId===d.caseId&&row.skuId===d.skuId&&row.storeId===d.storeId&&
+      label(row.observationId)&&!ids.has(row.observationId)&&queried.has(row.metric)&&
+      day(row.observedDate)&&(inside(row.observedDate,b)||inside(row.observedDate,a)));
+    ids.add(row.observationId);
+  }
+  valid(isList(evidence)&&evidence.every(e=>e?.caseId===d.caseId&&isList(e.observationIds)&&e.observationIds.every(id=>ids.has(id))));
+  if(result!=='investigate')return {status:'other'};
+  valid(verification.initialCause===undefined||verification.initialCause===ranking[0].cause);
+  // Match the evidence partition and signed score used by the current ranker.
+  // A complete report has each claim referenced exactly once, with its sign.
+  const weights=new Map(causes.map(c=>[c,0]));
+  const pending=new Map();
+  for(const e of evidence){
+    valid(label(e.evidenceId)&&!pending.has(e.evidenceId)&&weights.has(e.cause)&&
+      ['supports','contradicts'].includes(e.polarity)&&e.observationIds.length&&
+      new Set(e.observationIds).size===e.observationIds.length&&
+      [e.strength,e.quality,e.temporalMatch].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    pending.set(e.evidenceId,e);
+    const sign=e.polarity==='supports'?1:-1;
+    weights.set(e.cause,weights.get(e.cause)+sign*e.strength*e.quality*e.temporalMatch);
+  }
+  for(const [i,item] of ranking.entries()){
+    const previous=ranking[i-1];
+    valid(!previous||previous.score>item.score||previous.score===item.score&&
+      causes.indexOf(previous.cause)<causes.indexOf(item.cause));
+    valid(item.score===Number(weights.get(item.cause).toFixed(4)));
+    for(const [field,sign] of [['supportEvidenceIds','supports'],['contradictionEvidenceIds','contradicts']]){
+      valid(isList(item[field]));
+      for(const key of item[field]){
+        const e=pending.get(key);
+        valid(e?.cause===item.cause&&e.polarity===sign);
+        pending.delete(key);
+      }
+    }
+  }
+  valid(!pending.size&&ranking[0].supportEvidenceIds.length>0);
+  const review=calculate(report);
+  if(review.status==='ready'){
+    const same=(x,y)=>Number.isFinite(x)&&Math.abs(x-y)<=Math.max(1,Math.abs(y))*1e-10;
+    const {baseUnits,units}=review.full;
+    valid(s.baselineDays===1+(Date.parse(b.end)-Date.parse(b.start))/86400000&&s.anomalyDays===review.days.length);
+    valid(same(s.baselineDailyAverage,baseUnits/review.days.length)&&same(s.anomalyDailyAverage,units/review.days.length)&&
+      same(s.changeRatio,(units-baseUnits)/baseUnits));
+  }
+  return review;
+}
+
+// Removing the largest daily loss is not necessarily what changes the
+// percentage threshold. Re-evaluate the denominator for each pair.
+export function reviewWeek(observations){
+  const list=observations.filter(x=>x.metric==='units_sold').sort((a,b)=>a.observedDate.localeCompare(b.observedDate));
+  if(list.length!==14||list.some((r,i)=>!Number.isSafeInteger(r.value)||r.value<0||
+    !/^\d{4}-\d{2}-\d{2}$/.test(r.observedDate)||Date.parse(r.observedDate)!==Date.parse(list[0].observedDate)+i*86400000))
+    throw Error('请核对所选的 14 天销量。');
+  const sum=rows=>rows.reduce((v,x)=>v+x.value,0);
+  const left=list.slice(0,7),right=list.slice(7),b=sum(left),a=sum(right);
+  if(!Number.isSafeInteger(b+a))throw Error('件数合计超出要求。');
+  const comparisons=left.map(({observedDate:before,value},i)=>({
+    before,after:right[i].observedDate,delta:b-a-(value-right[i].value),base:b-value
+  }));
+  const changes=comparisons.filter(v=>!v.base||10n*BigInt(v.delta)<BigInt(v.base));
+  const largest=comparisons.reduce((previous,x)=>x.delta<previous.delta?x:previous);
+  return {changes,largest,support:7-changes.length};
+}
+
+// Snapshots contain the original published reports, never an upload or a job.
+// The checksum detects accidental damage. It cannot authenticate a merchant.
+export function roundFiles({inspectReport,reviewDirection,reviewWeek,csv,intake}){
+  const units=csv.METRIC_UNITS,keys=Object.keys(units);
+  const schema='commerce.round.v1';
+  const limit=3*1024*1024;
+  const encoder=new TextEncoder();
+  const canon=x=>JSON.stringify(x);
+  const valid=ok=>{if(!ok)throw Error('巡检文件不完整或内容不一致。请重新选择保存的 JSON。')};
+  const size=n=>{if(!Number.isInteger(n)||n<=0||n>limit)throw Error('请选择不超过 3 MiB 的非空巡检 JSON。')};
+  const label=(s,cap=128)=>typeof s==='string'&&s.length<=cap&&!!s.trim()&&!/[\x00-\x1f\x7f]/.test(s);
+  function fields(obj,names){
+    valid(obj&&typeof obj==='object'&&!Array.isArray(obj));
+    const wanted=names.split(' ');
+    valid(Object.keys(obj).length===wanted.length&&wanted.every(k=>Object.hasOwn(obj,k)));
+  }
+  function shape(value,depth=0){
+    valid(depth<30);
+    if(typeof value==='number')valid(Number.isFinite(value));
+    if(value&&typeof value==='object'){
+      for(const k of Object.keys(value)){
+        valid(!['__proto__','prototype','constructor'].includes(k));
+        shape(value[k],depth+1);
+      }
+    }
+  }
+  const metric=k=>typeof k==='string'&&Object.hasOwn(units,k);
+  const stamp=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+  const day=86400000;
+  function rowOf(row){
+    fields(row,'report gaps');
+    const {report:r,gaps}=row;
+    fields(r,'provenance synthetic diagnosisCase observations evidence ranking verification salesSummary queriedMetrics trace context contextBudgetTokens tokenAccounting recommendation repairRounds inputVersion sourceDeclaration outcome figures sensitivity weekdays completion runId');
+    fields(r.sourceDeclaration,'synthetic provenance authenticated');
+    const d=r.diagnosisCase,s=r.salesSummary,src=r.sourceDeclaration,metrics=r.queriedMetrics;
+    fields(d,'caseId schemaVersion storeId skuId baselineWindow anomalyWindow');
+    const {storeId:store,skuId:sku,baselineWindow:b,anomalyWindow:a}=d;
+    fields(a,'start end');fields(b,'start end');
+    valid(/^csv-[a-f0-9]{32}$/.test(d.caseId)&&label(store,256)&&label(sku,256)&&label(r.provenance));
+    valid([null,false,true].includes(r.synthetic)&&src.synthetic===r.synthetic&&src.authenticated===false&&
+      src.provenance===r.provenance&&label(r.recommendation,2048));
+    valid(Date.parse(b.end)===Date.parse(b.start)+6*day&&Date.parse(a.end)===Date.parse(b.start)+13*day&&
+      Date.parse(a.start)===Date.parse(b.start)+7*day);
+    const list=x=>Array.isArray(x)&&x.length<=6&&new Set(x).size===x.length&&x.every(metric);
+    valid(list(metrics)&&metrics[0]==='units_sold'&&list(gaps)&&!gaps.includes('units_sold'));
+    valid(Array.isArray(r.observations)&&r.observations.length===14*metrics.length&&
+       Array.isArray(r.evidence)&&r.evidence.length<=256&&Array.isArray(r.trace)&&r.trace.length<=500);
+    valid(r.trace.every(e=>e&&typeof e==='object')&&
+      canon(r.trace.filter(e=>e.kind==='tool_decision'&&e.decision==='execute').map(e=>e.metric))===canon(metrics));
+    valid(r.evidence.every(e=>e&&label(e.explanation,2048)&&['supports','contradicts'].includes(e.polarity)&&
+      Array.isArray(e.observationIds)&&e.observationIds.length<=84));
+    inspectReport(r,reviewDirection);
+    const present=new Set(),absences=new Set();
+    let updated=null,fetched=null,observedMissing=0;
+    for(const o of r.observations){
+      fields(o,'schemaVersion observationId caseId storeId skuId observedDate metric value unit source sourceUpdatedAt fetchedAt status');
+      const k=o.metric,v=o.value;
+      valid(o.schemaVersion===1&&o.observationId===d.caseId+':'+k+':'+o.observedDate&&
+        o.unit===units[k]&&o.source===r.provenance+':'+k&&stamp(o.fetchedAt));
+      fetched??=o.fetchedAt;
+      valid(fetched===o.fetchedAt&&!present.has(o.observationId));
+      present.add(o.observationId);
+      if(o.status==='missing'){
+        valid(v===null&&o.sourceUpdatedAt===null);absences.add(k);observedMissing++;
+      }else{
+        valid(o.status==='ok'&&Number.isFinite(v)&&v>=0&&(k==='price'||Number.isSafeInteger(v))&&
+          (k!=='promotion_active'||v<=1)&&stamp(o.sourceUpdatedAt));
+        updated??=o.sourceUpdatedAt;
+        valid(updated===o.sourceUpdatedAt&&Date.parse(updated)<=Date.parse(fetched)&&Date.parse(updated)>=Date.parse(a.end));
+      }
+    }
+    valid(updated&&fetched&&metrics.every(k=>gaps.includes(k)===absences.has(k)));
+    // inspectReport enforces one known metric and one in-range date per ID.
+    // 14 distinct, deterministic IDs for each of M metrics fill the grid.
+    const pairs=reviewWeek(r.observations);
+    const rows=r.observations.filter(o=>o.metric==='units_sold').sort((x,y)=>x.observedDate.localeCompare(y.observedDate));
+    const sum=v=>v.reduce((n,o)=>n+o.value,0);
+    const before=sum(rows.slice(0,7)),after=sum(rows.slice(7)),delta=before-after;
+    valid(before>0&&BigInt(delta)*10n>=BigInt(before));
+    valid(s.gap===null&&s.baselineDays===7&&s.anomalyDays===7&&s.baselineDailyAverage===before/7&&
+      s.anomalyDailyAverage===after/7&&Number.isFinite(s.changeRatio)&&Math.abs(s.changeRatio+delta/before)<=1e-12);
+    const days=rows.slice(0,7).map((x,i)=>{
+      const y=rows[i+7],left=x.value,right=y.value;
+      return {before:x.observedDate,after:y.observedDate,left,right,delta:delta-left+right,base:before-left,
+        changed:pairs.changes.some(c=>c.before===x.observedDate),largest:pairs.largest.before===x.observedDate};
+    });
+    const scope={store,baseline:b.start,start:a.start,end:a.end,updated,fetched,synthetic:r.synthetic,source:r.provenance};
+    return {scope,sku,report:r,gaps,observedMissing,before,after,delta,pairs,days};
+  }
+  // A six-metric report contains every original cell. Restore the exact CSV
+  // order (date, then metric) before using the public input version protocol.
+  async function fullIdentity(row){
+    const {report:r,sku,scope}=row;
+    if(r.queriedMetrics.length!==keys.length)return false;
+    const rows=[...r.observations].sort((a,b)=>a.observedDate.localeCompare(b.observedDate)||
+      keys.indexOf(a.metric)-keys.indexOf(b.metric));
+    const days=[];
+    for(let i=0;i<rows.length;i+=keys.length)days.push([rows[i].observedDate,...rows.slice(i,i+keys.length).map(o=>o.value)]);
+    const id='csv-'+(await digest([scope.store,sku,days])).slice(0,32);
+    valid(id===r.diagnosisCase.caseId);
+    const input={diagnosisCase:r.diagnosisCase,observations:rows,provenance:r.provenance,
+      ...(r.synthetic===null?{}:{synthetic:r.synthetic})};
+    valid(await intake.browserVersion(input)===r.inputVersion);
+    return true;
+  }
+  async function validate(data){
+    fields(data,'schema selected rows');
+    valid(data.schema===schema&&Number.isInteger(data.selected)&&data.selected>=1&&data.selected<=5&&
+      Array.isArray(data.rows)&&data.rows.length>=1&&data.rows.length<=data.selected);
+    shape(data);
+    const rows=data.rows.map(rowOf);
+    const distinct=fn=>new Set(rows.map(fn)).size===rows.length;
+    valid(rows.every(x=>canon(x.scope)===canon(rows[0].scope))&&distinct(x=>x.sku)&&
+      distinct(x=>x.report.runId)&&distinct(x=>x.report.inputVersion)&&distinct(x=>x.report.diagnosisCase.caseId));
+    for(const row of rows)row.full=await fullIdentity(row);
+    return {...rows[0].scope,selected:data.selected,rows,total:rows.reduce((v,x)=>v+BigInt(x.delta),0n)};
+  }
+  async function digest(data){
+    const buffer=encoder.encode(canon(data));
+    size(buffer.length);
+    if(!globalThis.crypto?.subtle)throw Error('此环境无法校验文件。请用本机工作台或本地离线阅读器。');
+    const bytes=await crypto.subtle.digest('SHA-256',buffer);
+    return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  async function encode(snapshot){
+    fields(snapshot,'selected rows');
+    const data={schema,...structuredClone(snapshot)};
+    await validate(data);
+    const checksum=await digest(data);
+    const text=canon({data,sha256:checksum})+'\n';
+    size(encoder.encode(text).length);
+    return {text,checksum};
+  }
+  async function decode(text){
+    valid(typeof text==='string');size(text.length);size(encoder.encode(text).length);
+    let file;
+    try{file=JSON.parse(text);shape(file)}catch{valid(false)}
+    fields(file,'data sha256');
+    valid(typeof file.sha256==='string'&&/^[0-9a-f]{64}$/.test(file.sha256)&&text===canon(file)+'\n');
+    valid(await digest(file.data)===file.sha256);
+    return {...await validate(file.data),checksum:file.sha256};
+  }
+  async function read(file){
+    size(file?.size);
+    let text;
+    try{
+      const bytes=await file.arrayBuffer();
+      valid(bytes.byteLength===file.size);
+      text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    }catch{valid(false)}
+    return decode(text);
+  }
+  async function compare(doc,file){
+    if(!Number.isSafeInteger(file?.size)||file.size<=0||file.size>1024*1024)throw Error('原表应为不超过 1 MiB 的 CSV。');
+    let text;
+    try{
+      const bytes=await file.arrayBuffer();
+      valid(bytes.byteLength===file.size);
+      text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    }catch{throw Error('请检查 CSV 的 UTF-8 编码。')}
+    const states=[];
+    for(const {report:r,scope,gaps} of doc.rows){
+      const {skuId,storeId,baselineWindow,anomalyWindow}=r.diagnosisCase;
+      const range={baselineWindow,anomalyWindow},pair={skuId,storeId};
+      let input;
+      try{
+        const caseId=await csv.dailyCaseId(text,storeId,skuId,pair,range);
+        input=csv.buildDatasetFromDailyCsv({csvText:text,...pair,...range,caseId,scope:pair,selectedDatesOnly:true,
+          provenance:r.provenance,sourceName:r.provenance,sourceUpdatedAt:scope.updated,fetchedAt:scope.fetched,
+          allowMissingMetrics:true,synthetic:r.synthetic??undefined});
+        if(input.observations.length!==14*keys.length){states.push('unavailable');continue}
+      }catch{states.push('unavailable');continue}
+      const all=new Map(input.observations.map(o=>[o.observationId,o]));
+      const sameGaps=keys.every(k=>gaps.includes(k)===input.observations.some(o=>o.metric===k&&o.status==='missing'));
+      const sameRecords=r.observations.every(o=>{
+        const v=all.get(o.observationId);
+        return v&&Object.keys(v).length===Object.keys(o).length&&Object.keys(v).every(k=>v[k]===o[k]);
+      });
+      const ok=sameRecords&&sameGaps&&input.diagnosisCase.caseId===r.diagnosisCase.caseId&&
+        await intake.browserVersion(input)===r.inputVersion;
+      states.push(ok?'same':'different');
+    }
+    return states;
+  }
+  return {encode,decode,read,compare};
+}
+
+// Local-only. No links from report data, storage, or access to service state.
+export function createRoundReader(root,files,{outcomeLabels,sample=null}){
+  const el=(name,text='',cls='')=>{
+    const node=document.createElement(name);
+    node.textContent=text;if(cls)node.className=cls;
+    return node;
+  };
+  const id=(node,name)=>{node.id='saved-'+name;return node};
+  const action=(name,text,fn)=>{
+    const btn=id(el('button',text),name);btn.type='button';btn.onclick=fn;return btn;
+  };
+  function pickFile(name,title,accept,fn){
+    const input=id(el('input'),name);
+    input.hidden=true;input.type='file';input.accept=accept;input.setAttribute('aria-label',title);
+    input.onchange=()=>{
+      const file=input.files?.[0];input.value='';
+      if(file)void fn(file);
+    };
+    return input;
+  }
+  const status=name=>{
+    const node=id(el('p','','sv-status'),name);
+    node.setAttribute('role','status');node.setAttribute('aria-atomic','true');return node;
+  };
+  const issue=(node,copy='',tone='')=>{node.dataset.tone=tone;node.textContent=copy};
+  const number=v=>v.toLocaleString('zh-CN');
+  const units={units_sold:'销量',visitors:'访客',stock_on_hand:'库存',paid_orders:'支付订单',price:'价格',promotion_active:'促销'};
+  const terms=keys=>keys.length?keys.map(k=>units[k]).join('、'):'无';
+  const since=s=>new Date(s).toLocaleString('zh-CN',{hour12:false});
+  const urls=new Set();
+  let opened=0,review=0,current;
+  const top=el('div','','sv-start');
+  const note=el('div');
+  note.append(el('strong','查看已保存的巡检'),el('p','选择本机的巡检 JSON，最大 3 MiB。文件留在此页，关闭后清空。'));
+  const buttons=el('div','','sv-actions');
+  const input=pickFile('json','选择巡检 JSON','.json,application/json',open);
+  const pick=action('pick','选择巡检 JSON',()=>input.click());
+  buttons.append(pick,input);
+  if(sample)buttons.append(action('sample','试读合成示例',()=>open(new File([sample],'sample.json'))));
+  const reset=action('clear','清除查看内容',()=>{clear();pick.focus()});
+  reset.hidden=true;buttons.append(reset);
+  const msg=status('status'),body=id(el('div'),'body');
+  top.append(note,buttons);root.replaceChildren(top,msg,body);
+  root.classList.add('sv-view');
+
+  function clear(){
+    opened++;review++;current=null;
+    for(const url of urls)URL.revokeObjectURL(url);
+    urls.clear();body.replaceChildren();issue(msg);input.value='';reset.hidden=true;
+  }
+  function pairsView(item){
+    const details=el('details'),n=item.pairs.changes.length;
+    details.dataset.pairs='';
+    details.append(el('summary','核对同星期的 7 对日期 · '+(n?n+' 对改变判断':'均达到门槛')));
+    details.append(el('p','每次去掉一对日期，重新比较剩余六天。黄底表示不再满足原判断。这项检查不修改报告。','sv-fine'));
+    const rows=el('ol','','sv-days');
+    for(const pair of item.days){
+      const li=el('li');
+      const line=el('div');
+      line.append(el('span',pair.before+'　'+number(pair.left)+' 件'),el('span',pair.after+'　'+number(pair.right)+' 件'));
+      const desc=el('div');
+      const diff=pair.delta===0?'两期持平':pair.delta<0?'多售 '+number(-pair.delta)+' 件':'少售 '+number(pair.delta)+' 件';
+      const gate=!pair.base?'对照为零，无法比较':pair.changed?'降幅不足 10%':'仍达门槛';
+      desc.append(el('span','去掉这对后'+diff),el('strong',gate));
+      if(pair.largest)desc.append(el('small','件数影响最大'));
+      li.dataset.changed=String(pair.changed);
+      li.append(line,desc);rows.append(li);
+    }
+    details.append(rows);return details;
+  }
+  function evidenceView(item){
+    const details=el('details');
+    const {report:r,gaps}=item;
+    const remaining=Object.keys(units).filter(k=>!r.queriedMetrics.includes(k));
+    details.append(el('summary','证据与来源 · 已查 '+r.queriedMetrics.length+' / 6 项'));
+    const detail=el('div','','sv-readings');
+    const line=(title,value)=>{const p=el('p');p.append(el('strong',title+'　'),document.createTextNode(value));detail.append(p)};
+    line('实际查询',terms(r.queriedMetrics));line('未查询',terms(remaining));
+    line('预检有缺报',terms(gaps));line('已查记录中的缺报',item.observedMissing+' 条');
+    line('输入核对',item.full?'原报告含全部六项，已按记录复算输入版本。':'仅核对已查记录。可选原 CSV 核对完整输入。');
+    if(!r.evidence.length)detail.append(el('p','这份报告没有可引用的原因证据。'));
+    const causes={stockout:'缺货',traffic_decline:'访客下降',conversion_decline:'支付转化下降',price_or_promotion_change:'价格或促销变化'};
+    const evidence=el('ul');
+    for(const e of r.evidence){
+      const entry=el('li');
+      entry.append(el('strong',(e.polarity==='supports'?'支持':'反对')+' · '+(causes[e.cause]??'候选解释')+'　'),
+        document.createTextNode(e.explanation));
+      evidence.append(entry);
+    }
+    detail.append(evidence);
+    line('任务号',r.runId);line('输入版本',r.inputVersion);
+    details.append(detail);return details;
+  }
+  function card(item){
+    const {report:r,pairs,sku,before,after,delta}=item;
+    const part=el('article','','sv-card');
+    const heading=el('div','','sv-heading');
+    heading.append(el('h4',sku),el('strong','少售 '+number(delta)+' 件'));
+    const ratio=(delta/before*100).toFixed(1)+'%';
+    part.append(heading,el('p',number(before)+' → '+number(after)+' 件 · 下降 '+ratio,'sv-fine'));
+    const badge=el('strong','','sv-check');badge.hidden=true;part.append(badge);
+    if(pairs.changes.length){
+      const key=pairs.changes[0];
+      const why=!key.base?'对照期为零':!key.delta?'两期持平':key.delta<0?'观察期反而更多':'降幅不足 10%';
+      part.append(el('p','先核对 '+key.before+' 和 '+key.after+' 的原始订单。去掉这两天后，'+why+'。','sv-caution'));
+    }
+    const response=el('p','','sv-advice');
+    response.append(el('strong',outcomeLabels[r.outcome]+'　'),document.createTextNode(r.recommendation));
+    const a=el('a','取回单品报告 JSON');
+    const url=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json'}));
+    urls.add(url);a.href=url;a.download='diagnosis-report-'+r.runId+'.json';
+    a.setAttribute('aria-label','取回 '+sku+' 的单品报告 JSON');
+    part.append(response,pairsView(item),evidenceView(item),a);
+    return {part,badge};
+  }
+  function matchPanel(doc,cards){
+    const box=el('div','','sv-compare'),inner=el('div','','sv-line');
+    const state=status('compare-status');
+    function remove(){
+      issue(state);
+      for(const {badge} of cards){badge.hidden=true;badge.textContent='';delete badge.dataset.tone}
+    }
+    const input=pickFile('csv','选择用于核对的原始日报','.csv,text/csv',async file=>{
+      const token=++review;
+      const active=()=>current===doc&&token===review;
+      remove();issue(state,'正在本机核对原表…');
+      try{
+        const verdicts=await files.compare(doc,file);
+        if(!active())return;
+        if(verdicts.length!==cards.length)throw Error();
+        for(const [i,{badge}] of cards.entries()){
+          const v=verdicts[i];
+          issue(badge,{same:'原表相符',different:'与原表不同，请检查版本',unavailable:'原表中无法核对'}[v],v==='same'?'ok':'warning');
+          badge.hidden=false;
+        }
+        const count=kind=>verdicts.filter(v=>v===kind).length;
+        const labels=[['same','相符'],['different','不同'],['unavailable','无法核对']];
+        issue(state,labels.filter(([k])=>count(k)).map(([k,l])=>count(k)+' 款'+l).join('，')+'。只核对本批日期和商品。',
+          count('same')===cards.length?'ok':'warning');
+      }catch{
+        if(active())issue(state,'未能读取原表，请选择不超过 1 MiB 的 UTF-8 CSV。','warning');
+      }
+    });
+    inner.append(el('strong','手上有原始日报？'),input,action('compare','核对原表 CSV',()=>input.click()));
+    box.append(inner,el('p','可选。用保存时声明的来源与时间重新核对 14 天输入，含当时未查询的指标。文件仅在本页读取。','sv-fine'),state);
+    return box;
+  }
+  function display(doc){
+    const intro=el('div','','sv-intro');
+    const origin=doc.synthetic===true?'合成数据':doc.synthetic===false?'自述真实，未验证':'数据性质未声明';
+    const lead=el('div','','sv-line');
+    const heading=el('h3',doc.store);heading.tabIndex=-1;
+    lead.append(heading,el('strong','只读 · '+origin,'sv-origin'));
+    intro.append(lead,el('p','对照 '+doc.baseline+' 至 '+doc.rows[0].days[6].before+'\n观察 '+doc.start+' 至 '+doc.end,'sv-period'));
+    const title='保存 '+doc.rows.length+' / '+doc.selected+' 款 · 共少售 '+number(doc.total)+' 件';
+    intro.append(el('strong',title,'sv-total'));
+    if(doc.selected>doc.rows.length)intro.append(el('p','保存时有 '+(doc.selected-doc.rows.length)+' 款未包含。合计仅计算已保存的商品。','sv-caution'));
+    const source=el('details');
+    source.append(el('summary','来源与保存范围'),el('p',doc.source),
+      el('p','来源更新 '+since(doc.updated)+'，导出 '+since(doc.fetched)+'（本地时间）。'),
+      el('p','已检查文件完整性与已查记录。不能认证提交者和业务来源，档案不恢复任务或台账。'),
+      el('p','文件校验值 '+doc.checksum,'sv-fine'));
+    intro.append(source);
+    const cards=doc.rows.map(card);
+    body.replaceChildren(intro,matchPanel(doc,cards),...cards.map(x=>x.part));
+  }
+  async function open(file){
+    clear();
+    const token=opened;
+    reset.hidden=false;issue(msg,'正在检查文件…');
+    try{
+      const doc=await files.read(file);
+      if(token!==opened)return;
+      current=doc;display(doc);
+      issue(msg,'已在本机读取 '+doc.rows.length+' 份报告。','ok');
+    }catch{
+      if(token!==opened)return;
+      clear();issue(msg,'没有打开任何报告。请选择从巡检保存的 JSON，文件不超过 3 MiB。','warning');
+    }
+  }
+  return {clear,open,focus:()=>pick.focus({preventScroll:true})};
+}
+
+const files=roundFiles({inspectReport,reviewDirection,reviewWeek,csv,intake});
+createRoundReader(document.getElementById("round-saved"),files,{outcomeLabels:{"normal":"未达到异常阈值","incomparable":"销量暂不可比","joint":"多项指标同期下降","investigate":"有优先排查方向","uncertain":"暂不归因"},sample:"{\"data\":{\"schema\":\"commerce.round.v1\",\"selected\":5,\"rows\":[{\"gaps\":[],\"report\":{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-01\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-02\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-03\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-04\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-05\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-06\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":160,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-07\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-08\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-09\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-10\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-11\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-12\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-13\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:units_sold:2026-02-14\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-01\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-02\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-03\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-04\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-05\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-06\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":2048,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-07\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-08\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-09\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-10\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-11\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-12\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-13\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-14\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"晨光杯-01\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-traffic_decline-1\",\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-01\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-02\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-03\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-04\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-05\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-06\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-07\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-08\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-09\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-10\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-11\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-12\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-13\",\"csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.7499999999999999,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-13\",\"salesDropDay\":\"2026-02-13\",\"explanation\":\"异常期访客数较基线期下降\"}],\"ranking\":[{\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"cause\":\"traffic_decline\",\"score\":0.75,\"supportEvidenceIds\":[\"ev-traffic_decline-1\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"cause\":\"stockout\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"stock_on_hand\"]},{\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"cause\":\"conversion_decline\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"paid_orders\"]},{\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"cause\":\"price_or_promotion_change\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"price\",\"promotion_active\"]}],\"verification\":{\"caseId\":\"csv-b91890ba2adcc329945250c6e00c0b05\",\"status\":\"supported\",\"reason\":\"现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":57.142857142857146,\"anomalyDailyAverage\":40,\"changeRatio\":-0.3},\"queriedMetrics\":[\"units_sold\",\"visitors\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":10,\"kind\":\"context\",\"detail\":\"问答保留 1 份全文、0 份摘要，省略 0 项。逐条正文计数 436/1024 Token。\"},{\"step\":11,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 2 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-traffic_decline-1\",\"category\":\"traffic_change\",\"mode\":\"full\",\"text\":\"异常期访客数较基线期下降 Evidence IDs: csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-01, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-02, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-03, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-04, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-05, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-06, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-07, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-08, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-09, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-10, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-11, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-12, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-13, csv-b91890ba2adcc329945250c6e00c0b05:visitors:2026-02-14\",\"estimatedTokens\":436}],\"omittedIds\":[],\"estimatedTokens\":436},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“访客流量下降”这一假设。优先核对渠道访客变化、投放记录和商品曝光。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"8a2afe0dff725d69c528c17a6c8b93ab67bce57ef251628a3d3da401c216a40b\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":731.4285714285714},\"after\":{\"days\":7,\"total\":7,\"value\":512},\"changeRatio\":-0.30000000000000004,\"citations\":[\"ev-traffic_decline-1\"]},\"price\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"conversion\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"stock\":{\"state\":\"not_read\",\"days\":0,\"total\":7,\"zeroDays\":null,\"first\":null,\"citations\":[]}},\"sensitivity\":{\"level\":\"sensitive\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":1,\"minRatio\":-0.3333333333333333,\"maxRatio\":0,\"examples\":[{\"date\":\"2026-02-06\",\"window\":\"baseline\",\"changeRatio\":0}],\"changeNeeded\":81,\"headline\":\"异常判断受个别日期影响\",\"displayPercent\":\"30.0%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，1 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 81 件，降幅才会低于 10%。\",\"action\":\"建议先核对 2026-02-06 的成交和退单记录。\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":160,\"anomalyMean\":40,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":40,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.3,\"triggered\":true,\"text\":\"下降 30.0%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.3,\"triggered\":true,\"text\":\"下降 30.0%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.3,\"triggered\":true,\"text\":\"下降 30.0%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.3,\"triggered\":true,\"text\":\"下降 30.0%\"}],\"minimum\":-0.3,\"maximum\":-0.3,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-fbe2c581-10b5-4b50-bfbe-adc52d8bfaa1\"}},{\"gaps\":[],\"report\":{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-01\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-02\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-03\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-04\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-05\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-06\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-07\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-08\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-09\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-10\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-11\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-12\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-13\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-14\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-traffic_decline-1\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.5729166666666666,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-08\",\"salesDropDay\":\"2026-02-08\",\"explanation\":\"异常期访客数较基线期下降\"}],\"ranking\":[{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"traffic_decline\",\"score\":0.5729,\"supportEvidenceIds\":[\"ev-traffic_decline-1\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"stockout\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"stock_on_hand\"]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"conversion_decline\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"paid_orders\"]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"price_or_promotion_change\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"price\",\"promotion_active\"]}],\"verification\":{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"status\":\"supported\",\"reason\":\"现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":60,\"anomalyDailyAverage\":46,\"changeRatio\":-0.23333333333333334},\"queriedMetrics\":[\"units_sold\",\"visitors\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":10,\"kind\":\"context\",\"detail\":\"问答保留 1 份全文、0 份摘要，省略 0 项。逐条正文计数 478/1024 Token。\"},{\"step\":11,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 2 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-traffic_decline-1\",\"category\":\"traffic_change\",\"mode\":\"full\",\"text\":\"异常期访客数较基线期下降 Evidence IDs: csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\",\"estimatedTokens\":478}],\"omittedIds\":[],\"estimatedTokens\":478},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“访客流量下降”这一假设。优先核对渠道访客变化、投放记录和商品曝光。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"3a8df3d30a0482dd74e81508ca28ff27292a7ff742a58e7f95ca4306444933f3\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":768},\"after\":{\"days\":7,\"total\":7,\"value\":592},\"changeRatio\":-0.22916666666666663,\"citations\":[\"ev-traffic_decline-1\"]},\"price\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"conversion\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"stock\":{\"state\":\"not_read\",\"days\":0,\"total\":7,\"zeroDays\":null,\"first\":null,\"citations\":[]}},\"sensitivity\":{\"level\":\"stable\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":0,\"minRatio\":-0.23333333333333334,\"maxRatio\":-0.23333333333333334,\"examples\":[],\"changeNeeded\":57,\"headline\":\"逐日复核后，门槛判断保持一致\",\"displayPercent\":\"23.3%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，0 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 57 件，降幅才会低于 10%。\",\"action\":\"\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"}],\"minimum\":-0.23333333333333334,\"maximum\":-0.23333333333333334,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-37292fa2-0aa6-4311-a813-5c742765456e\"}},{\"gaps\":[],\"report\":{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-01\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-02\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-03\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-04\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-05\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-06\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-07\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-08\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-09\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-10\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-11\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-12\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":35,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-13\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":0,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:units_sold:2026-02-14\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":0,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-01\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-02\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-03\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-04\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-05\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-06\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-07\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-08\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-09\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-10\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-11\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-12\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-13\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-14\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":448,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-01\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-01\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-02\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-02\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-03\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-03\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-04\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-04\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-05\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-05\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-06\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-06\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-07\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-07\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-08\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-08\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-09\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-09\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-10\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-10\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-11\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-11\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-12\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-12\",\"metric\":\"stock_on_hand\",\"value\":280,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-13\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-13\",\"metric\":\"stock_on_hand\",\"value\":0,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-14\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"随行杯-04\",\"observedDate\":\"2026-02-14\",\"metric\":\"stock_on_hand\",\"value\":0,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-stockout-1\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"stockout\",\"observationIds\":[\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-08\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-09\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-10\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-11\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-12\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-13\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.5714285714285714,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-13\",\"salesDropDay\":\"2026-02-13\",\"explanation\":\"异常期存在库存为零的记录\"},{\"evidenceId\":\"ev-traffic_decline-2\",\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-01\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-02\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-03\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-04\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-05\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-06\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-07\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-08\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-09\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-10\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-11\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-12\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-13\",\"csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-14\"],\"polarity\":\"contradicts\",\"strength\":0.8,\"quality\":1,\"temporalMatch\":1,\"explanation\":\"访客数未明显下降\"}],\"ranking\":[{\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"stockout\",\"score\":0.5714,\"supportEvidenceIds\":[\"ev-stockout-1\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"conversion_decline\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"paid_orders\"]},{\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"price_or_promotion_change\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"price\",\"promotion_active\"]},{\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"cause\":\"traffic_decline\",\"score\":-0.8,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[\"ev-traffic_decline-2\"],\"missingMetrics\":[]}],\"verification\":{\"caseId\":\"csv-16c1835e9225f5dcfa7a26ccc71b93fd\",\"status\":\"supported\",\"reason\":\"现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":35,\"anomalyDailyAverage\":25,\"changeRatio\":-0.2857142857142857},\"queriedMetrics\":[\"units_sold\",\"visitors\",\"stock_on_hand\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"needs_data: 有访客但成交归零，需核对当日可售库存，区分断货和支付问题\",\"metric\":\"stock_on_hand\"},{\"step\":10,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"stock_on_hand\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":11,\"kind\":\"tool_result\",\"detail\":\"get_sku_inventory 返回 14 条逐日记录\",\"metric\":\"stock_on_hand\"},{\"step\":12,\"kind\":\"rank\",\"detail\":\"补查 stock_on_hand 后重新排序 4 个候选原因\",\"metric\":\"stock_on_hand\"},{\"step\":13,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将缺货列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":14,\"kind\":\"context\",\"detail\":\"问答保留 2 份全文、0 份摘要，省略 0 项。逐条正文计数 704/1024 Token。\"},{\"step\":15,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 3 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-stockout-1\",\"category\":\"stockout\",\"mode\":\"full\",\"text\":\"异常期存在库存为零的记录 Evidence IDs: csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-08, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-09, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-10, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-11, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-12, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-13, csv-16c1835e9225f5dcfa7a26ccc71b93fd:stock_on_hand:2026-02-14\",\"estimatedTokens\":243},{\"id\":\"ev-traffic_decline-2\",\"category\":\"counter_evidence\",\"mode\":\"full\",\"text\":\"访客数未明显下降 Evidence IDs: csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-01, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-02, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-03, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-04, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-05, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-06, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-07, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-08, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-09, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-10, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-11, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-12, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-13, csv-16c1835e9225f5dcfa7a26ccc71b93fd:visitors:2026-02-14\",\"estimatedTokens\":461}],\"omittedIds\":[],\"estimatedTokens\":704},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“缺货”这一假设。优先核对缺货日期、可售库存与补货到货记录。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"13a75064074583b5524942fe64ad728b376412812a95f78ae209eaf4d99b5d34\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":448},\"after\":{\"days\":7,\"total\":7,\"value\":448},\"changeRatio\":0,\"citations\":[\"ev-traffic_decline-2\"]},\"price\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"conversion\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"stock\":{\"state\":\"available\",\"days\":7,\"total\":7,\"zeroDays\":2,\"first\":\"2026-02-13\",\"citations\":[\"ev-stockout-1\"]}},\"sensitivity\":{\"level\":\"stable\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":0,\"minRatio\":-0.3333333333333333,\"maxRatio\":-0.16666666666666666,\"examples\":[],\"changeNeeded\":46,\"headline\":\"逐日复核后，门槛判断保持一致\",\"displayPercent\":\"28.6%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，0 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 46 件，降幅才会低于 10%。\",\"action\":\"\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":35,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":35,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":35,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":35,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":0,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":0,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":35,\"anomalyMean\":35,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.2857142857142857,\"triggered\":true,\"text\":\"下降 28.6%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.2857142857142857,\"triggered\":true,\"text\":\"下降 28.6%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.2857142857142857,\"triggered\":true,\"text\":\"下降 28.6%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.2857142857142857,\"triggered\":true,\"text\":\"下降 28.6%\"}],\"minimum\":-0.2857142857142857,\"maximum\":-0.2857142857142857,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-3e71b444-49a2-4502-853c-19be1d636067\"}},{\"gaps\":[],\"report\":{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":40,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:units_sold:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":32,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":512,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"stock_on_hand\",\"value\":320,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:stock_on_hand\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"paid_orders\",\"value\":32,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"paid_orders\",\"value\":26,\"unit\":\"orders\",\"source\":\"栖木家居 · 合成练习:paid_orders\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"promotion_active\",\"value\":0,\"unit\":\"flag\",\"source\":\"栖木家居 · 合成练习:promotion_active\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-01\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-01\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-02\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-02\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-03\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-03\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-04\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-04\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-05\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-05\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-06\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-06\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-07\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-07\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-08\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-08\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-09\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-09\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-10\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-10\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-11\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-11\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-12\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-12\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-13\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-13\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-14\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"茶壶-05\",\"observedDate\":\"2026-02-14\",\"metric\":\"price\",\"value\":188,\"unit\":\"CNY\",\"source\":\"栖木家居 · 合成练习:price\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-stockout-1\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"stockout\",\"observationIds\":[\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-14\"],\"polarity\":\"contradicts\",\"strength\":0.8,\"quality\":1,\"temporalMatch\":1,\"explanation\":\"已查询的异常期库存均大于零\"},{\"evidenceId\":\"ev-traffic_decline-2\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-01\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-02\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-03\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-04\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-05\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-06\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-07\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-14\"],\"polarity\":\"contradicts\",\"strength\":0.8,\"quality\":1,\"temporalMatch\":1,\"explanation\":\"访客数未明显下降\"},{\"evidenceId\":\"ev-conversion_decline-3\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"conversion_decline\",\"observationIds\":[\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-01\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-01\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-02\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-02\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-03\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-03\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-04\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-04\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-05\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-05\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-06\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-06\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-07\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-07\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:paid_orders:2026-02-14\",\"csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.46875,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-08\",\"salesDropDay\":\"2026-02-08\",\"explanation\":\"支付订单数与访客数之比下降\"},{\"evidenceId\":\"ev-price_or_promotion_change-4\",\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"price_or_promotion_change\",\"observationIds\":[\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-01\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-02\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-03\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-04\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-05\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-06\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-07\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:price:2026-02-14\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-01\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-02\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-03\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-04\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-05\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-06\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-07\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-08\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-09\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-10\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-11\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-12\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-13\",\"csv-2ed3ace429600d10389e7b21f7379162:promotion_active:2026-02-14\"],\"polarity\":\"contradicts\",\"strength\":0.7,\"quality\":1,\"temporalMatch\":1,\"explanation\":\"未观察到涨价或促销结束\"}],\"ranking\":[{\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"conversion_decline\",\"score\":0.4688,\"supportEvidenceIds\":[\"ev-conversion_decline-3\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"price_or_promotion_change\",\"score\":-0.7,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[\"ev-price_or_promotion_change-4\"],\"missingMetrics\":[]},{\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"stockout\",\"score\":-0.8,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[\"ev-stockout-1\"],\"missingMetrics\":[]},{\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"cause\":\"traffic_decline\",\"score\":-0.8,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[\"ev-traffic_decline-2\"],\"missingMetrics\":[]}],\"verification\":{\"caseId\":\"csv-2ed3ace429600d10389e7b21f7379162\",\"status\":\"supported\",\"reason\":\"现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":40,\"anomalyDailyAverage\":32,\"changeRatio\":-0.2},\"queriedMetrics\":[\"units_sold\",\"visitors\",\"stock_on_hand\",\"paid_orders\",\"promotion_active\",\"price\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"needs_data: 候选原因所需证据缺失、过期或难以区分，需要补查\",\"metric\":\"stock_on_hand\"},{\"step\":10,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"stock_on_hand\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":11,\"kind\":\"tool_result\",\"detail\":\"get_sku_inventory 返回 14 条逐日记录\",\"metric\":\"stock_on_hand\"},{\"step\":12,\"kind\":\"rank\",\"detail\":\"补查 stock_on_hand 后重新排序 4 个候选原因\",\"metric\":\"stock_on_hand\"},{\"step\":13,\"kind\":\"verify\",\"detail\":\"needs_data: 转化率下降可能是促销结束的下游表现\",\"metric\":\"paid_orders\"},{\"step\":14,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"paid_orders\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":15,\"kind\":\"tool_result\",\"detail\":\"get_sku_orders 返回 14 条逐日记录\",\"metric\":\"paid_orders\"},{\"step\":16,\"kind\":\"rank\",\"detail\":\"补查 paid_orders 后重新排序 4 个候选原因\",\"metric\":\"paid_orders\"},{\"step\":17,\"kind\":\"verify\",\"detail\":\"needs_data: 转化率下降可能是促销结束的下游表现\",\"metric\":\"promotion_active\"},{\"step\":18,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"promotion_active\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":19,\"kind\":\"tool_result\",\"detail\":\"get_sku_promotion 返回 14 条逐日记录\",\"metric\":\"promotion_active\"},{\"step\":20,\"kind\":\"rank\",\"detail\":\"补查 promotion_active 后重新排序 4 个候选原因\",\"metric\":\"promotion_active\"},{\"step\":21,\"kind\":\"verify\",\"detail\":\"needs_data: 转化率下降可能是涨价的下游表现\",\"metric\":\"price\"},{\"step\":22,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"price\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":23,\"kind\":\"tool_result\",\"detail\":\"get_sku_price 返回 14 条逐日记录\",\"metric\":\"price\"},{\"step\":24,\"kind\":\"rank\",\"detail\":\"补查 price 后重新排序 4 个候选原因\",\"metric\":\"price\"},{\"step\":25,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将支付转化下降列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":26,\"kind\":\"context\",\"detail\":\"问答保留 2 份全文、2 份摘要，省略 0 项。逐条正文计数 692/1024 Token。\"},{\"step\":27,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 6 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-conversion_decline-3\",\"category\":\"sales_change\",\"mode\":\"summary\",\"text\":\"支付订单数与访客数之比下降\",\"estimatedTokens\":13},{\"id\":\"ev-price_or_promotion_change-4\",\"category\":\"counter_evidence\",\"mode\":\"summary\",\"text\":\"未观察到涨价或促销结束\",\"estimatedTokens\":14},{\"id\":\"ev-stockout-1\",\"category\":\"counter_evidence\",\"mode\":\"full\",\"text\":\"已查询的异常期库存均大于零 Evidence IDs: csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-08, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-09, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-10, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-11, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-12, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-13, csv-2ed3ace429600d10389e7b21f7379162:stock_on_hand:2026-02-14\",\"estimatedTokens\":232},{\"id\":\"ev-traffic_decline-2\",\"category\":\"counter_evidence\",\"mode\":\"full\",\"text\":\"访客数未明显下降 Evidence IDs: csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-01, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-02, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-03, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-04, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-05, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-06, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-07, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-08, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-09, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-10, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-11, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-12, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-13, csv-2ed3ace429600d10389e7b21f7379162:visitors:2026-02-14\",\"estimatedTokens\":433}],\"omittedIds\":[],\"estimatedTokens\":692},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“支付转化下降”这一假设。优先核对详情页、支付链路和同口径转化率。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"06d622608a86de3039f42a54022d2fd095d2a553edc866dd2ce59f079f8bbd5c\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":512},\"after\":{\"days\":7,\"total\":7,\"value\":512},\"changeRatio\":0,\"citations\":[\"ev-traffic_decline-2\"]},\"price\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":188},\"after\":{\"days\":7,\"total\":7,\"value\":188},\"changeRatio\":0,\"citations\":[\"ev-price_or_promotion_change-4\"]},\"conversion\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":0.0625},\"after\":{\"days\":7,\"total\":7,\"value\":0.05078125},\"changeRatio\":-0.1875,\"citations\":[\"ev-conversion_decline-3\"]},\"stock\":{\"state\":\"available\",\"days\":7,\"total\":7,\"zeroDays\":0,\"first\":null,\"citations\":[\"ev-stockout-1\"]}},\"sensitivity\":{\"level\":\"stable\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":0,\"minRatio\":-0.2,\"maxRatio\":-0.2,\"examples\":[],\"changeNeeded\":29,\"headline\":\"逐日复核后，门槛判断保持一致\",\"displayPercent\":\"20.0%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，0 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 29 件，降幅才会低于 10%。\",\"action\":\"\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":40,\"anomalyMean\":32,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.2,\"triggered\":true,\"text\":\"下降 20.0%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.2,\"triggered\":true,\"text\":\"下降 20.0%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.2,\"triggered\":true,\"text\":\"下降 20.0%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.2,\"triggered\":true,\"text\":\"下降 20.0%\"}],\"minimum\":-0.2,\"maximum\":-0.2,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-3b576e2b-5312-446a-8aa7-009a1602bad3\"}},{\"gaps\":[\"price\"],\"report\":{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-01\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-02\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-03\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-04\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-05\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-06\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-07\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":25,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-08\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-09\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-10\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-11\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-12\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-13\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:units_sold:2026-02-14\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":21,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-01\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-02\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-03\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-04\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-05\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-06\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-07\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":320,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-08\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-09\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-10\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-11\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-12\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-13\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-14\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"酱碟-06\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":272,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-traffic_decline-1\",\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-01\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-02\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-03\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-04\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-05\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-06\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-07\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-08\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-09\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-10\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-11\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-12\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-13\",\"csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.37499999999999994,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-08\",\"salesDropDay\":\"2026-02-08\",\"explanation\":\"异常期访客数较基线期下降\"}],\"ranking\":[{\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"cause\":\"traffic_decline\",\"score\":0.375,\"supportEvidenceIds\":[\"ev-traffic_decline-1\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"cause\":\"stockout\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"stock_on_hand\"]},{\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"cause\":\"conversion_decline\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"paid_orders\"]},{\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"cause\":\"price_or_promotion_change\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"price\",\"promotion_active\"]}],\"verification\":{\"caseId\":\"csv-1277365e8350ac721b8d3e8c7cf4134b\",\"status\":\"supported\",\"reason\":\"现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":25,\"anomalyDailyAverage\":21,\"changeRatio\":-0.16},\"queriedMetrics\":[\"units_sold\",\"visitors\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":10,\"kind\":\"context\",\"detail\":\"问答保留 1 份全文、0 份摘要，省略 0 项。逐条正文计数 478/1024 Token。\"},{\"step\":11,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 2 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-traffic_decline-1\",\"category\":\"traffic_change\",\"mode\":\"full\",\"text\":\"异常期访客数较基线期下降 Evidence IDs: csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-01, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-02, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-03, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-04, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-05, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-06, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-07, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-08, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-09, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-10, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-11, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-12, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-13, csv-1277365e8350ac721b8d3e8c7cf4134b:visitors:2026-02-14\",\"estimatedTokens\":478}],\"omittedIds\":[],\"estimatedTokens\":478},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“访客流量下降”这一假设。优先核对渠道访客变化、投放记录和商品曝光。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"5e8720a0979fe64e4c6b1301226c6696cdad5f5223c4614068d4270254a74a6f\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":320},\"after\":{\"days\":7,\"total\":7,\"value\":272},\"changeRatio\":-0.15000000000000002,\"citations\":[\"ev-traffic_decline-1\"]},\"price\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"conversion\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"stock\":{\"state\":\"not_read\",\"days\":0,\"total\":7,\"zeroDays\":null,\"first\":null,\"citations\":[]}},\"sensitivity\":{\"level\":\"stable\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":0,\"minRatio\":-0.16,\"maxRatio\":-0.16,\"examples\":[],\"changeNeeded\":11,\"headline\":\"逐日复核后，门槛判断保持一致\",\"displayPercent\":\"16.0%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，0 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 11 件，降幅才会低于 10%。\",\"action\":\"\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":25,\"anomalyMean\":21,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.16,\"triggered\":true,\"text\":\"下降 16.0%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.16,\"triggered\":true,\"text\":\"下降 16.0%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.16,\"triggered\":true,\"text\":\"下降 16.0%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.16,\"triggered\":true,\"text\":\"下降 16.0%\"}],\"minimum\":-0.16,\"maximum\":-0.16,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-d6f91752-60f4-40e8-8dc9-d009d6105d2b\"}}]},\"sha256\":\"630adcd39387810a96270670dd3d557a11991268f93299ece230d34371dd93bf\"}\n"});</script>
+</body>
+</html>

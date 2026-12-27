@@ -23,8 +23,13 @@
         <div><strong>合成练习 · 8 个商品</strong><p>辨别大单、连续下降和缺报。</p></div>
         <button type="button" id="round-practice">用示例体验</button>
       </div>
+      <div class="rk-line rk-restore">
+        <p>已经保存过巡检？</p>
+        <button id="round-restore" class="rk-text" type="button">打开已保存的巡检</button>
+      </div>
       <p class="rk-fine">整份 CSV 留在当前页面，只有主动预检才会把所选商品的 14 天记录送到本机。请勿包含顾客资料。</p>
     </section>
+    <section id="round-saved" hidden aria-label="打开已保存的巡检"></section>
     <section id="round-work" hidden>
       <div class="rk-line">
         <div id="round-summary" tabindex="-1"></div>
@@ -72,10 +77,24 @@
       <div id="round-where"></div>
       <div class="rk-track"><span id="round-fill"></span></div>
       <div id="round-telemetry"></div>
+      <div id="round-save-box" hidden>
+        <div class="rk-line">
+          <div>
+            <strong id="round-save-info"></strong>
+            <p class="rk-fine">含已查经营记录，请妥善保管。以后可在「打开已保存的巡检」中只读查看。</p>
+          </div>
+          <button type="button" id="round-save" class="rk-main">保存本批</button>
+        </div>
+        <p role="status" id="round-save-status"></p>
+      </div>
       <ol id="round-tasks"></ol>
       <p class="rk-fine">关闭面板后，已启动的巡检仍会继续。刷新或离开页面会清空本批列表。最近任务最多保留 20 条，服务重启后清空。请及时下载报告。</p>
     </section>
   </div>
+  <footer class="rk-footer" id="round-restore-footer" hidden>
+    <button type="button" id="round-restore-back">返回选择日报</button>
+    <p class="rk-fine">关闭后清除当前查看内容</p>
+  </footer>
   <footer class="rk-footer" id="round-selecting" hidden>
     <div id="round-picked" role="status"></div>
     <button type="button" class="rk-main" id="round-preflight" disabled>预检所选商品</button>
