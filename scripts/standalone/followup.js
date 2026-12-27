@@ -162,7 +162,7 @@ function mountUpdates({current,selected,channel,command,publish}){
       candidate=null;publish(work,child);
     }catch(e){if(candidate===work)failed(e)}
   });
-  return {clear,present,archive(file){archive=file},match(file){
+  return {clear,present,archiveFile:()=>archive,archive(file){archive=file},match(file){
     abandon();original=file;show('start-update',!!file);
   }};
 }

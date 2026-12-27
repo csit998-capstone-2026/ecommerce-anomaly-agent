@@ -4,6 +4,7 @@ import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
 import {engineBundle} from './standalone/build.ts';
 import {safeWorkerSource,updateBundle} from './local-update/build.ts';
+import {compileTable} from './compact-count/table.ts';
 import {inspectInput} from './standalone/engine.js';
 import {dailyProjection} from '../src/runtime/measurements.ts';
 
@@ -31,6 +32,17 @@ export async function workerSource(){
   new Script(script,{filename:'local-agent-worker.js'});
   return script;
 }
+async function meterTools(base:string,core:string){
+  const strategy=(await engineBundle('src/algorithms/report-budget.ts')).source;
+  const code=(await Promise.all(['counter','preview'].map(f=>file('scripts/compact-count/'+f+'.js'))))
+    .join('\n').replace(/^export (?=(?:async )?function )/gm,'');
+  const lines=base.split('\n');
+  assert.equal(lines.shift(),'const work=agent.createSession(progress=>self.postMessage({progress}));');
+  const src=code+'\nconst budget={...agent,...'+strategy+',counters,table:'+encode(await compileTable())+
+    '};\nconst work={perform:m=>inspectCosts(budget,m)};\n'+lines.join('\n');
+  safeWorkerSource(core+src);
+  return src;
+}
 async function updateTools(script:string){
   const base=await source('worker.js');
   assert.ok(script.endsWith(base)&&base.split('agent.createSession(').length===2);
@@ -44,12 +56,12 @@ async function updateTools(script:string){
   const {input,inputVersion}=await inspectInput(raw);
   assert.equal(input.synthetic,true);
   assert.equal(inputVersion,'cd850bf71db9c5f9f483bd81948cc398ac963da46f0918f6f30e2540c5cf1e00');
-  return {extension,boundary,gap:JSON.stringify(input)};
+  return {extension,boundary,gap:JSON.stringify(input),meter:await meterTools(base,script.slice(0,boundary))};
 }
 export async function buildPage(){
   const body=await source('page.html');
   const css=await source('page.css');
-  const controller=(await Promise.all(['chart','result','followup','page'].map(k=>source(k+'.js')))).join('\n');
+  const controller=(await Promise.all(['chart','result','followup','meter','page'].map(k=>source(k+'.js')))).join('\n');
   const worker=await workerSource();
   const options={...await materials(),review:await updateTools(worker)};
   const script="'use strict';\n"+controller+'\nlaunchLocal('+encode(options)+','+encode(worker)+');';

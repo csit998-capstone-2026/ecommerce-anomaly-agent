@@ -157,6 +157,23 @@ dialog td:nth-child(2),dialog th:nth-child(2){width:43%}
 dialog small{margin-top:4px;line-height:1.45}
 dialog .row{margin-bottom:10px}
 #pager{margin-top:16px}
+#meter{border-top:1px solid var(--line);margin-top:15px}
+#meter-info{margin-top:8px}
+#meter label{justify-content:start;margin-bottom:12px}
+#meter-choice{width:150px}
+.compare-meter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.compare-meter>div{background:#eff4fc;padding:13px 15px;border-radius:12px}
+.compare-meter .unclear{background:#fff5e9;color:#85440d;accent-color:#aa5f06}
+#meter-new{background:#e5f6f4;color:#095952;accent-color:#087a70}
+.compare-meter p{font-size:14px;margin:4px 0}
+.compare-meter progress{width:100%;height:11px}
+#meter-panel h3{margin:18px auto 4px}
+#meter-facts{margin-bottom:10px}
+#meter-facts p{margin-block:10px}
+#meter-facts button{display:flex;width:100%;padding:12px 0;text-align:left;flex-direction:column;align-items:start;gap:4px;line-height:1.5;color:#183e9e;font-weight:550}
+#meter-facts button+button{border-radius:0;border-top:1px solid var(--line)}
+@media(max-width:550px){.compare-meter{grid-template-columns:1fr}#meter-choice{width:134px}}
+
 #start-update{padding:0;min-height:36px;font-size:14px}
 #update{padding-top:0;overscroll-behavior:contain}
 #update-head{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:16px 0;z-index:1}

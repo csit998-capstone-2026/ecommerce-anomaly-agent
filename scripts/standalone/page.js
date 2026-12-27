@@ -33,7 +33,7 @@ function launchLocal({samples,plot,review},sourceText){
     setTimeout(()=>release(key),1500);
   }
   function channel(observer){
-    const chunks=observer?[sourceText.slice(0,review.boundary),review.extension]:[sourceText];
+    const chunks=observer?[sourceText.slice(0,review.boundary),observer.meter?review.meter:review.extension]:[sourceText];
     const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}));
     let worker;
     try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
@@ -76,7 +76,7 @@ function launchLocal({samples,plot,review},sourceText){
     return api;
   }
   function reset(reveal=true){
-    changes.clear();
+    changes.clear();meter.clear();
     const prior=current;current=null;prior?.end();
     for(const key of [...urls])release(key);
     report=null;topic=undefined;ready='';matchTurn++;proofTurn++;proofRows=[];proofIndex=0;
@@ -206,6 +206,13 @@ function launchLocal({samples,plot,review},sourceText){
   });
   on('run',()=>execute(current,ready));
   const command=action=>({...action,runId:report.runId,inputVersion:report.inputVersion});
+  const meter=mountMeter({
+    current:()=>current,selected:()=>report,channel,showProof,
+    async artifact(){
+      if(report.phase==='archive')return changes.archiveFile();
+      return new Blob([await current.send(command({type:'export',which:'report'}))]);
+    }
+  });
   const changes=mountUpdates({
     current:()=>current,selected:()=>report,channel,command,
     publish(next,child){
