@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {hash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {summarizeSoak} from '../scripts/operator-soak.ts';
+import {signature,summarizeSoak} from '../scripts/operator-soak.ts';
+import {checkTiming} from '../scripts/soak-clock.ts';
 import {inspectSoak} from '../scripts/inspect-soak.ts';
 
 const path='eval/archive/operator-interrupted.ndjson';
@@ -62,6 +63,19 @@ test('R198/199: finish evidence, timestamps and source identity are mandatory fo
   assert.throws(()=>inspectSoak(Buffer.concat([base,Buffer.from('\n')])));
   assert.throws(()=>inspectSoak(Buffer.concat([base,Buffer.from('{"bad":\n')])));
   assert.throws(()=>inspectSoak(bytes().subarray(0,12)));
+});
+test('R206: v3 reports require the current source and a matching independent monotonic timing summary',async()=>{
+  const {h,group,footer}=closed();
+  const source=await signature();
+  const newer={...h,format:'998-soak-v3',source};
+  const waves=group.map((r,i)=>({...r,tick:30000*i+50,endTick:30000*i+50+r.end-r.at,rechecks:0,renewTickAge:0}));
+  const report={...footer,timing:checkTiming(waves,30000),rowsHash:hash('sha256',JSON.stringify(waves))};
+  const bytes=encode(newer,...waves,report);
+  assert.throws(()=>inspectSoak(bytes));
+  assert.equal(inspectSoak(bytes,source).state,'closed');
+  assert.equal(inspectSoak(encode(newer,...waves),source).timing.minMonotonicGapMs,30000);
+  assert.throws(()=>inspectSoak(encode(newer,...waves,{...report,timing:{...report.timing,rechecks:1}}),source));
+  assert.throws(()=>inspectSoak(bytes,{...source,digest:'0'.repeat(64)}));
 });
 test('R200/201: inspection does not write to the interrupted file and never returns success for a prefix',()=>{
   const result=spawnSync(process.execPath,['scripts/inspect-soak.ts',path],{encoding:'utf8'});

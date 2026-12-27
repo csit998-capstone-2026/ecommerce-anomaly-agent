@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {checkTiming} from '../scripts/soak-clock.ts';
 import {exerciseService,summarizeSoak,wavePlan} from '../scripts/operator-soak.ts';
 
 test('R163: all 13 business inputs meet all five execution outcomes in the first 780 waves',()=>{
@@ -14,7 +15,10 @@ test('R163: all 13 business inputs meet all five execution outcomes in the first
 });
 
 test('real HTTP waves close every phase, distinguish injected outcomes and reject edited measurements',async()=>{
-  const rows=await exerciseService({rounds:6,intervalMs:0,localTokenizer:false});
+  const rows=await exerciseService({rounds:6,intervalMs:125,localTokenizer:false});
+  const timing=checkTiming(rows,125);
+  assert.ok(timing.minMonotonicGapMs!>=125);
+  assert.ok(timing.minWallGapMs!>=115);
   assert.equal(rows.length,6);
   const result=summarizeSoak(rows);
   assert.equal(result.complete,6);

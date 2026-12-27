@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {startWave,mature,checkTiming,type Timing} from './soak-clock.ts';
 import { once } from 'node:events';
 import { createHash,hash } from 'node:crypto';
 import { appendFile,glob,readFile,writeFile } from 'node:fs/promises';
@@ -22,7 +23,7 @@ const waveSize=6;
 const root=new URL('../',import.meta.url);
 const digest=(data:unknown)=>hash('sha256',JSON.stringify(data));
 type Mode=ReturnType<typeof fault>;
-interface Row {
+interface Row extends Timing {
   index:number;source:number;mode:Mode;at:number;end:number;waveMs:number;
   renew:boolean;renewAge:number;responses:number;calls:number;rssMiB:number;heapMiB:number;
   httpCounted:number;httpRejected:number;activeAtEnd:number;physicalPeak:number;
@@ -96,9 +97,10 @@ export function summarizeSoak(rows:Row[]){
     waveMs:stats(rows.map(r=>r.waveMs)),rssMiB:stats(rows.map(r=>r.rssMiB)),heapMiB:stats(rows.map(r=>r.heapMiB))};
 }
 
-async function signature(){
+export async function signature(){
   const paths=['src/{runtime,domain,assistant,agent,algorithms}/**/*.ts','src/server.ts','src/experiments/replay.ts',
-    'src/data/{fixtures,json-tools,snapshot-tools}.ts','scripts/operator-soak.ts','package-lock.json',
+    'src/data/{fixtures,json-tools,snapshot-tools}.ts','scripts/operator-soak.ts','scripts/soak-clock.ts','package-lock.json',
+    'specs/002-operator-reliability/soak-clock.md',
     'specs/002-operator-reliability/soak.md','data/mock-v1/files/examples/sample-*.json',
     'data/rehearsal/*.json','data/uci-replay/example.json'];
   const files=(await Array.fromAsync(glob(paths,{cwd:fileURLToPath(root)}))).map(f=>f.replaceAll('\\','/')).sort();
@@ -160,16 +162,16 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
     }while(performance.now()<until);
     throw Error('polling deadline');
   };
-  let probe:{at:number;key:string;input:BusinessDataset;id:string}|undefined;
+  let probe:{at:number;tick:number;key:string;input:BusinessDataset;id:string}|undefined;
   const results=new Map<number,string>();
   try{
     for(let i=0;i<rounds;i++){
-      if(i&&intervalMs)await wait(Math.max(0,rows.at(-1)!.at+intervalMs-Date.now()));
-      const at=Date.now(),{source,mode}=wavePlan(i);
+      const startPoint=await startWave(rows.at(-1),intervalMs);
+      const {at,tick,rechecks}=startPoint,{source,mode}=wavePlan(i);
       requests=0;count=0;ids.clear();
-      let renew=false,renewAge=0;
-      if(probe&&at-probe.at>=retention+500){
-        renew=true;renewAge=at-probe.at;
+      let renew=false,renewAge=0,renewTickAge=0;
+      if(probe&&mature(probe,startPoint,retention)){
+        renew=true;renewAge=at-probe.at;renewTickAge=tick-probe.tick;
         const next=await submit(probe.input,probe.key);
         assert.equal(next.replayed,false);
         assert.notEqual(next.runId,probe.id);
@@ -202,7 +204,7 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
         await request('/api/diagnose-dataset',429,input);
         await request('/api/health');
         for(let j=0;j<2;j++)assert.equal((await request(queued.statusUrl+'/cancel',200,{})).status,'cancelled');
-        if(!probe)probe={at:Date.now(),key:waitingKey,id:queued.runId,input};
+        if(!probe)probe={at:Date.now(),tick:performance.now(),key:waitingKey,id:queued.runId,input};
         if(mode==='cancel')await request(first.statusUrl+'/cancel',200,{});
         if(mode!=='timeout')gate.resolve();
         const a=await end(first.statusUrl);
@@ -263,13 +265,15 @@ export async function exerciseService(options:Options,onRow?:(r:Row)=>Promise<vo
         assert.ok(metric.duration.samples<=ops.adapters.window);
       }
       const memory=process.memoryUsage();
-      const row={index:i,source,mode,at,end:Date.now(),waveMs,renew,renewAge,responses:requests,
+      const row={index:i,source,mode,at,tick,rechecks,end:Date.now(),endTick:performance.now(),
+        waveMs,renew,renewAge,renewTickAge,responses:requests,
         calls:count,rssMiB:Math.round(memory.rss/1048576),heapMiB:Math.round(memory.heapUsed/1048576),
         activeAtEnd,physicalPeak:physical.peak,httpCounted:h.total,httpRejected:h.rejected,
         result:fingerprint,counts:ops.counts,direct:ops.direct,peak:ops.capacity.peak,adapters:ops.adapters.calls};
       const prior=rows.at(-1);
       assert.equal(row.httpCounted,(prior?.httpCounted??0)+requests-2);
       assert.equal(row.httpRejected,(prior?.httpRejected??0)+(mode==='complete'?6:7));
+      checkTiming(prior?[prior,row]:[row],intervalMs,retention);
       rows.push(row);
       if(onRow)await onRow(row);
     }
@@ -286,7 +290,7 @@ if(import.meta.main){
   if(mode==='--check'){
     const entries=(await readFile(target,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
     const header=entries.shift(),footer=entries.pop();
-    assert.equal(header.format,'998-soak-v2');
+    assert.equal(header.format,'998-soak-v3');
     optionsOk(header.options);
     assert.equal(header.options.rounds,entries.length);
     assert.deepEqual(header.sources,sources);
@@ -298,6 +302,7 @@ if(import.meta.main){
     const result=summarizeSoak(entries);
     if(result.elapsedMs>retention+header.options.intervalMs+60000)assert.ok(result.renewals>0);
     assert.deepEqual(result,footer.summary);
+    assert.deepEqual(checkTiming(entries,header.options.intervalMs,retention),footer.timing);
     assert.equal(footer.complete,true);
     console.log(id,'verified',result.complete,'waves,',result.renewals,'renewals,',result.elapsedMs,'ms');
   }else{
@@ -306,7 +311,7 @@ if(import.meta.main){
     const options={rounds:Number(size),intervalMs:Number(pause),localTokenizer:!!tokenArg};
     optionsOk(options);
     const source=await signature();
-    const header={format:'998-soak-v2',node:process.version,source,options,startedAt:new Date().toISOString(),
+    const header={format:'998-soak-v3',node:process.version,source,options,startedAt:new Date().toISOString(),
       expectedKeyRetentionMs:retention,waveSize,sources};
     await writeFile(target,JSON.stringify(header)+'\n',{flag:'wx'});
     try{
@@ -314,11 +319,11 @@ if(import.meta.main){
         await appendFile(target,JSON.stringify(row)+'\n');
         if(row.renew||row.index%30===0)console.log(new Date().toISOString(),row.index+1,'waves',row.renew?'renewed':'');
       });
-      const summary=summarizeSoak(rows);
+      const summary=summarizeSoak(rows),timing=checkTiming(rows,options.intervalMs,retention);
       assert.deepEqual(source,await signature());
       await appendFile(target,JSON.stringify({complete:true,finishedAt:new Date().toISOString(),
-        rowsHash:digest(rows),summary})+'\n');
-      console.log(summary);
+        rowsHash:digest(rows),summary,timing})+'\n');
+      console.log(summary,timing);
     }catch(error){
       await appendFile(target,JSON.stringify({complete:false,finishedAt:new Date().toISOString(),
         error:error instanceof Error?error.name:'unknown'})+'\n');
