@@ -1,0 +1,131 @@
+{
+  "schema": "count-boundaries-1",
+  "source": {
+    "scripts/count-study.ts": "11a6972d1a0e29817d5f93be1f7ad6c163365c503d581c704a64f23c2e0b550d",
+    "specs/002-operator-reliability/count-boundaries.md": "4a624260e0c2aa07bd2d883581316010643c34a75f7267c2453eb7414111dcd6",
+    "src/algorithms/count-ratios.ts": "bf33db25cd95b93b9f43435849804c64b5a95c59ab604a2057b225101e62c155",
+    "src/algorithms/funnel-timeline.ts": "8beeb6a38c5d4b14b1bfaf87cee75abbc71f6b28f2b8cb7eaff8c655904ef2ab",
+    "src/algorithms/ranking.ts": "714ae727d2224615d5db25bc38296539a58317bc70680cb9f2c444076b05d375",
+    "src/algorithms/order-accounting.ts": "e061e3dae9032ec60be2fa034bca1f71a21c35bbe0004e9916e3bbd9bec26153"
+  },
+  "tolerance": 1e-12,
+  "scope": "Numerical comparisons only. Daily offsets use both strict and inclusive checks.",
+  "daily": {
+    "groups": 23296,
+    "queries": 139776,
+    "float": {
+      "misses": 130,
+      "extra": 310
+    },
+    "epsilon": {
+      "misses": 0,
+      "extra": 0
+    },
+    "cross": {
+      "misses": 0,
+      "extra": 0
+    },
+    "firstDifference": {
+      "input": [
+        3,
+        90,
+        "50",
+        15,
+        0
+      ],
+      "strict": true,
+      "expected": false,
+      "actual": true
+    },
+    "digest": "44e143a7680e47b0201bddc1bc8b26d17efb101674474182e46f2118bb075b59"
+  },
+  "large": {
+    "groups": 364,
+    "queries": 2184,
+    "float": {
+      "misses": 92,
+      "extra": 108
+    },
+    "epsilon": {
+      "misses": 92,
+      "extra": 108
+    },
+    "cross": {
+      "misses": 0,
+      "extra": 0
+    },
+    "firstDifference": {
+      "input": [
+        3,
+        90,
+        "27021597764222970",
+        8106479329266890,
+        -1
+      ],
+      "strict": true,
+      "expected": true,
+      "actual": false
+    },
+    "digest": "b43585b6fdced7ccb64acf33c4665fe6df7f1968de2494fc11391c22d674b438"
+  },
+  "combinations": 11541,
+  "visitorLevels": 221,
+  "conversion": {
+    "groups": 11541,
+    "queries": 34623,
+    "float": {
+      "misses": 2597,
+      "extra": 0
+    },
+    "epsilon": {
+      "misses": 0,
+      "extra": 0
+    },
+    "cross": {
+      "misses": 0,
+      "extra": 0
+    },
+    "firstDifference": {
+      "input": [
+        34,
+        8,
+        10,
+        2,
+        0
+      ],
+      "strict": false,
+      "expected": true,
+      "actual": false
+    },
+    "digest": "23802be1afd377984d127a6f9933a0b4a7de7410be0462acf94d57b07f0aca35"
+  },
+  "perVisitor": {
+    "groups": 11541,
+    "queries": 34623,
+    "float": {
+      "misses": 2692,
+      "extra": 0
+    },
+    "epsilon": {
+      "misses": 0,
+      "extra": 0
+    },
+    "cross": {
+      "misses": 0,
+      "extra": 0
+    },
+    "firstDifference": {
+      "input": [
+        34,
+        5,
+        16,
+        2,
+        0
+      ],
+      "strict": false,
+      "expected": true,
+      "actual": false
+    },
+    "digest": "7fc6ca23a4a387c4de5f486e61e6fedd502c4576b8ae6db6e07d33b25e052631"
+  }
+}

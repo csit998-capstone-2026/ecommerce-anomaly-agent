@@ -1,0 +1,188 @@
+{
+  "schema": "price-threshold-1",
+  "source": {
+    "specs/002-operator-reliability/price-boundary.md": "ba6318146f420fe9c97f1079441d40013598bae40fc1ed7b43963fe0d5bc5217",
+    "scripts/price-study.ts": "c81930fc12632b7b0531f031e4bfe52bbcea4bd0728e67c23e4fc6787917d704",
+    "src/algorithms/price-threshold.ts": "4c9dbbf54eeb04a4539e91d1e76103495bf04999240316e4ff4c2a8b6015139c",
+    "src/algorithms/ranking.ts": "6344ad5e1966b703b7da820fe88830cb8129dd40f9a7f204fcefc0263ff3b435",
+    "src/algorithms/funnel-timeline.ts": "972e822c74c29f790f27ba8d1a4b56d8d6ccb4da47172c8700f87e199f6a0ad0"
+  },
+  "data": {
+    "levels": 2000,
+    "orders": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        5,
+        3,
+        1,
+        4,
+        2,
+        6,
+        0
+      ],
+      [
+        0,
+        2,
+        6,
+        4,
+        1,
+        3,
+        5
+      ]
+    ],
+    "tolerance": 1e-9,
+    "cents": {
+      "unit": 100,
+      "groups": 6000,
+      "permutations": 24000,
+      "methods": {
+        "floating": {
+          "errors": 3750,
+          "misses": 3750,
+          "falseAlarms": 0,
+          "groupsWithError": 1343,
+          "orderSensitive": 838
+        },
+        "sorted": {
+          "errors": 3668,
+          "misses": 3668,
+          "falseAlarms": 0,
+          "groupsWithError": 917,
+          "orderSensitive": 0
+        },
+        "tolerance": {
+          "errors": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "groupsWithError": 0,
+          "orderSensitive": 0
+        },
+        "exact": {
+          "errors": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "groupsWithError": 0,
+          "orderSensitive": 0
+        }
+      },
+      "examples": [
+        {
+          "base": 3,
+          "signedUnits": 0,
+          "expected": true,
+          "method": "floating",
+          "outcomes": [
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "base": 5,
+          "signedUnits": 0,
+          "expected": true,
+          "method": "sorted",
+          "outcomes": [
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "rowsDigest": "31f771f5757e45f1792f96a6a63794c1ab530b3941f8f20ca871ee604384bd00"
+    },
+    "fine": {
+      "unit": 10000000000,
+      "groups": 6000,
+      "permutations": 24000,
+      "methods": {
+        "floating": {
+          "errors": 3750,
+          "misses": 3750,
+          "falseAlarms": 0,
+          "groupsWithError": 1343,
+          "orderSensitive": 838
+        },
+        "sorted": {
+          "errors": 3668,
+          "misses": 3668,
+          "falseAlarms": 0,
+          "groupsWithError": 917,
+          "orderSensitive": 0
+        },
+        "tolerance": {
+          "errors": 8000,
+          "misses": 0,
+          "falseAlarms": 8000,
+          "groupsWithError": 2000,
+          "orderSensitive": 0
+        },
+        "exact": {
+          "errors": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "groupsWithError": 0,
+          "orderSensitive": 0
+        }
+      },
+      "examples": [
+        {
+          "base": 1,
+          "signedUnits": -1,
+          "expected": false,
+          "method": "tolerance",
+          "outcomes": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "base": 3,
+          "signedUnits": 0,
+          "expected": true,
+          "method": "floating",
+          "outcomes": [
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "base": 5,
+          "signedUnits": 0,
+          "expected": true,
+          "method": "sorted",
+          "outcomes": [
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "rowsDigest": "9e83a47ad8f1b7314b972596825c0da52b752d8afaa488e94e5de18f44d38778"
+    }
+  }
+}

@@ -2,7 +2,7 @@ import {hash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {completionSources,readStudy,resultPath} from '../../eval/completion-source.ts';
 
-const expected='2a05d6d95152a48f11278b001dbd9feb483dbc434b19ca2a25465f0898b7379c';
+const expected='83d239a769e10cca9bb51f61eaaa6a4c905a17cb78f7df064cfd82098dcf0770';
 type Pair={wins:number;ties:number;losses:number};
 type Counts={cases:number;complete:number;full:number;ideal:number;original:number;shorter:number;
   weekday:number;adaptive:number;errors:number;early:Record<string,number>;paired:Record<string,Pair>};

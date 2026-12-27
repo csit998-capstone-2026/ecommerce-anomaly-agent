@@ -4,8 +4,8 @@
     "specs/002-operator-reliability/price-boundary.md": "ba6318146f420fe9c97f1079441d40013598bae40fc1ed7b43963fe0d5bc5217",
     "scripts/price-study.ts": "c81930fc12632b7b0531f031e4bfe52bbcea4bd0728e67c23e4fc6787917d704",
     "src/algorithms/price-threshold.ts": "4c9dbbf54eeb04a4539e91d1e76103495bf04999240316e4ff4c2a8b6015139c",
-    "src/algorithms/ranking.ts": "6344ad5e1966b703b7da820fe88830cb8129dd40f9a7f204fcefc0263ff3b435",
-    "src/algorithms/funnel-timeline.ts": "972e822c74c29f790f27ba8d1a4b56d8d6ccb4da47172c8700f87e199f6a0ad0"
+    "src/algorithms/ranking.ts": "714ae727d2224615d5db25bc38296539a58317bc70680cb9f2c444076b05d375",
+    "src/algorithms/funnel-timeline.ts": "8beeb6a38c5d4b14b1bfaf87cee75abbc71f6b28f2b8cb7eaff8c655904ef2ab"
   },
   "data": {
     "levels": 2000,
