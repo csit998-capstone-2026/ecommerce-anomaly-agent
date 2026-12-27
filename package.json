@@ -11,6 +11,8 @@
     "dev": "node src/server.ts",
     "demo": "node src/server.ts --local-tokenizer",
     "repeat:copies": "node scripts/copy-study.ts --repeat",
+    "check:retail": "node scripts/retail-display.ts --check",
+    "reproduce:retail": "node scripts/retail-display.ts --reproduce",
     "check:post": "node scripts/post-reader.ts --check",
     "check:ledger-origin": "node scripts/desk-origin/replay.ts --check",
     "check:ledger": "node scripts/desk-contention.ts --check && node scripts/copy-study.ts --check && node scripts/ledger-publication.ts --check",
