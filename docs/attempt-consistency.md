@@ -43,3 +43,5 @@ npm run check:workbench
 ## 后续界面的核验
 
 [引入逐次读取核对时的界面](../eval/archive/attempt-consistency/screen-physical.json)、[288 例导入](../eval/archive/attempt-consistency/import-physical.json)与[798 组工作台摘要](../eval/archive/attempt-consistency/desk-physical.json)另行封存。后续修改交互时重新采集页面记录，逐组比对旧报告、问答及实际读取计数。重复使用输入只检验兼容性，不相加为更多独立业务样本。
+
+在[加入访客试算的界面记录](../eval/archive/attempt-consistency/screen-trial.json)、[对应导入](../eval/archive/attempt-consistency/import-trial.json)与[同版报告对照](../eval/archive/attempt-consistency/desk-trial.json)基础上，又修改了[未确认提交的恢复流程](reconcile-first.md)。复核还要求修改前后的三组[试算摘要](../eval/archive/attempt-consistency/coverage-trial.json)逐项一致，包含不可试算原因及四个档位。恢复流程的故障注入另行运行。

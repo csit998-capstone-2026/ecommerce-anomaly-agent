@@ -67,6 +67,10 @@ export async function archived(override:Partial<Record<keyof typeof keys,Buffer>
   return checkRegression(await session('missed'),await session('restored'),(await loadReference()).rows);
 }
 const screens={
+  trial:{application:'7872745159b3f492803202ea1c0a192c15354511667e9a69c336172a5b6e5360',
+    screen:'3dedae344b09a1b90698c062f610a763e6e172492d551df9acd9488798fbf1c9',
+    import:'6b7dbd5e241234ce07f2e70a8a79c907d94c0e1ce84af8447a83154cd666291c',
+    desk:'ec798d378a0fefe69741ef3cc845bf4f49893817844f14ec71dbce9a415e05f5'},
   physical:{application:'3fb59d06a0720670237601ce5341822dd927bace5dc601ebab57a92221be4304',
     screen:'07c8fe3796b8406c271d678bcc6868608600ce9d5906814d602d8382754a69cf',
     import:'40d4acbf257ac4146dc70114d7682ad647e9c2b504a599874852994d40fa35db',
@@ -92,6 +96,15 @@ export async function checkScreens(latest:BatchSet,override:Record<string,Buffer
     totals[label]=latest.groups.reduce((sum,g)=>sum+g.batches.length,0);
     assert.equal(totals[label],798);
   }
+  const file='coverage-trial';
+  const old=override[file]??await readFile(new URL('../eval/archive/attempt-consistency/'+file+'.json',import.meta.url));
+  assert.equal(hash('sha256',old),'8c2cfa37c358b800c1da6dd1feaed1651d3beefc6c6ce9e60cd377dc75c95b7e');
+  const prior=JSON.parse(old.toString());
+  const current=JSON.parse(await readFile(new URL('../eval/results/visitor-coverage.json',import.meta.url),'utf8'));
+  assert.equal(prior.source.application,screens.trial.application);
+  assert.equal(prior.source.sources['eval/results/workbench-study.json'],screens.trial.desk);
+  assert.equal(current.source.application,latest.source.application);
+  assert.deepEqual(prior.groups,current.groups);
   return totals;
 }
 if(import.meta.main){

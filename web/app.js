@@ -3,8 +3,8 @@ import { createReviewPanel, linkReviewSlot, renderVisitorSheet } from './supplem
 import {describeIssue,fileIssue,fileText,parseUniqueJson} from './input-format.js';
 import { browserVersion,showIntake, intakeMessage, preflightMatches, localInputToIso, timeExplanation } from './intake.js';
 import { outcomeLabels, renderCalendarFacts, renderSensitivity, renderOnsetReview } from './business-view.js';
-import { pendingReceipt, requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
-import { matchesTask, samePublication, makePairPicker, alignedPair, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
+import { pendingReceipt, locateReminder, claimRequest, alreadyChecking, lookupReminder, readConfirmed, recoveryHint, closeRequest, releaseRequest, capacityRefusal, pendingLimit, setUpReceipts } from './receipts.js';
+import { matchesTask, matchesAdmission, samePublication, makePairPicker, alignedPair, revisionAnchor, publicSnapshot, requestReference, renderTiming, operationsPanel, renderReadTrail, budgetDetails, taskError } from './runtime-ui.js';
 import { buildDatasetFromDailyCsv, dailyCaseId } from './daily-csv.js';
 import { bindCsvPicker } from './csv-picker.js';
 
@@ -104,17 +104,6 @@ async function fetchJson(url, options = {}, timeoutMs = 5000) {
 }
 
 const refreshOperations = operationsPanel(fetchJson);
-setUpReceipts($('#pending-receipts'),{request:fetchJson,changed:showSubmissionScope,open:async(id,version)=>{
-  if(currentView.submitting||['queued','running'].includes(currentView.activeStatus))
-    return '当前诊断仍在进行，请完成后再打开原任务。';
-  if([...document.querySelectorAll('#review-panel input')].some(el=>el.value))
-    return '当前补查表单仍有内容，请先核对并保存或清空后再打开原任务。';
-  location.hash='workbench';
-  const loaded=await openHistoryRun(id,version,true);
-  if(!loaded||currentView.activeRunId!==id||currentView.activeVersion!==version)
-    return '未能确认原任务的数据版本，已保留提醒。';
-  return null;
-}});
 // The channel contains no task identity or operating data. A signal can only trigger a read.
 let revisionChannel;
 function notifyRevision(){
@@ -138,6 +127,45 @@ const renderReview = createReviewPanel($('#review-panel'),{
   },
   draftsChanged:()=>{if(currentView.history)renderRunHistory(currentView.history)}
 });
+setUpReceipts($('#pending-receipts'),{
+  request:fetchJson,
+  changed:()=>{showSubmissionScope();renderReview.reminder()},
+  open:openReminder,
+  dismissed:version=>{
+    if(renderReview.dismissed(version))return;
+    if(currentView.validation?.inputVersion!==version||currentView.activeRunId||currentView.submitting)return;
+    const text='已忽略这条提醒。原任务可能已执行，再次诊断将使用新编号。';
+    $('#run-error').hidden=true;
+    $('#run-error').textContent='';
+    $('#run-status').textContent=text;
+    if(currentView.datasetKind==='csv')setCsvStatus(text,'success');
+    if(['example','public-sample'].includes(currentView.datasetKind))$('#demo-feedback').textContent=text;
+    $('#run-button').focus();
+  }
+});
+function blockedReminder(){
+  if(currentView.submitting||['queued','running'].includes(currentView.activeStatus))
+    return '当前诊断仍在进行，请完成后再打开原任务。';
+  if([...document.querySelectorAll('#review-panel input')].some(el=>el.value))
+    return '当前补查表单仍有内容，请先核对并保存或清空后再打开原任务。';
+  return null;
+}
+async function openReminder(receipt,live){
+  const blocked=blockedReminder();
+  if(blocked)return blocked;
+  const selection=currentView.runSelection;
+  const failure='未能确认原任务的数据版本，已保留提醒。';
+  let task;
+  try{task=await readConfirmed(fetchJson,receipt)}
+  catch{return failure}
+  if(!live()||selection!==currentView.runSelection||blockedReminder())
+    return '当前内容已变化，已保留提醒。';
+  if(currentView.publication?.runId===task.runId&&!samePublication(currentView.publication,task))return failure;
+  location.hash='workbench';
+  const {runId:id,inputVersion:version}=receipt;
+  const loaded=await openHistoryRun(id,version,true,null,task);
+  return loaded&&currentView.activeRunId===id&&currentView.activeVersion===version?null:failure;
+}
 try{
   revisionChannel=new BroadcastChannel('commerce-diagnosis-review-v1');
   revisionChannel.onmessage=event=>{if(event.data==='review-changed')void renderReview.check()};
@@ -1447,6 +1475,11 @@ function canShareFile(){
 }
 function showSubmissionScope(){
   const pending=pendingReceipt(currentView.validation?.inputVersion);
+  const primary=$('#run-button');
+  if(!currentView.submitting&&!['queued','running'].includes(currentView.activeStatus)){
+    if(pending)primary.textContent='重试核对原任务';
+    else if(primary.textContent==='重试核对原任务')primary.textContent='开始诊断';
+  }
   $('#reuse-preference').hidden=pending||!canShareFile()||!currentView.validation||currentView.submitting||
     !!currentView.activeRunId&&!currentView.activeRunFromHistory;
 
@@ -1500,7 +1533,15 @@ function showSubmissionScope(){
     tools.append(save,info);
     box.append(tools);
   }
-  if(pending)add('span','此版本还有待核对的回执，再次提交将沿用原提交编号。','history-warning');
+  if(pending){
+    add('span','此版本还有待核对的回执。重试只查原任务，不会再次发送报表。','history-warning');
+    const locate=document.createElement('button');
+    locate.id='find-receipt';locate.type='button';locate.className='secondary-button';
+    locate.textContent='定位这条回执';
+    locate.setAttribute('aria-controls','pending-receipts');
+    locate.addEventListener('click',()=>locateReminder(validation.inputVersion));
+    box.append(locate);
+  }
   if(activeRunFromHistory&&activeVersion!==validation.inputVersion){
     add('span','正在查看另一份历史任务。再次启动会分析上方已预检的数据。','history-warning');
   }
@@ -1597,7 +1638,7 @@ function leaveOtherCitation(runId) {
     history.replaceState(history.state,'','#workbench');
   }
 }
-function openHistoryRun(runId,version,jump=false,from=null) {
+function openHistoryRun(runId,version,jump=false,from=null,confirmed=null) {
   leaveOtherCitation(runId);
   resetResult();
   if(jump)currentView.revisionJump=runId;
@@ -1612,7 +1653,7 @@ function openHistoryRun(runId,version,jump=false,from=null) {
   $('#run-button').disabled = !currentView.validation;
   $('#run-button').textContent = currentView.validation ? '诊断已选数据' : '开始诊断';
   renderAssistantEntry();
-  return pollRun(runId);
+  return pollRun(runId,confirmed);
 }
 
 function setDataset(dataset, name, isExample = false, kind = 'json') {
@@ -1688,11 +1729,13 @@ async function validateDataset(version = currentView.datasetVersion) {
     showSubmissionScope();
     showStep(3);
     $('#run-button').disabled = currentView.submitting || ['queued','running'].includes(currentView.activeStatus);
-    if (retryOriginal()) $('#run-button').textContent = '重新核对原任务';
+    if(pendingReceipt(result.inputVersion))$('#run-button').textContent='重试核对原任务';
+    else if (retryOriginal()) $('#run-button').textContent = '重新核对原任务';
     else if (currentView.activeRunFromHistory) $('#run-button').textContent = '诊断已选数据';
     setImportStatus(publicSnapshot(result)?'与内置 UCI 公开汇总一致。仅分析有成交的日期，缺日不补零。':
       '数据预检通过，可以发起只读诊断。缺失或冲突记录仍会在结果中提示。', 'success');
-    if (currentView.datasetKind === 'csv') setCsvStatus('CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
+    if (currentView.datasetKind === 'csv') setCsvStatus(pendingReceipt(result.inputVersion)?
+      '此份 CSV 已有待核对的回执，点击“重试核对原任务”可查看受理情况。':'CSV 已转换，服务端预检通过。可点击“开始诊断”；来源与数据性质仍未独立核验。', 'success');
   } catch (error) {
     if (version !== currentView.datasetVersion || epoch!==currentView.preflightEpoch) return;
     clearApproval();
@@ -1859,11 +1902,11 @@ function isolateResponse(){
   renderAssistantEntry();
 }
 
-async function pollRun(runId) {
+async function pollRun(runId,confirmed=null) {
   const epoch=++currentView.pollEpoch;
   clearTimeout(currentView.pollTimer);
   try {
-    const run = await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
+    const run = confirmed??await fetchJson(`/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
     if (epoch!==currentView.pollEpoch || currentView.activeRunId !== runId) return;
     const {expectedParent:parent,publication}=currentView;
     if(!matchesTask(runId,run,currentView.activeVersion,parent)||publication&&!samePublication(publication,run)) {
@@ -1918,30 +1961,34 @@ async function submitRun(isDemo = false) {
   }
   if(retryOriginal())return pollRun(currentView.activeRunId);
   const version=currentView.validation.inputVersion;
-  const key=requestKey(version);
+  const {mode,key}=claimRequest(version);
+  const recovery=mode==='recover';
   if(!key){
     $('#run-error').hidden=false;
-    $('#run-error').textContent=pendingLimit;
-    $('#pending-receipts').open=true;
+    $('#run-error').textContent=mode==='busy'?alreadyChecking:pendingLimit;
+    if(mode==='full')$('#pending-receipts').open=true;
     return;
   }
   const body = currentView.datasetBody;
   const datasetName = currentView.datasetName;
+  const scope=currentView.dataset.diagnosisCase;
   const share=canShareFile()?{'X-Run-Policy':$('#reuse-existing').checked?'reuse':'fresh'}:{};
   resetResult();
   currentView.submitting=true;
   $('#reuse-preference').hidden=true;
   const selection = currentView.runSelection;
   $('#run-button').disabled = true;
-  $('#run-button').textContent = '正在提交…';
+  $('#run-button').textContent = recovery?'正在核对…':'正在提交…';
   $('#run-error').hidden = true;
-  $('#run-status').textContent = '正在向本地服务提交诊断任务……';
+  $('#run-status').textContent = recovery?'正在核对原回执和任务版本…':'正在向本地服务提交诊断任务……';
   if(!isDemo)followUpload();
   try {
-    const accepted = await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version,...share});
-    if (!/^run-[0-9a-f-]{36}$/.test(accepted?.runId)||accepted.inputVersion!==version ||
-        !['queued','running','completed','failed','cancelled'].includes(accepted.status))
-      throw new Error('任务服务返回格式不完整。');
+    const accepted = recovery?await lookupReminder(fetchJson,version,key,version):
+      await postDataset('/api/runs', body, {'Idempotency-Key':key,'X-Input-Version':version,...share});
+    if(recovery&&selection!==currentView.runSelection)return;
+    if(recovery?['caseId','storeId','skuId'].some(field=>accepted[field]!==scope[field]):
+      !matchesAdmission(accepted,scope,version,share['X-Run-Policy']))
+      throw new Error('任务回执与预检内容不一致。');
     closeRequest(version,key);
     if (selection !== currentView.runSelection) {
       // Another input or history entry now owns the result panel.
@@ -1951,7 +1998,7 @@ async function submitRun(isDemo = false) {
     leaveOtherCitation(accepted.runId);
     currentView.activeRunId = accepted.runId;
     currentView.activeVersion=version;
-    currentView.joined=accepted.replayed?'retry':accepted.reuse??null;
+    currentView.joined=recovery||accepted.replayed?'retry':accepted.reuse??null;
     $('#reuse-existing').checked=false;
     if (isDemo) {
       currentView.demoRunId = accepted.runId;
@@ -1960,11 +2007,20 @@ async function submitRun(isDemo = false) {
     currentView.activeRunFromHistory = false;
     currentView.importedFile = datasetName;
     $('#run-button').textContent = '诊断进行中';
-    if(['queued','running'].includes(accepted.status))renderRunState(accepted);
+    if(!recovery&&['queued','running'].includes(accepted.status))renderRunState(accepted);
     else $('#run-status').textContent='已找到同一次提交，正在获取原报告。';
     void refreshHistory();
-    void pollRun(accepted.runId);
+    void pollRun(accepted.runId,recovery?accepted:null);
   } catch (error) {
+    if(recovery){
+      if(selection!==currentView.runSelection)return;
+      stopFollowing();
+      $('#run-error').hidden=false;
+      $('#run-error').textContent=recoveryHint(error)+requestReference(error);
+      $('#run-status').textContent='未能找回原任务。';
+      $('#run-button').disabled=!currentView.validation;
+      return;
+    }
     const code=error?.status;
     if([400,403,409,410,412,413,415,422,428].includes(code))closeRequest(version,key);
     const refusal=capacityRefusal(error,version,key);
@@ -1981,7 +2037,7 @@ async function submitRun(isDemo = false) {
       410:'原任务已过期。核对数据后可创建新任务。',
       412:'数据版本已改变，请重新预检。',
       400:'数据未通过校验，请检查输入。',503:'服务正在关闭，请稍后重试。'})[code] ||
-      '尚未确认提交结果。点击“重试提交”可取回同一次任务。';
+      '尚未确认提交结果。请重试核对原任务，不会重新上传报表。';
     $('#run-error').hidden=false;
     $('#run-error').textContent=hint+requestReference(error);
     $('#run-status').textContent='未取得本次提交的报告。';

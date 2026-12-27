@@ -7,6 +7,21 @@ function sameDeclaration(a,b) {
   return ['authenticated','synthetic','provenance','catalogMatch'].every(k=>a?.[k]===b?.[k]);
 }
 const runKey=/^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+// Admission responses have no report yet. Bind them to the original
+// submission before trusting their task ID, even if the user changed files.
+export function matchesAdmission(row,scope,version,policy='fresh',parent=null){
+  if(!scope||!row||!runKey.test(row.runId)||row.statusUrl!=='/api/runs/'+row.runId||
+     typeof row.replayed!=='boolean'||row.inputVersion!==version||
+     !['queued','running','completed','failed','cancelled'].includes(row.status)||
+     ['caseId','storeId','skuId'].some(key=>!row[key]||row[key]!==scope[key]))return false;
+  if(parent){
+    if(row.parentRunId!==parent.runId||row.revisionNumber!==(parent.revisionNumber??0)+1)return false;
+  }else if(row.parentRunId!==undefined||row.revisionNumber!==undefined)return false;
+  if(row.reuse===undefined)return true;
+  if(policy!=='reuse'||parent||row.shared!==true||row.replayed)return false;
+  return row.reuse==='report'?row.status==='completed':
+    row.reuse==='active'&&['queued','running'].includes(row.status);
+}
 function validChanges(changes,scope){
   if(!Array.isArray(changes)||!changes.length||changes.length>60)return false;
   const keys=new Set();

@@ -56,7 +56,7 @@ test('R81/R82: a confirmed initial refusal says when to retry and cannot consume
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
 
-test('R82: a lost ACK followed by refused upload keeps the original key and the receipt can still be found',async t=>{
+test('R82: a lost ACK followed by a refused receipt check keeps the original key and the receipt can still be found',async t=>{
   const {base,call}=await start(t);
   const page=await workspace(t,base);
   const calls:string[]=[];
@@ -64,9 +64,13 @@ test('R82: a lost ACK followed by refused upload keeps the original key and the 
     if(r.request().method()!=='POST')return r.continue();
     calls.push(r.request().headers()['idempotency-key']!);
     if(calls.length===1){await r.fetch();return r.abort('failed')}
+    return r.continue();
+  });
+  await page.route('**/api/runs/receipt',async r=>{
+    calls.push(r.request().headers()['idempotency-key']!);
     await r.fulfill({status:429,json:{code:'UPLOAD_CAPACITY',error:'busy'},
       headers:{'retry-after':'1','x-request-id':'bb2c0c40-8661-4141-a524-83b85a6f578e'}});
-  });
+  },{times:1});
   await page.click('#demo-run');
   await page.waitForSelector('#run-error');
   await page.click('#run-button');

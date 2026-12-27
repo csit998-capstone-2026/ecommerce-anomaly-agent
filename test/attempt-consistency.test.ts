@@ -53,7 +53,11 @@ test('R537,R543: every archived interface release agrees on the 798 paired batch
   const {checkScreens}=await import('../scripts/attempt-consistency.ts');
   const released=JSON.parse((await readFile('eval/results/workbench-study.json')).toString());
   const totals=await checkScreens(released);
-  assert.equal(totals.physical,798);
+  assert.deepEqual(totals,{physical:798,trial:798});
+  const proof=await file('coverage-trial');
+  await assert.rejects(checkScreens(released,{'coverage-trial':Buffer.concat([proof,Buffer.from(' ')])}));
+  const archivedDesk=JSON.parse((await file('desk-trial')).toString());
+  await assert.rejects(checkScreens(archivedDesk));
   const edited=structuredClone(released);
   edited.groups[1].batches.shift();
   await assert.rejects(checkScreens(edited));

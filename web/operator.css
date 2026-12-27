@@ -146,7 +146,7 @@ body { color:var(--ink); background:#f7f9fc; }
 #sensitivity ul { margin:10px 0; padding:0; }
 #sensitivity li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px 12px; padding:8px 0; border-top:1px solid #e7d6b6; }
 #sensitivity li span { font-variant-numeric:tabular-nums; }
-#submit-scope {margin:0 20px 10px;padding:12px 14px;color:#3c5370;background:#f3f7fd;
+#submit-scope {margin:10px 20px 10px;padding:12px 14px;color:#3c5370;background:#f3f7fd;
   border-radius:10px;font-size:13px;line-height:1.65;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #submit-scope strong, #submit-scope span {display:block}
 #submit-scope strong {color:#173363;font-weight:650}
@@ -383,7 +383,10 @@ body { color:var(--ink); background:#f7f9fc; }
 #pending-receipts ol {margin:0;padding:0;list-style:none;max-height:45vh;overflow:auto}
 #pending-receipts li {border-top:1px solid #efd09b;padding:11px 0;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 #pending-receipts li span {font-size:14px;line-height:1.6;flex:1 1 220px}
-#pending-receipts li button {background:white;min-height:42px}
+#pending-receipts li button {background:white;min-height:44px}
+#pending-receipts li[aria-current="true"] {background:#ffedc7;box-shadow:inset 3px 0 #a35608;padding-inline:10px;scroll-margin-block:126px 16px}
+#pending-receipts li strong {flex:0 0 100%;font-size:14px}
+#find-receipt,#find-review-receipt {min-height:44px;margin:8px 0 0;font-size:14px}
 #operations-http {border-top:1px solid var(--line);min-width:0}
 #operations-http summary,#operations-http p,#operations-issues {font-size:13px}
 #operations-http p {color:#415b79;line-height:1.65}

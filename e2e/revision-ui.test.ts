@@ -82,7 +82,11 @@ test('R18: edit while preview is in flight then simulate a lost receipt, retry o
   wait.resolve();
   await sent.promise;
   await page.click('#revision-preview');
-  const calls:string[]=[];
+  const calls:string[]=[],lookup:string[]=[];
+  await page.route('**/api/runs/receipt',async route=>{
+    lookup.push(route.request().headers()['idempotency-key']!);
+    await route.continue();
+  });
   await page.route('**/supplements',async route=>{
     calls.push(route.request().headers()['idempotency-key']!);
     if(calls.length>1)return route.continue();
@@ -93,12 +97,14 @@ test('R18: edit while preview is in flight then simulate a lost receipt, retry o
   await page.waitForSelector('#revision-feedback[data-state="error"]');
   await page.click('#revision-confirm');
   await page.waitForSelector('#revision-summary');
-  assert.equal(calls.length,2);
-  assert.ok(calls[0]&&calls[0]===calls[1]);
+  assert.equal(calls.length,1);
+  assert.ok(calls[0]);
+  assert.deepEqual(lookup,calls);
   const data=(await call('/api/operations')).data;
   assert.equal(data.counts.accepted,2);
   assert.equal(data.counts.revisions,1);
-  assert.equal(data.counts.replayed,1);
+  assert.equal(data.counts.replayed,0);
+  assert.equal(data.receipts.found,1);
 });
 
 test('R18: submitting a different case prevents late proposal rendering over that case',async t=>{

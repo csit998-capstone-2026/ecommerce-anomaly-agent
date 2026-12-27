@@ -37,6 +37,11 @@ async function workbench(t:TestContext, options:RunStoreOptions={}) {
 test('R7: lost POST response retries the same intention and a deliberate new run changes keys',async t=>{
   const {page,base}=await workbench(t);
   const calls:Record<string,string>[]=[];
+  const lookups:Record<string,string>[]=[];
+  await page.route('**/api/runs/receipt',async route=>{
+    lookups.push(route.request().headers());
+    await route.continue();
+  });
   await page.route('**/api/runs',async route=>{
     if(route.request().method()!=='POST')return route.continue();
     calls.push(route.request().headers());
@@ -51,12 +56,15 @@ test('R7: lost POST response retries the same intention and a deliberate new run
   assert.match(await page.innerText('#run-button'),/重试/);
   await page.click('#run-button');
   await page.waitForSelector('#report-link:visible');
-  assert.equal(calls[1]!['idempotency-key'],calls[0]!['idempotency-key']);
+  assert.equal(calls.length,1);
+  assert.equal(lookups.length,1);
+  assert.equal(lookups[0]!['idempotency-key'],calls[0]!['idempotency-key']);
   assert.equal((await (await fetch(base+'/api/runs')).json()).count,1);
   const oldHref=await page.getAttribute('#report-link','href');
   await page.click('#run-button');
   await page.waitForSelector('#report-link:visible');
-  assert.notEqual(calls[2]!['idempotency-key'],calls[0]!['idempotency-key']);
+  assert.equal(calls.length,2);
+  assert.notEqual(calls[1]!['idempotency-key'],calls[0]!['idempotency-key']);
   assert.notEqual(await page.getAttribute('#report-link','href'),oldHref);
   assert.equal((await (await fetch(base+'/api/runs')).json()).count,2);
 });
@@ -145,6 +153,11 @@ test('CSV quick range uses only observed dates, missing columns require opt-in, 
   const rows=Array.from({length:18},(_,i)=>'2026-08-'+String(i+1).padStart(2,'0')+','+(i<11?'100':'45'));
   const file={name:'数据.csv',mimeType:'text/csv',buffer:Buffer.from(['日期,成交件数',...rows].join('\n'))};
   const headers:Record<string,string>[]=[];
+  const lookups:{key:string;version:string}[]=[];
+  await page.route('**/api/runs/receipt',async route=>{
+    lookups.push({key:route.request().headers()['idempotency-key']!,version:route.request().postDataJSON().intentVersion});
+    await route.continue();
+  });
   await page.route('**/api/runs',async route=>{
     if(route.request().method()!=='POST')return route.continue();
     headers.push(route.request().headers());
@@ -181,9 +194,8 @@ test('CSV quick range uses only observed dates, missing columns require opt-in, 
     }
   }
   await page.waitForSelector('#report-link:visible');
-  assert.equal(headers.length,2);
-  assert.equal(headers[1]['idempotency-key'],headers[0]['idempotency-key']);
-  assert.equal(headers[1]['x-input-version'],headers[0]['x-input-version']);
+  assert.equal(headers.length,1);
+  assert.deepEqual(lookups,[{key:headers[0]['idempotency-key'],version:headers[0]['x-input-version']}]);
   assert.equal((await (await fetch(base+'/api/runs')).json()).count,1);
 });
 

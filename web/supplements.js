@@ -1,6 +1,6 @@
 import {reviewSheet,planSheetFill,revisionCopy,visitorSheet} from './review-sheet.js';
-import { requestKey, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
-import { matchesTask, samePublication, publicSnapshot, requestReference } from './runtime-ui.js';
+import { claimRequest, pendingReceipt, locateReminder, alreadyChecking, lookupReminder, recoveryHint, closeRequest, releaseRequest, capacityRefusal, pendingLimit } from './receipts.js';
+import { matchesTask, matchesAdmission, samePublication, publicSnapshot, requestReference } from './runtime-ui.js';
 import { outcomeLabels } from './business-view.js';
 import { browserVersion, localInputToIso, timeExplanation } from './intake.js';
 
@@ -31,7 +31,7 @@ function errorMessage(error,published){
   if(error.status===413)return '补查后数据超过 1 MiB，请缩短日期范围后重新导入。';
   if(error.status===422)return '请核对填入的数值和更新时间，确保同一记录只补充一次。';
   if(error.status===429)return '本机正在处理其他请求，稍后可以直接重试。';
-  return published?'尚未收到复核回执。可以重试确认，系统会识别同一次提交。':'未能载入预览，请稍后重试。';
+  return published?'尚未收到复核回执。请重试核对原复核，不会再次发送补查内容。':'未能载入预览，请稍后重试。';
 }
 
 const fieldKey=slot=>slot.observedDate+'|'+slot.metric;
@@ -363,6 +363,9 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
     const proposal=node(form,'div',null,{id:'revision-proposal',hidden:''});
     const summary=node(proposal,'div',null);
     const confirm=button(proposal,'revision-confirm','确认并重新诊断',publish,true);
+    const locate=button(proposal,'find-review-receipt','定位这条回执',()=>{if(live()&&draft)locateReminder(draft.intentVersion)});
+    locate.hidden=true;
+    locate.setAttribute('aria-controls','pending-receipts');
     const copyArea=node(proposal,'section',null,{class:'revision-archive'});
     const copyButton=button(copyArea,'revision-copy','另存补查后的输入',()=>{
       if(!live()||submitting||!draft||copyButton.disabled)return;
@@ -374,6 +377,18 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
     const copyNote=node(copyArea,'p',null,{role:'status',id:'revision-copy-note'});
     copyButton.setAttribute('aria-describedby',helpCopy.id+' '+copyNote.id);
     let epoch=0,draft=null,submitting=false,copyTicket=0;
+    state.dismissed=version=>{
+      if(!live()||submitting||draft?.intentVersion!==version)return false;
+      announce('已忽略复核提醒。请先核实原任务，确认后将使用新编号。');
+      confirm.focus();
+      return true;
+    };
+    state.reminder=()=>{
+      if(!live()||!draft)return;
+      const pending=pendingReceipt(draft.intentVersion);
+      locate.hidden=!pending;
+      if(!submitting)confirm.textContent=pending?'重试核对原复核':'确认并重新诊断';
+    };
     function describeCopy(){
       const here=!!originalText(run.inputVersion);
       copyButton.textContent=here?'另存补查后的输入':'选择原版 JSON 并另存';
@@ -570,10 +585,11 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         if(!live()||epoch!==ticket)return;
         if(data.intentVersion!==expected)throw Error('mismatch');
         draft={...data,body};
+        state.reminder();
         describeCopy();
         node(summary,'strong','共补充 '+payload.entries.length+' 条 · '+payload.source);
         for(const e of payload.entries)node(summary,'p',e.observedDate+'　'+metrics[e.metric]+'　'+e.value+(e.metric==='promotion_active'?'':' '+units[e.metric]));
-        announce('确认后将新建报告，请核对日期和数值。');
+        announce(pendingReceipt(draft.intentVersion)?'已有未确认的补查提交。重试只核对原任务。':'确认后将新建报告，请核对日期和数值。');
         proposal.hidden=false;
       }catch(error){
         if(live()&&error.code==='HAS_SUCCESSOR')void state.check?.(true);
@@ -586,18 +602,22 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
       try{
         if(JSON.stringify(read())!==draft.body)throw Error();
       }catch{edit();announce('内容已变化，请重新预览。','error');return}
-      const {intentVersion,inputVersion,body}=draft,key=requestKey(intentVersion);
-      if(!key){announce(pendingLimit,'error');return}
+      const {intentVersion,inputVersion,body}=draft;
+      const {mode,key}=claimRequest(intentVersion),recovery=mode==='recover';
+      if(!key){announce(mode==='busy'?alreadyChecking:pendingLimit,'error');return}
       const mark=drafts.mark(run);
       state.publishing=submitting=true;
       copyTicket++;
       copyNote.textContent='';
       components.forEach(el=>el.disabled=true);
-      announce('正在提交复核…');
+      announce(recovery?'正在核对原复核版本…':'正在提交复核…');
       try{
-        const child=await request(path,{method:'POST',body,headers:{...headers,
+        const child=recovery?await lookupReminder(request,intentVersion,key,inputVersion,run):
+          await request(path,{method:'POST',body,headers:{...headers,
           'X-Revision-Version':inputVersion,'Idempotency-Key':key}},15000);
-        if(!direct(run,child)||child.inputVersion!==inputVersion||!runId.test(child.runId))throw Error('mismatch');
+        if(recovery&&!live())return;
+        if(!direct(run,child)||child.inputVersion!==inputVersion||!runId.test(child.runId)||
+            !recovery&&!matchesAdmission(child,run,inputVersion,'fresh',run))throw Error('mismatch');
         closeRequest(intentVersion,key);
         drafts.accept(run,mark,child,draft.changes);
         notify();
@@ -605,6 +625,10 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         if(live())open(child.runId,inputVersion,run);
         else if(active?.id===run.runId)void active.check?.();
       }catch(error){
+        if(recovery){
+          if(live())announce(recoveryHint(error)+requestReference(error),'error');
+          return;
+        }
         if([400,403,409,410,412,413,415,422,428].includes(error.status))closeRequest(intentVersion,key);
         if(error.code==='HAS_SUCCESSOR')state.deferred=true;
         const refusal=capacityRefusal(error,intentVersion,key);
@@ -614,6 +638,7 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
         state.publishing=submitting=false;
         if(live()){
           components.forEach(el=>el.disabled=false);
+          state.reminder();
           if(state.deferred){state.deferred=false;void state.check?.(true)}
         }
       }
@@ -631,6 +656,8 @@ export function createReviewPanel(host,{request,metrics,open,refresh,draftsChang
   render.hasDraft=drafts.has;
   render.recover=drafts.parent;
   render.check=()=>active?.check?.();
+  render.reminder=()=>active?.reminder?.();
+  render.dismissed=version=>active?.dismissed?.(version);
   return render;
 }
 

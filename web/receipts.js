@@ -1,4 +1,4 @@
-import { requestReference } from './runtime-ui.js';
+import { requestReference,matchesTask,revisionAnchor } from './runtime-ui.js';
 
 // The tab can recover an acknowledgement without retaining the file, form or report.
 const storageName='commerce-diagnosis-pending-v1';
@@ -28,6 +28,15 @@ function remember(){
 export function pendingReceipt(version){
   return pending.has(version)&&!inFlight.has(pending.get(version));
 }
+
+// A missing acknowledgement is not permission to transmit an input again.
+export function claimRequest(version){
+  const old=pending.get(version);
+  if(old&&inFlight.has(old))return {mode:'busy'};
+  const key=requestKey(version);
+  return key?{mode:old?'recover':'new',key}:{mode:'full'};
+}
+export const alreadyChecking='同版提交或回执仍在核对中，请稍候。';
 
 export function requestKey(version){
   if(!pending.has(version)){
@@ -80,12 +89,57 @@ const feedback={
   429:'服务繁忙，请稍后再次核对。',
 };
 function valid(result,version){
-  return result?.intentVersion===version&&digest.test(result?.inputVersion)&&
+  return !!result&&Object.keys(result).length===5&&typeof result.status==='string'&&result.intentVersion===version&&
+    typeof result.inputVersion==='string'&&digest.test(result.inputVersion)&&
     typeof result.runId==='string'&&result.runId.startsWith('run-')&&uuid.test(result.runId.slice(4))&&
     Object.hasOwn(states,result.status)&&
-    (result.kind==='supplement'||(result.kind==='diagnosis'&&result.inputVersion===version));
+    (result.kind==='supplement'?result.inputVersion!==version:result.kind==='diagnosis'&&result.inputVersion===version);
 }
-export function setUpReceipts(host,{request,open,changed}){
+export function progressed(before,after){
+  return typeof after==='string'&&Object.hasOwn(states,after)&&(before===after||before==='queued'||before==='running'&&after!=='queued');
+}
+async function findReminder(request,version,key){
+  const result=await request('/api/runs/receipt',{method:'POST',
+    headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({intentVersion:version})});
+  if(!valid(result,version))throw Error('Mismatched receipt');
+  return result;
+}
+
+export async function lookupReminder(request,version,key,expected,parent=null){
+  const receipt=await findReminder(request,version,key);
+  if(receipt.inputVersion!==expected||receipt.kind!==(parent?'supplement':'diagnosis'))
+    throw Error('Wrong original request');
+  return readConfirmed(request,receipt,parent);
+}
+
+export async function readConfirmed(request,receipt,parent=null){
+  const task=await request('/api/runs/'+encodeURIComponent(receipt.runId),{},10000);
+  if(!matchesTask(receipt.runId,task,receipt.inputVersion,parent&&revisionAnchor(parent))||
+      !progressed(receipt.status,task.status)||
+      (receipt.kind==='supplement')!==!!task.parentRunId)
+    throw Error('Unconfirmed task');
+  return task;
+}
+
+export function recoveryHint(error){
+  const why=feedback[error?.status]||'未能核对原回执和任务，请稍后重试核对。';
+  const path=error?.status===404||error?.status===410?
+    '确认需要重新创建时，在页面上方的回执中选择“忽略”并确认。':'';
+  return why+'已保留回执，没有重新提交。'+path;
+}
+
+// Keep keys and version digests out of both the page markup and the URL.
+const locators=new Map();
+export function locateReminder(version){
+  const chosen=locators.get(version);
+  if(!chosen)return;
+  for(const {item,marker} of locators.values()){
+    item.removeAttribute('aria-current');marker.hidden=true;
+  }
+  chosen.focus();
+}
+
+export function setUpReceipts(host,{request,open,changed,dismissed}){
   const list=host.querySelector('ol');
   const note=host.querySelector('p');
   let generation=0;
@@ -93,6 +147,7 @@ export function setUpReceipts(host,{request,open,changed}){
     changed?.();
     const turn=++generation;
     const rows=[...pending].filter(([,key])=>!inFlight.has(key)).reverse();
+    locators.clear();
     list.replaceChildren();
     host.hidden=!rows.length;
     if(host.hidden){host.open=false;return}
@@ -104,8 +159,18 @@ export function setUpReceipts(host,{request,open,changed}){
       const message=document.createElement('span');
       message.setAttribute('role','status');
       message.textContent=(rows.length>1?'第 '+(i+1)+' 条 · ':'')+'尚未确认提交结果';
-      li.append(message);
+      const marker=document.createElement('strong');
+      marker.textContent='对应本次操作';marker.hidden=true;
+      li.append(marker,message);
       list.append(li);
+      locators.set(version,{item:li,marker,focus:()=>{
+        if(turn!==generation||pending.get(version)!==key)return;
+        host.open=true;
+        li.setAttribute('aria-current','true');marker.hidden=false;
+        const target=li.querySelector('button:not([disabled]):not([hidden])');
+        (target??host.querySelector('summary')).focus({preventScroll:true});
+        li.scrollIntoView({block:'center'});
+      }});
       function button(attribute,text,action){
         const el=document.createElement('button');
         el.type='button';el.className='secondary-button';
@@ -121,17 +186,15 @@ export function setUpReceipts(host,{request,open,changed}){
         check.disabled=true;
         message.textContent='正在核对…';
         try{
-          const result=await request('/api/runs/receipt',{method:'POST',
-            headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({intentVersion:version})});
+          const result=await findReminder(request,version,key);
           if(!live())return;
-          if(!valid(result,version))throw Error('Mismatched receipt');
           message.textContent='已受理 · '+(result.kind==='supplement'?'补查复核':'诊断任务')+' · '+states[result.status];
           check.hidden=true;
           const show=button('data-open-receipt','查看原任务',async()=>{
             show.disabled=true;
             ignore.disabled=true;
             try{
-              const reason=await open(result.runId,result.inputVersion);
+              const reason=await open(result,live);
               if(!live())return;
               if(!reason){closeRequest(version,key);return}
               message.textContent=reason;
@@ -149,10 +212,18 @@ export function setUpReceipts(host,{request,open,changed}){
       });
       const ignore=button('data-ignore-receipt','忽略',()=>{
         sequence++;
-        li.replaceChildren(message);
+        li.replaceChildren(marker,message);
         message.textContent='只移除此提醒，不会取消或删除已受理的任务。再次提交将使用新编号。';
-        button('data-confirm-ignore','确认忽略',()=>closeRequest(version,key));
-        button('data-keep-receipt','保留提醒',()=>refresh()).focus({preventScroll:true});
+        button('data-confirm-ignore','确认忽略',()=>{
+          if(generation!==turn||pending.get(version)!==key)return;
+          closeRequest(version,key);
+          if(!host.hidden)host.querySelector('summary').focus({preventScroll:true});
+          dismissed?.(version);
+        });
+        button('data-keep-receipt','保留提醒',()=>{
+          if(generation!==turn)return;
+          refresh();locateReminder(version);
+        }).focus({preventScroll:true});
       });
     });
   };
