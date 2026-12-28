@@ -6,6 +6,14 @@ CSIT998 小组项目。给定一家店、一个商品和两段日期，系统先
 
 [五分钟演示与分工](docs/operator-rehearsal.md) · [两页答辩提纲](output/pdf/defense-board.pdf) · [操作说明](web/README.md) · [接口与重试](docs/diagnosis-api.md) · [实验复现](docs/reproduction.md) · [双人复核](docs/reviewer-guide.md) · [双窗口补查](docs/two-window-review.md) · [断线恢复](docs/reconcile-first.md)
 
+## 五人答辩材料
+
+组员可以直接下载[完整排练包](output/team/team-rehearsal.zip)，解压后先看「先读我」。包内有五人讲稿、五份带行号的源码摘录、五张 CSV 实验证据表和两个离线页面。讲稿按项目分工编排，每人一页，代码行号对应版本 `af84f3fb`。
+
+- [可编辑讲稿（Word）](output/team/team-handout.docx)和[打印版（PDF）](output/team/team-handout.pdf)按模块说明算法原理、实现入口、对照实验和答辩追问。
+- 打开 `diagnose.html` 运行合成示例 02，核对初跌与后续缺货。可对照[示例 02 经营简报（PDF）](output/team/sample-02.pdf)或[简报网页文件](output/team/sample-02.html)。
+- 打开 `defense-board.html` 查看各模块的存档对照。要现场运行单例对照，请按下节启动服务，进入「算法实验」。模拟数据用于比较方法，不能据此推断真实店铺的归因准确率。
+
 ## 运行与演示
 
 使用 Node.js 24 和 npm。在仓库根目录运行以下命令，保持服务终端打开。
