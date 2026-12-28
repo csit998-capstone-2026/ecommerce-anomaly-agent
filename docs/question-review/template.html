@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@JS_HASH@@'; style-src 'sha256-@@CSS_HASH@@'; base-uri 'none'; form-action 'none'">
+<title>交接前核对证据 · 电商经营异常诊断系统</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<main>
+  <header><div><svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8" fill="currentColor"/><path d="M8 19V11m7 12V7m7 10v-4" stroke="#fff" stroke-linecap="round" stroke-width="3"/></svg>经营诊断<span>／</span>交接复核<span id="source"></span></div>
+    <button id="print" type="button">打印当前问题</button></header>
+  <noscript>请允许此本地页面运行内置脚本，再核对报告。无需联网。</noscript>
+  <h1>核对两项诊断证据</h1>
+  <p id="identity"></p>
+  <p id="decision"></p>
+  <div class="controls">
+    <label>对照问题<select id="query"></select></label>
+    <label>证据正文上限<select id="budget"></select></label>
+  </div>
+  <p id="paper"></p>
+  <section class="overview" aria-label="当前选择与限制" aria-live="polite" aria-atomic="true">
+    <div><div id="headline"></div><div id="notice"></div></div>
+    <button type="button" id="next" hidden></button>
+  </section>
+  <div id="cards"></div>
+  <details id="reply" class="aux">
+    <summary>查看这组引用对应的问答</summary>
+    <p id="prompt"></p><p id="message"></p><p id="caution"></p>
+  </details>
+  <details id="methods" class="aux">
+    <summary>比较五种证据选择方法</summary>
+    <div id="table"></div><p id="bound"></p>
+    <p>“漏引”统计同一上限下，整份报告优先方法已在本题引用、当前方法未引用的编号数。方向覆盖只说明能找到记录，反证也计入覆盖。正文用 cl100k_base 对原摘要逐条计数，未计入问题、答复、编号和界面。</p>
+  </details>
+  <details id="about" class="aux">
+    <summary>核对来源及使用限制</summary>
+    <p id="reference"></p>
+    <p>页面在本机生成，未重新查询店铺。仅复核选句和报告内的证据对应关系。输入版本与店铺信息来自文件声明，未核实数据真实性。调高篇幅会按新上限重选，原引用可能变化。</p>
+  </details>
+  <footer>页面含商品信息和六组问题可引用的经营记录，请妥善保管。打印前请核对问题、篇幅与遗漏提示。</footer>
+</main>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

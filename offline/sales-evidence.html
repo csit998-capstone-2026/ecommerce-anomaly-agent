@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'sha256-FslbUeOq9QAdX4BOK1031Owlgc6fBTTFaJSIBTdMpSc='; script-src 'sha256-84bxlleF7X4I4X2QowlmwFDVeQ8OsYblHeMysMRRX3U='">
+<title>两周回升之后 · 商流诊断</title>
+<style>*{box-sizing:border-box}
+:root{font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f7fb;color:#112745;font-variant-numeric:tabular-nums;accent-color:#2252ba}
+body{max-width:1000px;padding:34px 22px;margin:auto}
+header,.brand,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
+header,.quiet,#scope,footer{color:#486180;font-size:14px}
+.brand{font-weight:750;font-size:16px;color:#204ba8}
+.brand i{width:8px;height:8px;background:currentColor;border-radius:2px;box-shadow:10px 0,0 10px,10px 10px;margin:-10px 7px 0 0}
+.brand span{font-size:14px;font-weight:500;border-left:1px solid #bfd0ea;padding-left:13px;color:#50647d}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,4vw,34px);line-height:1.3;letter-spacing:-.02em;margin:26px 0 8px}
+h2{font-size:20px;line-height:1.4}
+h3,summary{font-size:16px}
+.intro{color:#465e7a}
+.filters{display:flex;flex-wrap:wrap;gap:10px 20px;margin:22px 0}
+fieldset,legend{padding:0;border:0;margin:0;font-size:14px}
+fieldset{flex:1 0 170px;min-width:0}
+fieldset:first-child,fieldset:last-child{flex-grow:1.4}
+legend{margin-bottom:6px;color:#405878}
+fieldset div{display:grid;grid-template-columns:1fr 1fr}
+label{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #c9d5e7;min-height:44px;background:white;cursor:pointer}
+label:first-child{border-radius:9px 0 0 9px}
+label:last-child{border-radius:0 9px 9px 0;margin-left:-1px}
+label:has(:checked){border-color:#80a5ef;background:#e9f0ff;font-weight:650;color:#133f99;z-index:1}
+label:hover,summary:hover{color:#134cbd}
+input{margin:0;min-width:15px;height:15px}
+summary:focus-visible,label:has(:focus-visible){outline:3px solid #1d4ed8;outline-offset:3px;z-index:2}
+section,details{margin:14px 0;padding:22px 24px;border:1px solid #d9e1f0;border-radius:15px;background:white;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:650;padding:14px 0}
+details{padding-block:0}
+details[open]{padding-bottom:18px}
+section>p,details>p,details div>p{margin-top:8px}
+details p{font-size:14px;color:#455e7c}
+.cards,.rates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cards{margin:16px 0}
+article{background:#f4f7fb;border-radius:12px;padding:16px 20px;border:1px solid #dde5f0}
+#card-steady{background:#f2f6ff;border-color:#cbdcf8}
+.rates{margin:8px 0 12px;gap:6px}
+.rates span{display:block;color:#445d7c;font-size:14px}
+.rates small{font-size:13px;line-height:1.3}
+.rates small::before{content:' · '}
+@media(max-width:910px){
+  .rates small{display:block}
+  .rates small::before{content:''}
+  article p{font-size:14px}
+}
+.rates strong{display:block;font-size:clamp(26px,4vw,34px);line-height:1.25;letter-spacing:-.025em}
+#card-steady strong{color:#1e4cb4}
+#conclusion{background:#fff7e9;color:#723e0e;border-left:3px solid #c87a0a;padding:10px 16px;line-height:1.65;border-radius:0 8px 8px 0}
+#conclusion b{margin-right:6px}
+#constraint{font-size:14px;color:#4f6382}
+#matched-counts{margin:12px 0}
+#matched-counts div{display:grid;align-items:center;grid-template-columns:155px 1fr 75px;gap:15px;min-height:32px}
+progress{border:0;background:#e9eef6;display:block;width:100%;height:12px;border-radius:4px;overflow:hidden;appearance:none}
+progress::-webkit-progress-bar{background:#e9eef6}
+progress::-webkit-progress-value{background:#3d6cbf;border-radius:4px}
+progress::-moz-progress-bar{background:#3d6cbf;border-radius:4px}
+#matched-counts b{text-align:right}
+.thead,.data{display:grid;grid-template-columns:2fr repeat(5,1fr);gap:8px;text-align:right;align-items:center;font-size:14px;padding:10px 12px;border-bottom:1px solid #e1e8f3}
+.thead{color:#455a77;background:#f3f6fa;margin-top:12px}
+.thead b,.data b{text-align:left}
+.data small{display:none}
+#status>*{grid-template-columns:1.8fr repeat(3,1fr)}
+#slot-view>div,#store-view>div{grid-template-columns:2fr 1fr 1fr}
+#policy-steady,#policy-both{background:#f0f6ff}
+code{display:block;font-size:13px;padding-block:12px;color:#435a77}
+footer{text-align:center;margin-top:22px}
+@media(max-width:730px){
+  .filters{gap:10px}
+  fieldset{flex-basis:42%}
+  fieldset:last-child{flex-basis:100%}
+  .cards{grid-template-columns:1fr}
+  .thead{display:none}
+  section,details{padding-inline:16px}
+  .data,#status .data,#store-view .data,#slot-view .data{display:flex;text-align:left;flex-wrap:wrap;gap:5px 16px;padding:12px 8px}
+  .data b{width:100%}
+  .data small{display:inline;color:#516886;font-size:13px}
+}
+@media(max-width:520px){
+  body{padding:20px 12px}
+  header{font-size:13px}
+  h1{margin-top:19px}
+  section{padding:16px 13px}
+  fieldset{flex-basis:100%}
+  article{padding:12px}
+  .filters,.cards{margin-block:14px}
+  .cards{gap:10px}
+  #matched-counts div{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}
+  progress{grid-area:2/1/3/3}
+}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{background:white;color:black;font-size:12px;print-color-adjust:exact}
+  body{padding:0}
+  h1{font-size:22px;margin-top:14px}
+  .filters,details:not([open]){display:none}
+  h2{font-size:17px}
+  section,details{padding:10px;margin:10px 0}
+  .cards{grid-template-columns:1fr 1fr}
+  article{padding:12px}
+  .rates strong{font-size:22px}
+  section,.data,article,code{break-inside:avoid}
+  summary,h2,.thead{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i aria-hidden="true"></i>商流诊断 <span>实验复核</span></div>
+  <span>公开零售记录 · 离线</span>
+</header>
+<main>
+  <h1>两周销量回升，后来维持住了吗？</h1>
+  <p class="intro">看同一家店的同一款商品。先用 14 天作对照，筛出接下来两周销量下降至少 10% 的商品。再用两周复查，最后两周只用于核对结果。</p>
+  <noscript>请在允许本地脚本的浏览器中打开本页。</noscript>
+  <div class="filters">
+    <fieldset><legend>回放阶段</legend><div>
+      <label><input type="radio" name="phase" value="confirmation" checked>后六段确认</label>
+      <label><input type="radio" name="phase" value="development">前两段开发</label>
+    </div></fieldset>
+    <fieldset><legend>对照期销量</legend><div>
+      <label><input type="radio" name="group" value="main" checked>主组</label>
+      <label><input type="radio" name="group" value="sparse">稀疏组</label>
+    </div></fieldset>
+    <fieldset><legend>最后两周怎样算维持</legend><div>
+      <label><input type="radio" name="goal" value="both" checked>逐周过线</label>
+      <label><input type="radio" name="goal" value="total">合计过线</label>
+    </div></fieldset>
+  </div>
+  <section aria-labelledby="compare">
+    <div class="row"><h2 id="compare">多做一次删日核验，有什么取舍？</h2><span id="scope"></span></div>
+    <p id="count" aria-live="polite"></p>
+    <p id="criteria" class="quiet"></p>
+    <div class="cards" id="summary"></div>
+    <div id="conclusion"></div>
+    <p id="constraint">这里的“过线”要求日均销量严格超过对照期的 90%。实体零售记录没有注明经营者采取过哪些措施，无法判断因果或替你办结。</p>
+  </section>
+  <section aria-labelledby="fair">
+    <h2 id="fair">如果只挑同样多的商品呢？</h2>
+    <p id="quota"></p>
+    <div id="matched-counts"></div>
+    <p id="fair-delta"></p>
+    <p class="quiet">先选出两周均过线的商品，再在每家店、每个时段内保留相同数量。按较弱周排序取两周中较低的相对销量，按合计排序取两周总量相对对照期的比例。</p>
+  </section>
+  <details id="details"><summary>比较全部 10 种判定，包括合计和中位数</summary>
+    <div id="methods"></div>
+    <p>精确率衡量正向提示中维持的比例。召回率衡量所有实际维持样本中得到提示的比例。F1 是两者的调和平均。百分比保留一位小数，比较按未舍入的数值计算。</p>
+    <p>中位数按同星期的日销量与筛查线的差额计算。开发期比较 55 种组合，选中的加权规则恰好与两周合计相同。</p>
+  </details>
+  <details id="history"><summary>单日冲高、次周回落和其他复查结果</summary>
+    <div id="status"></div>
+    <p>“删日改变”表示去掉某天以及对照期的同星期数据，至少有一周会改变判断。不确定是否发生过大单或活动。</p>
+  </details>
+  <details id="variation"><summary>细看时段、门店与相同销量的商品</summary>
+    <p>比较删日稳定与两周各自过线的精确率差，单位为百分点。右列将这一行对应的时段或门店完全拿掉，再算其余数据的总体差。</p>
+    <div id="slot-view"></div><div id="store-view"></div>
+    <p id="matched"></p>
+  </details>
+  <details id="calibration"><summary>核对分母、接口抽查和数据来源</summary>
+    <p id="scope-counts"></p><p id="origin"></p><p id="uci"></p>
+    <p>数据来自 M5 预测竞赛，使用 Nixtla 整理的每日件数和日历。不同区段会出现相同门店与商品，这些观察相互关联。实体零售结果不能直接代表电商店铺。这里只比较件数，无法识别缺货、访客变化或因果效果。</p>
+    <p>按商品编码选取每店每时段各组前 5 款送到本机接口，另做同键重发、回执、下载和复查一致性检查。取不到 5 款时全取。本页不含商品明细。下方为所选批次的文件摘要。</p>
+    <code id="digest"></code>
+  </details>
+</main>
+<footer>本页只读历史汇总。切换条件不会创建任务或改动台账。</footer>
+<script>'use strict';
+function showEvidence({views,coverage,pins}){
+  const $=id=>document.getElementById(id);
+  const set=(id,value)=>{$(id).textContent=value};
+  const fmt=n=>n.toLocaleString('en-US');
+  const rate=n=>n===null?'无分母':(100*n).toFixed(1)+'%';
+  const diff=n=>n===null?'无分母':(n>0?'+':'')+(100*n).toFixed(2);
+  const strategies={
+    none:'全部不提示',all:'全部提示',total:'两周合计',latest:'仅看次周',both:'两周各自过线',
+    median:'同星期差额中位数',weighted:'开发期加权',steady:'删日后仍过线',
+    weakest:'同数量 · 按较弱周',pooled:'同数量 · 按合计'
+  };
+  const statusNames={steady:'删日后仍过线',fragile:'删日改变判断',limited:'删日后无法比较',
+    later:'仅次周过线',relapse:'仅首周过线',below:'两周都没过线'};
+  const create=(tag,word='',cls='')=>{
+    const el=document.createElement(tag);
+    if(word!=='')el.textContent=word;
+    if(cls)el.className=cls;
+    return el;
+  };
+  function card(id,m){
+    const el=create('article');
+    el.id='card-'+id;
+    el.append(create('h3',strategies[id]));
+    const rates=create('div','','rates');
+    for(const [key,label] of [['precision','精确率 · 提示后维持'],['recall','召回率 · 维持中被提示']]){
+      const item=create('div'),strong=create('strong',rate(m[key]));
+      strong.setAttribute('data-'+key,'');
+      const [term,explanation]=label.split(' · ');
+      const sub=create('span',term);
+      sub.append(create('small',explanation));
+      item.append(strong,sub);
+      rates.append(item);
+    }
+    el.append(rates,create('p','提示 '+fmt(m.selected)+' 次，维持 '+fmt(m.correct)+' 次。'),
+      create('p','未维持 '+fmt(m.falsePositive)+' 次，漏掉 '+fmt(m.missed)+' 次。','quiet'));
+    return el;
+  }
+  function list(id,columns,rows){
+    const box=$(id);
+    const row=(values,name='',header=false)=>{
+      const el=create('div','',header?'thead':'data');
+      if(name)el.id=name;
+      if(!header)el.dataset.row='';
+      values.forEach((field,i)=>{
+        const c=create(i===0?'b':'span');
+        if(i&&!header)c.append(create('small',columns[i]+' '));
+        c.append(String(field));el.append(c);
+      });
+      return el;
+    };
+    box.replaceChildren(row(columns,'',true),...rows.map(v=>row(v.items,v.name)));
+  }
+  function breakdown(id,heading,rows,range){
+    list(id,[heading,'组内差','去掉该组'],rows.map(r=>({items:[r.title,diff(r.delta),diff(r.without)]})));
+    $(id).append(create('p',range.valid?'逐个去掉'+heading+'后的差值在 '+diff(range.low)+' 至 '+diff(range.high)+' 个百分点之间。':'无法比较。','quiet'));
+  }
+  function quota(v){
+    const ids=['steady','weakest','pooled'];
+    const n=v.metrics.steady.selected;
+    set('quota','每种方法都提示 '+fmt(n)+' 次。条形显示其中有多少次后来维持。');
+    $('matched-counts').replaceChildren(...ids.map(id=>{
+      const el=create('div'),bar=create('progress');
+      const m=v.metrics[id],label=strategies[id];
+      bar.max=n||1;bar.value=m.correct;
+      bar.setAttribute('aria-label',label+'，提示后维持 '+fmt(m.correct)+' 次');
+      el.append(create('span',label),bar,create('b',fmt(m.correct)+' 次'));
+      return el;
+    }));
+    const line=(id,name)=>{
+      const x=v[id],gap=v.metrics.steady.correct-v.metrics[id].correct;
+      const count=gap?(gap>0?'多 ':'少 ')+fmt(Math.abs(gap))+' 次':'相同';
+      return '与'+name+'排序相比，提示后维持的次数'+count+'，精确率差为 '+diff(x.improvement)+' 个百分点，'+x.usable+' 个有提示的门店时段中有 '+x.positive+' 个更高。';
+    };
+    set('fair-delta','看删日核验与两种排序的差别。'+line('weakest','按较弱周')+line('pooled','按合计')+
+      (v.gate?'预设要求两项都至少高 2 个百分点，且各自在超过一半门店时段中更高。':''));
+  }
+  function render(){
+    const fields=Object.fromEntries([...document.querySelectorAll('input:checked')].map(el=>[el.name,el.value]));
+    const v=views.find(row=>Object.keys(fields).every(k=>row[k]===fields[k]));
+    const {phase,group,goal,metrics,population:p,base:b,scope:c,matches:x,http:h}=v;
+    const grouping=group==='main'?'主组':'稀疏组';
+    const outcome=goal==='both'?'每周都过线':'两周合计过线';
+    set('scope',v.from+' 至 '+v.through);
+    set('count',(phase==='confirmation'?'确认期':'开发期')+' · '+grouping+'共 '+fmt(p.n)+' 次销量下降。其中 '+fmt(p[goal])+' 次在最后两周维持（'+outcome+'）。');
+    set('criteria',(group==='main'?'对照期至少售出 14 件，且至少 7 天有成交。':'对照期售出 1 件以上，但不足 14 件或少于 7 天有成交。')+
+      '删日核验会依次去掉每个复查日和对照期相同星期的数据，重算该周是否过线。');
+    $('summary').replaceChildren(...['both','steady'].map(id=>card(id,metrics[id])));
+    const verdict=v.gate?'未达到预设要求，不能据此预测恢复。':'仅作对照，不据此预测恢复。';
+    const explanation='删日核验让精确率变化 '+diff(b.improvement)+' 个百分点，保留原有正确提示的 '+rate(b.retention)+'。'+
+      v.slots.length+' 个时段中有 '+b.slots+' 个更高，10 家门店中有 '+b.stores+' 家更高。'+
+      (v.gate?'预设要求至少提高 5 个百分点，保留一半正确提示，并在至少 5 个时段、8 家店更高。':'');
+    $('conclusion').replaceChildren(create('b',verdict),create('span',explanation));
+    quota(v);
+    list('methods',['复查规则','提示','其中维持','精确率','召回率','F1'],
+      Object.entries(metrics).map(([k,m])=>({name:'policy-'+k,items:[strategies[k],fmt(m.selected),fmt(m.correct),rate(m.precision),rate(m.recall),rate(m.f1)]})));
+    list('status',['复查结果','总次数','其中维持','维持比例'],
+      v.stages.map(s=>({items:[statusNames[s.id],fmt(s.n),fmt(s.hit),rate(s.n?s.hit/s.n:null)]})));
+    breakdown('slot-view','时段',v.slots,v.ranges.slot);
+    breakdown('store-view','门店',v.shops,v.ranges.shop);
+    set('matched','在同店、同时段、同分组中进一步要求对照期、复查首周和次周的件数分别相等。'+
+      '可比较的有 '+fmt(x.groups)+' 组，删日稳定 '+fmt(x.steady)+' 次，其他 '+fmt(x.other)+' 次。'+
+      '取各组较少一侧的个数作权重，合计 '+fmt(x.weight)+'，加权维持比例差为 '+diff(x.change)+' 个百分点。只适用于这些组。');
+    set('scope-counts','本阶段 '+fmt(c.all)+' 个门店商品时段中，对照期零销量 '+fmt(c.zero)+' 个，未达到下降条件 '+fmt(c.ordinary)+
+      ' 个。进入复查的主组 '+fmt(c.main)+' 个，稀疏组 '+fmt(c.sparse)+' 个。');
+    set('origin','两组合计抽查 '+fmt(h.tasks)+' 个任务，重发 '+fmt(h.replays)+' 次，回执 '+fmt(h.receipts)+' 份，报告下载 '+fmt(h.downloads)+
+      ' 份，复查一致 '+fmt(h.confirmed)+' 次。仅用销量得到强归因 '+fmt(h.strong)+' 次。');
+    set('uci','另看 UCI 的 '+coverage.all+' 个商品，'+coverage.drops+' 个触发销量下降，原诊断期均有缺失日期，能使用的有 '+coverage.usable+' 个。缺失日期没有补成零。');
+    set('digest','SHA-256  '+pins[phase]);
+  }
+  document.querySelectorAll('input').forEach(el=>el.addEventListener('change',render));
+  render();
+}
+
+showEvidence({"views":[{"phase":"confirmation","group":"main","goal":"both","population":{"n":27736,"both":4653,"total":8831},"http":{"tasks":600,"confirmed":600,"downloads":600,"receipts":600,"replays":600,"reads":1800,"strong":0,"steady":25,"fragile":68,"limited":1,"below":308,"later":95,"relapse":103},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":4653},"all":{"selected":27736,"correct":4653,"precision":0.16776031150850879,"recall":1,"f1":0.28731976905739604,"falsePositive":23083,"missed":0},"total":{"selected":9163,"correct":2776,"precision":0.30295754665502567,"recall":0.5966043412851924,"f1":0.4018529241459178,"falsePositive":6387,"missed":1877},"latest":{"selected":9444,"correct":2742,"precision":0.2903430749682338,"recall":0.5892972275951,"f1":0.3890189402000426,"falsePositive":6702,"missed":1911},"both":{"selected":4819,"correct":1741,"precision":0.3612782735007263,"recall":0.374167203954438,"f1":0.3676097972972973,"falsePositive":3078,"missed":2912},"median":{"selected":7383,"correct":2247,"precision":0.30434782608695654,"recall":0.4829142488716957,"f1":0.37337986041874377,"falsePositive":5136,"missed":2406},"weighted":{"selected":9163,"correct":2776,"precision":0.30295754665502567,"recall":0.5966043412851924,"f1":0.4018529241459178,"falsePositive":6387,"missed":1877},"steady":{"selected":1419,"correct":698,"precision":0.4918957011980268,"recall":0.1500107457554266,"f1":0.22990777338603424,"falsePositive":721,"missed":3955},"weakest":{"selected":1419,"correct":694,"precision":0.48907681465821,"recall":0.1491510853212981,"f1":0.22859025032938077,"falsePositive":725,"missed":3959},"pooled":{"selected":1419,"correct":709,"precision":0.4996476391825229,"recall":0.15237481194928004,"f1":0.23353096179183136,"falsePositive":710,"missed":3944}},"stages":[{"id":"steady","n":1419,"hit":698},{"id":"fragile","n":3400,"hit":1043},{"id":"limited","n":0,"hit":0},{"id":"later","n":4625,"hit":1001},{"id":"relapse","n":4865,"hit":836},{"id":"below","n":13427,"hit":1075}],"scope":{"all":182940,"zero":26378,"ordinary":86427,"main":27736,"sparse":42399},"from":"2015-06-22","through":"2016-05-22","gate":{"stricter":false,"extra":false},"base":{"improvement":0.13061742769730048,"retention":0.4009190120620333,"slots":6,"stores":10},"weakest":{"improvement":0.0028188865398167725,"positive":23,"usable":60},"pooled":{"improvement":-0.007751937984496124,"positive":28,"usable":60},"slots":[{"title":"2015-06-22 至 2015-08-16","delta":0.14657419369461255,"without":0.1293432181695304},{"title":"2015-08-17 至 2015-10-11","delta":0.14303253529772866,"without":0.1299350685082265},{"title":"2015-10-12 至 2015-12-06","delta":0.1387608069164265,"without":0.12828527404798593},{"title":"2015-12-07 至 2016-01-31","delta":0.0829308639640174,"without":0.15647244430076437},{"title":"2016-02-01 至 2016-03-27","delta":0.17331300038124287,"without":0.12028520848335945},{"title":"2016-03-28 至 2016-05-22","delta":0.17485123669205063,"without":0.12545809060847343}],"shops":[{"title":"门店 01","delta":0.16961005096598317,"without":0.1265834814953446},{"title":"门店 02","delta":0.16150652592733292,"without":0.12709388543726752},{"title":"门店 03","delta":0.1503574432296047,"without":0.1272819211231565},{"title":"门店 04","delta":0.10917293233082707,"without":0.13252287155760495},{"title":"门店 05","delta":0.10367766674413201,"without":0.1326123570755644},{"title":"门店 06","delta":0.1444980977465613,"without":0.1293259599497895},{"title":"门店 07","delta":0.12980514064750928,"without":0.1306713816197685},{"title":"门店 08","delta":0.12209725253203514,"without":0.13165447608447903},{"title":"门店 09","delta":0.09624122953558303,"without":0.13880757553065476},{"title":"门店 10","delta":0.13901092326364553,"without":0.13011034102566288}],"ranges":{"slot":{"low":0.12028520848335945,"high":0.15647244430076437,"valid":6},"shop":{"low":0.1265834814953446,"high":0.13880757553065476,"valid":10}},"matches":{"groups":10,"steady":11,"other":10,"weight":10,"change":0.2}},{"phase":"confirmation","group":"main","goal":"total","population":{"n":27736,"both":4653,"total":8831},"http":{"tasks":600,"confirmed":600,"downloads":600,"receipts":600,"replays":600,"reads":1800,"strong":0,"steady":25,"fragile":68,"limited":1,"below":308,"later":95,"relapse":103},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":8831},"all":{"selected":27736,"correct":8831,"precision":0.3183948658782809,"recall":1,"f1":0.4830038012415566,"falsePositive":18905,"missed":0},"total":{"selected":9163,"correct":4791,"precision":0.5228636909309178,"recall":0.5425206658362587,"f1":0.5325108369456486,"falsePositive":4372,"missed":4040},"latest":{"selected":9444,"correct":4715,"precision":0.49925878864887757,"recall":0.5339146189559506,"f1":0.5160054719562244,"falsePositive":4729,"missed":4116},"both":{"selected":4819,"correct":2825,"precision":0.5862212077194439,"recall":0.3198958215377647,"f1":0.4139194139194139,"falsePositive":1994,"missed":6006},"median":{"selected":7383,"correct":3823,"precision":0.5178111878640119,"recall":0.43290680557128297,"f1":0.47156778093006047,"falsePositive":3560,"missed":5008},"weighted":{"selected":9163,"correct":4791,"precision":0.5228636909309178,"recall":0.5425206658362587,"f1":0.5325108369456486,"falsePositive":4372,"missed":4040},"steady":{"selected":1419,"correct":980,"precision":0.6906272022551092,"recall":0.11097270977239271,"f1":0.19121951219512195,"falsePositive":439,"missed":7851},"weakest":{"selected":1419,"correct":993,"precision":0.6997885835095138,"recall":0.11244479673876118,"f1":0.19375609756097562,"falsePositive":426,"missed":7838},"pooled":{"selected":1419,"correct":1028,"precision":0.7244538407329105,"recall":0.11640810780206093,"f1":0.20058536585365855,"falsePositive":391,"missed":7803}},"stages":[{"id":"steady","n":1419,"hit":980},{"id":"fragile","n":3400,"hit":1845},{"id":"limited","n":0,"hit":0},{"id":"later","n":4625,"hit":1890},{"id":"relapse","n":4865,"hit":1722},{"id":"below","n":13427,"hit":2394}],"scope":{"all":182940,"zero":26378,"ordinary":86427,"main":27736,"sparse":42399},"from":"2015-06-22","through":"2016-05-22","gate":null,"base":{"improvement":0.10440599453566536,"retention":0.34690265486725663,"slots":6,"stores":10},"weakest":{"improvement":-0.009161381254404511,"positive":21,"usable":60},"pooled":{"improvement":-0.03382663847780127,"positive":15,"usable":60},"slots":[{"title":"2015-06-22 至 2015-08-16","delta":0.10723918315541352,"without":0.10459358168301625},{"title":"2015-08-17 至 2015-10-11","delta":0.10032995702885206,"without":0.10566004512188411},{"title":"2015-10-12 至 2015-12-06","delta":0.12239833493435799,"without":0.10146657861912099},{"title":"2015-12-07 至 2016-01-31","delta":0.05614107079026123,"without":0.12974976662077783},{"title":"2016-02-01 至 2016-03-27","delta":0.1615453043588766,"without":0.09053436657206196},{"title":"2016-03-28 至 2016-05-22","delta":0.14339664832229773,"without":0.09994414451004276}],"shops":[{"title":"门店 01","delta":0.11924986501257688,"without":0.10324577153417863},{"title":"门店 02","delta":0.1859550104469107,"without":0.09613224052437921},{"title":"门店 03","delta":0.12391365292963274,"without":0.10110937917680421},{"title":"门店 04","delta":0.07383458646616542,"without":0.10689635008271145},{"title":"门店 05","delta":0.10977806181733674,"without":0.10394952657869232},{"title":"门店 06","delta":0.13542581211589114,"without":0.10132080481498765},{"title":"门店 07","delta":0.09005610736219577,"without":0.10564911988362377},{"title":"门店 08","delta":0.07789155615242571,"without":0.10766317801662231},{"title":"门店 09","delta":0.0554209822920147,"without":0.11593082669913582},{"title":"门店 10","delta":0.12242944323834595,"without":0.10311934335296909}],"ranges":{"slot":{"low":0.09053436657206196,"high":0.12974976662077783,"valid":6},"shop":{"low":0.09613224052437921,"high":0.11593082669913582,"valid":10}},"matches":{"groups":10,"steady":11,"other":10,"weight":10,"change":-0.3}},{"phase":"confirmation","group":"sparse","goal":"both","population":{"n":42399,"both":8085,"total":16083},"http":{"tasks":600,"confirmed":600,"downloads":600,"receipts":600,"replays":600,"reads":1800,"strong":0,"steady":25,"fragile":68,"limited":1,"below":308,"later":95,"relapse":103},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":8085},"all":{"selected":42399,"correct":8085,"precision":0.1906884596334819,"recall":1,"f1":0.32029950083194675,"falsePositive":34314,"missed":0},"total":{"selected":15852,"correct":4918,"precision":0.3102447640676255,"recall":0.608286951144094,"f1":0.41091197727367673,"falsePositive":10934,"missed":3167},"latest":{"selected":15474,"correct":4668,"precision":0.3016673129119814,"recall":0.577365491651206,"f1":0.3962816757926907,"falsePositive":10806,"missed":3417},"both":{"selected":7792,"correct":2922,"precision":0.375,"recall":0.3614100185528757,"f1":0.36807961201738365,"falsePositive":4870,"missed":5163},"median":{"selected":3853,"correct":1511,"precision":0.3921619517259278,"recall":0.18688930117501545,"f1":0.2531412296867147,"falsePositive":2342,"missed":6574},"weighted":{"selected":15852,"correct":4918,"precision":0.3102447640676255,"recall":0.608286951144094,"f1":0.41091197727367673,"falsePositive":10934,"missed":3167},"steady":{"selected":1567,"correct":786,"precision":0.5015954052329291,"recall":0.09721706864564007,"f1":0.16286779941980936,"falsePositive":781,"missed":7299},"weakest":{"selected":1567,"correct":816,"precision":0.5207402680280792,"recall":0.10092764378478664,"f1":0.1690841276419395,"falsePositive":751,"missed":7269},"pooled":{"selected":1567,"correct":870,"precision":0.5552010210593491,"recall":0.10760667903525047,"f1":0.18027351844177372,"falsePositive":697,"missed":7215}},"stages":[{"id":"steady","n":1567,"hit":786},{"id":"fragile","n":5984,"hit":1984},{"id":"limited","n":241,"hit":152},{"id":"later","n":7682,"hit":1746},{"id":"relapse","n":7965,"hit":1587},{"id":"below","n":18960,"hit":1830}],"scope":{"all":182940,"zero":26378,"ordinary":86427,"main":27736,"sparse":42399},"from":"2015-06-22","through":"2016-05-22","gate":null,"base":{"improvement":0.12659540523292917,"retention":0.26899383983572894,"slots":6,"stores":10},"weakest":{"improvement":-0.01914486279514997,"positive":21,"usable":60},"pooled":{"improvement":-0.053605615826419914,"positive":15,"usable":60},"slots":[{"title":"2015-06-22 至 2015-08-16","delta":0.1389196447501708,"without":0.1249061138651044},{"title":"2015-08-17 至 2015-10-11","delta":0.16061529219943363,"without":0.12126737305628182},{"title":"2015-10-12 至 2015-12-06","delta":0.14127563638810842,"without":0.12391936567987033},{"title":"2015-12-07 至 2016-01-31","delta":0.1165644171779141,"without":0.12930610716733937},{"title":"2016-02-01 至 2016-03-27","delta":0.13906030855539972,"without":0.12376021788899196},{"title":"2016-03-28 至 2016-05-22","delta":0.07408004778972521,"without":0.13678454437673165}],"shops":[{"title":"门店 01","delta":0.11607142857142858,"without":0.12762459256649075},{"title":"门店 02","delta":0.12660420778638717,"without":0.12654219873239395},{"title":"门店 03","delta":0.15874927811236697,"without":0.12104672464748235},{"title":"门店 04","delta":0.1461025397236988,"without":0.12412051920861482},{"title":"门店 05","delta":0.12703831129269255,"without":0.12564801361450717},{"title":"门店 06","delta":0.13483525007588276,"without":0.12561479822038144},{"title":"门店 07","delta":0.05462938185710463,"without":0.13598168565569763},{"title":"门店 08","delta":0.17297591549088556,"without":0.12097633378372845},{"title":"门店 09","delta":0.12158469945355191,"without":0.12711343206814815},{"title":"门店 10","delta":0.06838507961899222,"without":0.13085727912841738}],"ranges":{"slot":{"low":0.12126737305628182,"high":0.13678454437673165,"valid":6},"shop":{"low":0.12097633378372845,"high":0.13598168565569763,"valid":10}},"matches":{"groups":145,"steady":167,"other":169,"weight":153,"change":-0.05228758169934641}},{"phase":"confirmation","group":"sparse","goal":"total","population":{"n":42399,"both":8085,"total":16083},"http":{"tasks":600,"confirmed":600,"downloads":600,"receipts":600,"replays":600,"reads":1800,"strong":0,"steady":25,"fragile":68,"limited":1,"below":308,"later":95,"relapse":103},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":16083},"all":{"selected":42399,"correct":16083,"precision":0.3793249840798132,"recall":1,"f1":0.5500153893505694,"falsePositive":26316,"missed":0},"total":{"selected":15852,"correct":8906,"precision":0.561821852132223,"recall":0.5537524093763602,"f1":0.5577579458274621,"falsePositive":6946,"missed":7177},"latest":{"selected":15474,"correct":8221,"precision":0.5312782732325191,"recall":0.5111608530746751,"f1":0.521025446018316,"falsePositive":7253,"missed":7862},"both":{"selected":7792,"correct":4792,"precision":0.6149897330595483,"recall":0.29795436174843004,"f1":0.4014240837696335,"falsePositive":3000,"missed":11291},"median":{"selected":3853,"correct":2361,"precision":0.6127692706981572,"recall":0.1468009699682895,"f1":0.23685794542536115,"falsePositive":1492,"missed":13722},"weighted":{"selected":15852,"correct":8906,"precision":0.561821852132223,"recall":0.5537524093763602,"f1":0.5577579458274621,"falsePositive":6946,"missed":7177},"steady":{"selected":1567,"correct":1165,"precision":0.7434588385449904,"recall":0.07243673444009202,"f1":0.1320113314447592,"falsePositive":402,"missed":14918},"weakest":{"selected":1567,"correct":1250,"precision":0.797702616464582,"recall":0.07772181806876827,"f1":0.141643059490085,"falsePositive":317,"missed":14833},"pooled":{"selected":1567,"correct":1259,"precision":0.803446075303127,"recall":0.0782814151588634,"f1":0.1426628895184136,"falsePositive":308,"missed":14824}},"stages":[{"id":"steady","n":1567,"hit":1165},{"id":"fragile","n":5984,"hit":3424},{"id":"limited","n":241,"hit":203},{"id":"later","n":7682,"hit":3429},{"id":"relapse","n":7965,"hit":3365},{"id":"below","n":18960,"hit":4497}],"scope":{"all":182940,"zero":26378,"ordinary":86427,"main":27736,"sparse":42399},"from":"2015-06-22","through":"2016-05-22","gate":null,"base":{"improvement":0.1284691054854422,"retention":0.2431135225375626,"slots":6,"stores":10},"weakest":{"improvement":-0.054243777919591576,"positive":9,"usable":60},"pooled":{"improvement":-0.05998723675813657,"positive":10,"usable":60},"slots":[{"title":"2015-06-22 至 2015-08-16","delta":0.12217013357205117,"without":0.12953804756026674},{"title":"2015-08-17 至 2015-10-11","delta":0.1281815841414228,"without":0.12858928489518828},{"title":"2015-10-12 至 2015-12-06","delta":0.16004508975890439,"without":0.1226517510098951},{"title":"2015-12-07 至 2016-01-31","delta":0.11609666813544385,"without":0.1319533050243697},{"title":"2016-02-01 至 2016-03-27","delta":0.13581112669471715,"without":0.1270380566271177},{"title":"2016-03-28 至 2016-05-22","delta":0.1141995221027479,"without":0.13133979789097278}],"shops":[{"title":"门店 01","delta":0.1648519163763066,"without":0.12378991246686474},{"title":"门店 02","delta":0.11503753566103272,"without":0.12990669429939275},{"title":"门店 03","delta":0.12651596402937051,"without":0.12760356759075384},{"title":"门店 04","delta":0.16498840341703042,"without":0.12403584889684847},{"title":"门店 05","delta":0.12542558147869404,"without":0.1282665585640548},{"title":"门店 06","delta":0.15914303058918755,"without":0.1251089681712137},{"title":"门店 07","delta":0.05868343591115868,"without":0.1373816190158858},{"title":"门店 08","delta":0.11352234106725125,"without":0.130215166032019},{"title":"门店 09","delta":0.14963694887341866,"without":0.12629656727397415},{"title":"门店 10","delta":0.08216389151457863,"without":0.13182718978195324}],"ranges":{"slot":{"low":0.1226517510098951,"high":0.1319533050243697,"valid":6},"shop":{"low":0.12378991246686474,"high":0.1373816190158858,"valid":10}},"matches":{"groups":145,"steady":167,"other":169,"weight":153,"change":-0.011982570803921568}},{"phase":"development","group":"main","goal":"both","population":{"n":9657,"both":1671,"total":3115},"http":{"tasks":200,"confirmed":200,"downloads":200,"receipts":200,"replays":200,"reads":600,"strong":0,"steady":15,"fragile":25,"limited":0,"below":79,"later":47,"relapse":34},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":1671},"all":{"selected":9657,"correct":1671,"precision":0.17303510406958683,"recall":1,"f1":0.295021186440678,"falsePositive":7986,"missed":0},"total":{"selected":3330,"correct":977,"precision":0.2933933933933934,"recall":0.5846798324356672,"f1":0.39072185562887424,"falsePositive":2353,"missed":694},"latest":{"selected":3869,"correct":1049,"precision":0.27112949082450244,"recall":0.6277678037103531,"f1":0.3787003610108303,"falsePositive":2820,"missed":622},"both":{"selected":1673,"correct":567,"precision":0.3389121338912134,"recall":0.3393177737881508,"f1":0.33911483253588515,"falsePositive":1106,"missed":1104},"median":{"selected":2659,"correct":736,"precision":0.2767957878901843,"recall":0.4404548174745661,"f1":0.33995381062355656,"falsePositive":1923,"missed":935},"weighted":{"selected":3330,"correct":977,"precision":0.2933933933933934,"recall":0.5846798324356672,"f1":0.39072185562887424,"falsePositive":2353,"missed":694},"steady":{"selected":515,"correct":236,"precision":0.458252427184466,"recall":0.1412327947336924,"f1":0.21591948764867339,"falsePositive":279,"missed":1435},"weakest":{"selected":515,"correct":233,"precision":0.4524271844660194,"recall":0.13943746259724715,"f1":0.2131747483989021,"falsePositive":282,"missed":1438},"pooled":{"selected":515,"correct":240,"precision":0.46601941747572817,"recall":0.1436265709156194,"f1":0.21957913998170173,"falsePositive":275,"missed":1431}},"stages":[{"id":"steady","n":515,"hit":236},{"id":"fragile","n":1158,"hit":331},{"id":"limited","n":0,"hit":0},{"id":"later","n":2196,"hit":482},{"id":"relapse","n":1397,"hit":245},{"id":"below","n":4391,"hit":377}],"scope":{"all":60980,"zero":9938,"ordinary":26477,"main":9657,"sparse":14908},"from":"2015-03-02","through":"2015-06-21","gate":null,"base":{"improvement":0.11934029329325263,"retention":0.41622574955908287,"slots":2,"stores":10},"weakest":{"improvement":0.005825242718446602,"positive":8,"usable":20},"pooled":{"improvement":-0.007766990291262136,"positive":6,"usable":20},"slots":[{"title":"2015-03-02 至 2015-04-26","delta":0.10488018853319113,"without":0.14682539682539683},{"title":"2015-04-27 至 2015-06-21","delta":0.14682539682539683,"without":0.10488018853319113}],"shops":[{"title":"门店 01","delta":0.1385827823415481,"without":0.11619462376188834},{"title":"门店 02","delta":0.16530699871189353,"without":0.111328125},{"title":"门店 03","delta":0.08366354834756322,"without":0.12812449604902434},{"title":"门店 04","delta":0.08844339622641509,"without":0.12069192629035992},{"title":"门店 05","delta":0.029476787030213707,"without":0.1290931653171899},{"title":"门店 06","delta":0.17978533094812166,"without":0.11264052906413723},{"title":"门店 07","delta":0.16993464052287582,"without":0.11472564389697648},{"title":"门店 08","delta":0.18310893512851897,"without":0.11228527835240065},{"title":"门店 09","delta":0.04519774011299435,"without":0.1288793405412979},{"title":"门店 10","delta":0.11641791044776119,"without":0.12010009262715496}],"ranges":{"slot":{"low":0.10488018853319113,"high":0.14682539682539683,"valid":2},"shop":{"low":0.111328125,"high":0.1290931653171899,"valid":10}},"matches":{"groups":4,"steady":4,"other":4,"weight":4,"change":-0.25}},{"phase":"development","group":"main","goal":"total","population":{"n":9657,"both":1671,"total":3115},"http":{"tasks":200,"confirmed":200,"downloads":200,"receipts":200,"replays":200,"reads":600,"strong":0,"steady":15,"fragile":25,"limited":0,"below":79,"later":47,"relapse":34},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":3115},"all":{"selected":9657,"correct":3115,"precision":0.32256394325359844,"recall":1,"f1":0.4877857813968055,"falsePositive":6542,"missed":0},"total":{"selected":3330,"correct":1719,"precision":0.5162162162162162,"recall":0.5518459069020867,"f1":0.5334367726920093,"falsePositive":1611,"missed":1396},"latest":{"selected":3869,"correct":1844,"precision":0.47660894287929695,"recall":0.5919743178170145,"f1":0.5280641466208477,"falsePositive":2025,"missed":1271},"both":{"selected":1673,"correct":954,"precision":0.5702331141661685,"recall":0.30626003210272873,"f1":0.39849624060150374,"falsePositive":719,"missed":2161},"median":{"selected":2659,"correct":1300,"precision":0.4889056036103798,"recall":0.4173354735152488,"f1":0.4502944232767579,"falsePositive":1359,"missed":1815},"weighted":{"selected":3330,"correct":1719,"precision":0.5162162162162162,"recall":0.5518459069020867,"f1":0.5334367726920093,"falsePositive":1611,"missed":1396},"steady":{"selected":515,"correct":348,"precision":0.6757281553398058,"recall":0.11171749598715891,"f1":0.19173553719008266,"falsePositive":167,"missed":2767},"weakest":{"selected":515,"correct":346,"precision":0.6718446601941748,"recall":0.11107544141252007,"f1":0.19063360881542699,"falsePositive":169,"missed":2769},"pooled":{"selected":515,"correct":358,"precision":0.6951456310679611,"recall":0.11492776886035314,"f1":0.1972451790633609,"falsePositive":157,"missed":2757}},"stages":[{"id":"steady","n":515,"hit":348},{"id":"fragile","n":1158,"hit":606},{"id":"limited","n":0,"hit":0},{"id":"later","n":2196,"hit":890},{"id":"relapse","n":1397,"hit":460},{"id":"below","n":4391,"hit":811}],"scope":{"all":60980,"zero":9938,"ordinary":26477,"main":9657,"sparse":14908},"from":"2015-03-02","through":"2015-06-21","gate":null,"base":{"improvement":0.10549504117363727,"retention":0.36477987421383645,"slots":2,"stores":10},"weakest":{"improvement":0.003883495145631068,"positive":7,"usable":20},"pooled":{"improvement":-0.019417475728155338,"positive":7,"usable":20},"slots":[{"title":"2015-03-02 至 2015-04-26","delta":0.10786644418832676,"without":0.10873015873015873},{"title":"2015-04-27 至 2015-06-21","delta":0.10873015873015873,"without":0.10786644418832676}],"shops":[{"title":"门店 01","delta":0.10118212783009417,"without":0.10602486078943478},{"title":"门店 02","delta":0.08630313439244311,"without":0.10414421695402298},{"title":"门店 03","delta":0.08783038522815474,"without":0.11077514379401172},{"title":"门店 04","delta":0.18396226415094338,"without":0.1028297820913045},{"title":"门店 05","delta":0.08437730287398673,"without":0.10762037310004868},{"title":"门店 06","delta":0.09347048300536673,"without":0.1069107276214705},{"title":"门店 07","delta":0.12287581699346405,"without":0.10391937290033594},{"title":"门店 08","delta":0.21040391676866585,"without":0.09372749922854498},{"title":"门店 09","delta":0.05352363960749331,"without":0.11223816640590337},{"title":"门店 10","delta":0.0845771144278607,"without":0.10739496495375554}],"ranges":{"slot":{"low":0.10786644418832676,"high":0.10873015873015873,"valid":2},"shop":{"low":0.09372749922854498,"high":0.11223816640590337,"valid":10}},"matches":{"groups":4,"steady":4,"other":4,"weight":4,"change":-0.25}},{"phase":"development","group":"sparse","goal":"both","population":{"n":14908,"both":3028,"total":5777},"http":{"tasks":200,"confirmed":200,"downloads":200,"receipts":200,"replays":200,"reads":600,"strong":0,"steady":15,"fragile":25,"limited":0,"below":79,"later":47,"relapse":34},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":3028},"all":{"selected":14908,"correct":3028,"precision":0.20311242286020928,"recall":1,"f1":0.3376449598572703,"falsePositive":11880,"missed":0},"total":{"selected":5753,"correct":1841,"precision":0.32000695289414216,"recall":0.6079920739762219,"f1":0.41931442888053755,"falsePositive":3912,"missed":1187},"latest":{"selected":5739,"correct":1786,"precision":0.3112040425161178,"recall":0.5898282694848085,"f1":0.4074369795825254,"falsePositive":3953,"missed":1242},"both":{"selected":2909,"correct":1129,"precision":0.38810587830869714,"recall":0.3728533685601057,"f1":0.3803267643591039,"falsePositive":1780,"missed":1899},"median":{"selected":1450,"correct":553,"precision":0.3813793103448276,"recall":0.18262879788639366,"f1":0.24698526127735596,"falsePositive":897,"missed":2475},"weighted":{"selected":5753,"correct":1841,"precision":0.32000695289414216,"recall":0.6079920739762219,"f1":0.41931442888053755,"falsePositive":3912,"missed":1187},"steady":{"selected":610,"correct":298,"precision":0.4885245901639344,"recall":0.09841479524438573,"f1":0.16382627817482134,"falsePositive":312,"missed":2730},"weakest":{"selected":610,"correct":311,"precision":0.5098360655737705,"recall":0.10270805812417437,"f1":0.17097306212204508,"falsePositive":299,"missed":2717},"pooled":{"selected":610,"correct":343,"precision":0.5622950819672131,"recall":0.11327608982826949,"f1":0.188565145684442,"falsePositive":267,"missed":2685}},"stages":[{"id":"steady","n":610,"hit":298},{"id":"fragile","n":2225,"hit":791},{"id":"limited","n":74,"hit":40},{"id":"later","n":2830,"hit":657},{"id":"relapse","n":2670,"hit":558},{"id":"below","n":6499,"hit":684}],"scope":{"all":60980,"zero":9938,"ordinary":26477,"main":9657,"sparse":14908},"from":"2015-03-02","through":"2015-06-21","gate":null,"base":{"improvement":0.10041871185523728,"retention":0.26395039858281666,"slots":2,"stores":9},"weakest":{"improvement":-0.021311475409836064,"positive":6,"usable":20},"pooled":{"improvement":-0.07377049180327869,"positive":3,"usable":20},"slots":[{"title":"2015-03-02 至 2015-04-26","delta":0.08208889203439612,"without":0.11913406344931546},{"title":"2015-04-27 至 2015-06-21","delta":0.11913406344931546,"without":0.08208889203439612}],"shops":[{"title":"门店 01","delta":0.16282828282828282,"without":0.09318100108412143},{"title":"门店 02","delta":0.13138784292630445,"without":0.09170366197686843},{"title":"门店 03","delta":0.13922877271041897,"without":0.09548591968597703},{"title":"门店 04","delta":-0.0067887931034482756,"without":0.11068777604245386},{"title":"门店 05","delta":0.17604240282685513,"without":0.09322026982918072},{"title":"门店 06","delta":0.02784940691077875,"without":0.1078067220436066},{"title":"门店 07","delta":0.16378030677882235,"without":0.09426383555788123},{"title":"门店 08","delta":0.02443552734024076,"without":0.10856256643394341},{"title":"门店 09","delta":0.026338147833474938,"without":0.10935085007727975},{"title":"门店 10","delta":0.11296368824483859,"without":0.09901656055212982}],"ranges":{"slot":{"low":0.08208889203439612,"high":0.11913406344931546,"valid":2},"shop":{"low":0.09170366197686843,"high":0.11068777604245386,"valid":10}},"matches":{"groups":71,"steady":85,"other":91,"weight":76,"change":-0.008771929828947369}},{"phase":"development","group":"sparse","goal":"total","population":{"n":14908,"both":3028,"total":5777},"http":{"tasks":200,"confirmed":200,"downloads":200,"receipts":200,"replays":200,"reads":600,"strong":0,"steady":15,"fragile":25,"limited":0,"below":79,"later":47,"relapse":34},"metrics":{"none":{"selected":0,"correct":0,"precision":null,"recall":0,"f1":0,"falsePositive":0,"missed":5777},"all":{"selected":14908,"correct":5777,"precision":0.38751006171183255,"recall":1,"f1":0.5585690113608895,"falsePositive":9131,"missed":0},"total":{"selected":5753,"correct":3263,"precision":0.5671823396488789,"recall":0.5648260342738446,"f1":0.5660017346053773,"falsePositive":2490,"missed":2514},"latest":{"selected":5739,"correct":3077,"precision":0.5361561247604112,"recall":0.5326293924182102,"f1":0.5343869399096909,"falsePositive":2662,"missed":2700},"both":{"selected":2909,"correct":1818,"precision":0.6249570299071846,"recall":0.31469620910507184,"f1":0.4186046511627907,"falsePositive":1091,"missed":3959},"median":{"selected":1450,"correct":881,"precision":0.6075862068965517,"recall":0.15250129825168773,"f1":0.24380794243807943,"falsePositive":569,"missed":4896},"weighted":{"selected":5753,"correct":3263,"precision":0.5671823396488789,"recall":0.5648260342738446,"f1":0.5660017346053773,"falsePositive":2490,"missed":2514},"steady":{"selected":610,"correct":430,"precision":0.7049180327868853,"recall":0.07443309676302579,"f1":0.1346485047753249,"falsePositive":180,"missed":5347},"weakest":{"selected":610,"correct":462,"precision":0.7573770491803279,"recall":0.07997230396399516,"f1":0.14466885861906997,"falsePositive":148,"missed":5315},"pooled":{"selected":610,"correct":478,"precision":0.7836065573770492,"recall":0.08274190756447983,"f1":0.14967903554094253,"falsePositive":132,"missed":5299}},"stages":[{"id":"steady","n":610,"hit":430},{"id":"fragile","n":2225,"hit":1330},{"id":"limited","n":74,"hit":58},{"id":"later","n":2830,"hit":1259},{"id":"relapse","n":2670,"hit":1148},{"id":"below","n":6499,"hit":1552}],"scope":{"all":60980,"zero":9938,"ordinary":26477,"main":9657,"sparse":14908},"from":"2015-03-02","through":"2015-06-21","gate":null,"base":{"improvement":0.07996100287970065,"retention":0.23652365236523654,"slots":2,"stores":9},"weakest":{"improvement":-0.05245901639344262,"positive":3,"usable":20},"pooled":{"improvement":-0.07868852459016394,"positive":2,"usable":20},"slots":[{"title":"2015-03-02 至 2015-04-26","delta":0.07230439859867653,"without":0.08779085532030277},{"title":"2015-04-27 至 2015-06-21","delta":0.08779085532030277,"without":0.07230439859867653}],"shops":[{"title":"门店 01","delta":0.046176046176046176,"without":0.08372929446043095},{"title":"门店 02","delta":0.04195804195804196,"without":0.08244030454628773},{"title":"门店 03","delta":0.13595352861203808,"without":0.07296237898868724},{"title":"门店 04","delta":-0.007543103448275862,"without":0.08857709036559357},{"title":"门店 05","delta":0.1075618374558304,"without":0.07652594929822652},{"title":"门店 06","delta":0.061049510056730275,"without":0.08191599091437789},{"title":"门店 07","delta":0.16138875144317993,"without":0.07229216763941085},{"title":"门店 08","delta":0.05252440558184105,"without":0.08289919456834696},{"title":"门店 09","delta":0.058765222316624184,"without":0.08252738885353214},{"title":"门店 10","delta":0.1213002853466122,"without":0.0753308768235825}],"ranges":{"slot":{"low":0.07230439859867653,"high":0.08779085532030277,"valid":2},"shop":{"low":0.07229216763941085,"high":0.08857709036559357,"valid":10}},"matches":{"groups":71,"steady":85,"other":91,"weight":76,"change":0.013157894750000001}}],"coverage":{"all":60,"unobserved":537,"drops":25,"usable":0,"gaps":25},"pins":{"development":"d1ded727e152949abf872c0012fde883c97c93836ab6f59dfea25497d78202da","confirmation":"7617117872fab92bae9efe6c5cfb181f61c82b23fa9fccc2a15b7364333d0c6b"}});</script>
+</body>
+</html>

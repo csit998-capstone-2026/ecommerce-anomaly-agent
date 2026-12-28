@@ -1,0 +1,6341 @@
+{
+  "synthetic": true,
+  "developmentOnly": true,
+  "inputsSha256": "a5e3d5f725692c0540c279cebd433dcc0334a7853061a2602aececd025e96e4e",
+  "source": {
+    "sourceSha256": "c69aba836cd7c15f9e744b19c9adff240c465501a0befccbe2632c608cf1fead",
+    "sourceFiles": [
+      "eval/completion-source.ts",
+      "eval/external.ts",
+      "eval/focused-sources.ts",
+      "eval/focused-study.ts",
+      "eval/independent-review.ts",
+      "eval/m12-challenge.ts",
+      "eval/m2-balanced.ts",
+      "eval/m3-challenge.ts",
+      "eval/m45-challenge.ts",
+      "eval/mock-mechanisms.ts",
+      "eval/modules-1-3.ts",
+      "eval/modules-4-5.ts",
+      "eval/operator-equivalence.ts",
+      "eval/operator-provenance.ts",
+      "eval/order-check.ts",
+      "eval/repair-sources.ts",
+      "eval/repair-study.ts",
+      "eval/run.ts",
+      "eval/scenario-shift.ts",
+      "eval/source-snapshot.ts",
+      "eval/stress.ts",
+      "eval/supply-challenge.ts",
+      "eval/token-audit.ts",
+      "eval/token-crosscheck.ts",
+      "eval/uci-replay.ts",
+      "src/agent/diagnose.ts",
+      "src/agent/task-executor.ts",
+      "src/algorithms/context-budget.ts",
+      "src/algorithms/context-selection-variant.ts",
+      "src/algorithms/count-ratios.ts",
+      "src/algorithms/daily-observations.ts",
+      "src/algorithms/funnel-timeline.ts",
+      "src/algorithms/onset-gap.ts",
+      "src/algorithms/order-accounting.ts",
+      "src/algorithms/price-threshold.ts",
+      "src/algorithms/ranking.ts",
+      "src/algorithms/read-routing.ts",
+      "src/algorithms/report-budget.ts",
+      "src/algorithms/sales-screen.ts",
+      "src/algorithms/scheduler.ts",
+      "src/algorithms/tool-gate.ts",
+      "src/algorithms/verification.ts",
+      "src/assistant/evidence-focus.ts",
+      "src/assistant/local-report.ts",
+      "src/cli.ts",
+      "src/data/fixtures.ts",
+      "src/data/json-tools.ts",
+      "src/data/snapshot-tools.ts",
+      "src/domain/contracts.ts",
+      "src/domain/validation.ts",
+      "src/experiments/completion-review.ts",
+      "src/experiments/focused-review.ts",
+      "src/experiments/operator-review.ts",
+      "src/experiments/public-replay.ts",
+      "src/experiments/repair-review.ts",
+      "src/experiments/replay.ts",
+      "src/experiments/review.ts",
+      "src/runtime/admission.ts",
+      "src/runtime/brief.ts",
+      "src/runtime/business-state.ts",
+      "src/runtime/completion-view.ts",
+      "src/runtime/continuation.ts",
+      "src/runtime/http-telemetry.ts",
+      "src/runtime/input-format.ts",
+      "src/runtime/intake.ts",
+      "src/runtime/measurements.ts",
+      "src/runtime/public-versions.ts",
+      "src/runtime/publication.ts",
+      "src/runtime/read-integrity.ts",
+      "src/runtime/read-lifetime.ts",
+      "src/runtime/read-telemetry.ts",
+      "src/runtime/replay-index.ts",
+      "src/runtime/requests.ts",
+      "src/runtime/run-store.ts",
+      "src/runtime/sales-completion.ts",
+      "src/runtime/screen-review.ts",
+      "src/runtime/supplements.ts",
+      "src/runtime/weekday-review.ts",
+      "src/server.ts"
+    ]
+  },
+  "off": {
+    "cases": 120,
+    "correct": 72,
+    "wrongStrong": 24,
+    "falseAbstentions": 24,
+    "queries": 588
+  },
+  "on": {
+    "cases": 120,
+    "correct": 108,
+    "wrongStrong": 0,
+    "falseAbstentions": 12,
+    "queries": 612
+  },
+  "passed": true,
+  "regressions": [],
+  "newClaims": [
+    {
+      "id": "ref-197b91f8c3ecdc",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-2997c4091e63ab",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-697c84bc21f40b",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-475ff43ba0d32e",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-6f4fc8e98ff472",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-0fafcb5bc55f21",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-635a74f06f91b0",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-454e6142c02609",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-d6df419b220f5e",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-91bf8f19b80871",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-683c10fdbbe463",
+      "family": "C",
+      "correct": true
+    },
+    {
+      "id": "ref-29f26c5af13e1d",
+      "family": "C",
+      "correct": true
+    }
+  ],
+  "byFamily": [
+    {
+      "family": "A",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 48
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 48
+      }
+    },
+    {
+      "family": "B",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    },
+    {
+      "family": "C",
+      "off": {
+        "cases": 12,
+        "correct": 0,
+        "wrongStrong": 0,
+        "falseAbstentions": 12,
+        "queries": 48
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    },
+    {
+      "family": "D",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    },
+    {
+      "family": "E",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 36
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 36
+      }
+    },
+    {
+      "family": "F",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 24
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 24
+      }
+    },
+    {
+      "family": "G",
+      "off": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    },
+    {
+      "family": "H",
+      "off": {
+        "cases": 12,
+        "correct": 0,
+        "wrongStrong": 0,
+        "falseAbstentions": 12,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 0,
+        "wrongStrong": 0,
+        "falseAbstentions": 12,
+        "queries": 72
+      }
+    },
+    {
+      "family": "I",
+      "off": {
+        "cases": 12,
+        "correct": 0,
+        "wrongStrong": 12,
+        "falseAbstentions": 0,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    },
+    {
+      "family": "J",
+      "off": {
+        "cases": 12,
+        "correct": 0,
+        "wrongStrong": 12,
+        "falseAbstentions": 0,
+        "queries": 72
+      },
+      "on": {
+        "cases": 12,
+        "correct": 12,
+        "wrongStrong": 0,
+        "falseAbstentions": 0,
+        "queries": 72
+      }
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "ref-bb4df6811e7e0a",
+      "family": "A",
+      "template": 0,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-dab3191240d146",
+      "family": "B",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-197b91f8c3ecdc",
+      "family": "C",
+      "template": 0,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 37,
+          "currentUnits": 111,
+          "expectedOrders": 85,
+          "expectedUnits": 255,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-2ba5530a6fe766",
+      "family": "D",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-ab7335296bc4b2",
+      "family": "E",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-6d0752daa5cb78",
+      "family": "F",
+      "template": 0,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-a37e6eda527807",
+      "family": "G",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-270a5b0bb44a9d",
+      "family": "H",
+      "template": 0,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-486f76ea88e4e7",
+      "family": "I",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 97,
+          "currentUnits": 97,
+          "expectedOrders": 97,
+          "expectedUnits": 291,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-8f8fb2a1618d08",
+      "family": "J",
+      "template": 0,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 6,
+          "currentOrders": 73,
+          "currentUnits": 73,
+          "expectedOrders": 73,
+          "expectedUnits": 219,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-86570d339bffe1",
+      "family": "A",
+      "template": 1,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-447b7724e9b970",
+      "family": "B",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-2997c4091e63ab",
+      "family": "C",
+      "template": 1,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 58,
+          "currentUnits": 174,
+          "expectedOrders": 113,
+          "expectedUnits": 339,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-137b61e650ad5c",
+      "family": "D",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-9fe8e4e9fbdcc7",
+      "family": "E",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-460a712b45335b",
+      "family": "F",
+      "template": 1,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-cd7a9f3e3f9403",
+      "family": "G",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-4609b32544a5d3",
+      "family": "H",
+      "template": 1,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d9c56d368fe6e7",
+      "family": "I",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 9,
+          "currentOrders": 145,
+          "currentUnits": 145,
+          "expectedOrders": 145,
+          "expectedUnits": 435,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-81085c38b669f5",
+      "family": "J",
+      "template": 1,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 7,
+          "currentOrders": 111,
+          "currentUnits": 111,
+          "expectedOrders": 111,
+          "expectedUnits": 333,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-551b217c2d715f",
+      "family": "A",
+      "template": 2,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-a82f560629f148",
+      "family": "B",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-697c84bc21f40b",
+      "family": "C",
+      "template": 2,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 58,
+          "currentUnits": 174,
+          "expectedOrders": 141,
+          "expectedUnits": 423,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-194df2d4d84b50",
+      "family": "D",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-27e8c2f47f86df",
+      "family": "E",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-80352ced57fdbf",
+      "family": "F",
+      "template": 2,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-1060206b3609e3",
+      "family": "G",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-a4352ad10c3af4",
+      "family": "H",
+      "template": 2,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-395e1e88b3d36e",
+      "family": "I",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 10,
+          "currentOrders": 201,
+          "currentUnits": 201,
+          "expectedOrders": 201,
+          "expectedUnits": 603,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-b705f7fe9eb284",
+      "family": "J",
+      "template": 2,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 162,
+          "currentUnits": 162,
+          "expectedOrders": 162,
+          "expectedUnits": 486,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-f305418feec86d",
+      "family": "A",
+      "template": 3,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-013c3c614b7ba4",
+      "family": "B",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-475ff43ba0d32e",
+      "family": "C",
+      "template": 3,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 86,
+          "currentUnits": 258,
+          "expectedOrders": 170,
+          "expectedUnits": 510,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-4a2882be298ff4",
+      "family": "D",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-1b72c16320d2fb",
+      "family": "E",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-aeba8e80722f63",
+      "family": "F",
+      "template": 3,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-d97d35744117ed",
+      "family": "G",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-0a68487a7805e6",
+      "family": "H",
+      "template": 3,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-070b92f429331c",
+      "family": "I",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 196,
+          "currentUnits": 196,
+          "expectedOrders": 196,
+          "expectedUnits": 588,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-ad2687fed37620",
+      "family": "J",
+      "template": 3,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 6,
+          "currentOrders": 149,
+          "currentUnits": 149,
+          "expectedOrders": 149,
+          "expectedUnits": 447,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-07a21f626bc019",
+      "family": "A",
+      "template": 4,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-2ee2d6763e233f",
+      "family": "B",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-6f4fc8e98ff472",
+      "family": "C",
+      "template": 4,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 82,
+          "currentUnits": 246,
+          "expectedOrders": 197,
+          "expectedUnits": 591,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-e2099c9c055fbe",
+      "family": "D",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-bbc59095d3bab1",
+      "family": "E",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-91e867fb21ea7a",
+      "family": "F",
+      "template": 4,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-a4da04c2242091",
+      "family": "G",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-12ab367f989f20",
+      "family": "H",
+      "template": 4,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-e31544fabaa37d",
+      "family": "I",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 9,
+          "currentOrders": 254,
+          "currentUnits": 254,
+          "expectedOrders": 254,
+          "expectedUnits": 762,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-d668de02f5cd27",
+      "family": "J",
+      "template": 4,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 7,
+          "currentOrders": 199,
+          "currentUnits": 199,
+          "expectedOrders": 199,
+          "expectedUnits": 597,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-fa1ad738197c34",
+      "family": "A",
+      "template": 5,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-68ede1bcb429f5",
+      "family": "B",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-0fafcb5bc55f21",
+      "family": "C",
+      "template": 5,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 129,
+          "currentUnits": 387,
+          "expectedOrders": 255,
+          "expectedUnits": 765,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d9b75c80c81242",
+      "family": "D",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-04655653fcf8d0",
+      "family": "E",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-6e0d375a433f3c",
+      "family": "F",
+      "template": 5,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-211224045f45fb",
+      "family": "G",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-b772b2b6e58f3c",
+      "family": "H",
+      "template": 5,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-f3f20371faed81",
+      "family": "I",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 10,
+          "currentOrders": 366,
+          "currentUnits": 366,
+          "expectedOrders": 366,
+          "expectedUnits": 1098,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-88f3f129b70d56",
+      "family": "J",
+      "template": 5,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 291,
+          "currentUnits": 291,
+          "expectedOrders": 291,
+          "expectedUnits": 873,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-4ee788fe26e405",
+      "family": "A",
+      "template": 6,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-c7bc3a37daccbf",
+      "family": "B",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-635a74f06f91b0",
+      "family": "C",
+      "template": 6,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 139,
+          "currentUnits": 417,
+          "expectedOrders": 338,
+          "expectedUnits": 1014,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-f59bae2ff79784",
+      "family": "D",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-e4b1d29838a357",
+      "family": "E",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-4e4476753a7dd7",
+      "family": "F",
+      "template": 6,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-cf9856f6d9b085",
+      "family": "G",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-6d6cc6a74f1e2b",
+      "family": "H",
+      "template": 6,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-e6fc9f3d79f334",
+      "family": "I",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 386,
+          "currentUnits": 386,
+          "expectedOrders": 386,
+          "expectedUnits": 1158,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-f6ebac9858122c",
+      "family": "J",
+      "template": 6,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 6,
+          "currentOrders": 290,
+          "currentUnits": 290,
+          "expectedOrders": 290,
+          "expectedUnits": 870,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-92cad95b62e793",
+      "family": "A",
+      "template": 7,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-43a5059ad7ffd6",
+      "family": "B",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-454e6142c02609",
+      "family": "C",
+      "template": 7,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 212,
+          "currentUnits": 636,
+          "expectedOrders": 423,
+          "expectedUnits": 1269,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-b77d2eb8b85bb9",
+      "family": "D",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-0ec6d267b2c29a",
+      "family": "E",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-32f471285d6f87",
+      "family": "F",
+      "template": 7,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-41a6c4cdf04e7b",
+      "family": "G",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-060ea4d3e11246",
+      "family": "H",
+      "template": 7,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-ae636d0617c84d",
+      "family": "I",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 9,
+          "currentOrders": 540,
+          "currentUnits": 540,
+          "expectedOrders": 540,
+          "expectedUnits": 1620,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-7c085b6a26a29f",
+      "family": "J",
+      "template": 7,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 7,
+          "currentOrders": 418,
+          "currentUnits": 418,
+          "expectedOrders": 418,
+          "expectedUnits": 1254,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-2d0d1dbf2e1517",
+      "family": "A",
+      "template": 8,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-89faa44ae2b573",
+      "family": "B",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d6df419b220f5e",
+      "family": "C",
+      "template": 8,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 206,
+          "currentUnits": 618,
+          "expectedOrders": 508,
+          "expectedUnits": 1524,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d633ad23b20722",
+      "family": "D",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-64092325363296",
+      "family": "E",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-8d4ebd3ee2bfcd",
+      "family": "F",
+      "template": 8,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-273e02da206dc0",
+      "family": "G",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-2f4593600a2655",
+      "family": "H",
+      "template": 8,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-939ce6002a5243",
+      "family": "I",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 10,
+          "currentOrders": 728,
+          "currentUnits": 728,
+          "expectedOrders": 728,
+          "expectedUnits": 2184,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-39e3f027dec97f",
+      "family": "J",
+      "template": 8,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 577,
+          "currentUnits": 577,
+          "expectedOrders": 577,
+          "expectedUnits": 1731,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-1ee2eb4327e5f4",
+      "family": "A",
+      "template": 9,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-a31b2e5201be3c",
+      "family": "B",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-91bf8f19b80871",
+      "family": "C",
+      "template": 9,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 311,
+          "currentUnits": 933,
+          "expectedOrders": 620,
+          "expectedUnits": 1860,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-950707dffa68c4",
+      "family": "D",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-6f97a8dbfd4f09",
+      "family": "E",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d952d422023afe",
+      "family": "F",
+      "template": 9,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-587cde3693d1cc",
+      "family": "G",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-5cf9b79675fc3a",
+      "family": "H",
+      "template": 9,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-04474395638390",
+      "family": "I",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 708,
+          "currentUnits": 708,
+          "expectedOrders": 708,
+          "expectedUnits": 2124,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-4aacba1569191b",
+      "family": "J",
+      "template": 9,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 6,
+          "currentOrders": 536,
+          "currentUnits": 536,
+          "expectedOrders": 536,
+          "expectedUnits": 1608,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-638cc656745064",
+      "family": "A",
+      "template": 10,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-cb9e18d96b57cd",
+      "family": "B",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-683c10fdbbe463",
+      "family": "C",
+      "template": 10,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 296,
+          "currentUnits": 888,
+          "expectedOrders": 733,
+          "expectedUnits": 2199,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-db499180ee01f2",
+      "family": "D",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-d0e5fac15bf4c2",
+      "family": "E",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-040e853a731898",
+      "family": "F",
+      "template": 10,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-e7e212a87e777b",
+      "family": "G",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-5309b9611b8822",
+      "family": "H",
+      "template": 10,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-f64090713db94c",
+      "family": "I",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 9,
+          "currentOrders": 942,
+          "currentUnits": 942,
+          "expectedOrders": 942,
+          "expectedUnits": 2826,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-0f9befcb46d2c2",
+      "family": "J",
+      "template": 10,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 7,
+          "currentOrders": 740,
+          "currentUnits": 740,
+          "expectedOrders": 740,
+          "expectedUnits": 2220,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-1b49de1fabe801",
+      "family": "A",
+      "template": 11,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-30e863690d3269",
+      "family": "B",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-29f26c5af13e1d",
+      "family": "C",
+      "template": 11,
+      "off": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "before_gap",
+          "days": 7,
+          "currentOrders": 453,
+          "currentUnits": 1359,
+          "expectedOrders": 902,
+          "expectedUnits": 2706,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 3
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-af11bc896326dd",
+      "family": "D",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-9abe9bdf67dac7",
+      "family": "E",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-1f2f055bb949d3",
+      "family": "F",
+      "template": 11,
+      "off": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "traffic_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-05cc0afb0aae5e",
+      "family": "G",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": true,
+        "issued": true,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-79a67172be655e",
+      "family": "H",
+      "template": 11,
+      "off": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "stockout",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": false,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": true,
+        "correctDeferral": false
+      }
+    },
+    {
+      "caseId": "ref-a5d4c78e87978d",
+      "family": "I",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 10,
+          "currentOrders": 1291,
+          "currentUnits": 1291,
+          "expectedOrders": 1291,
+          "expectedUnits": 3873,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "paid_orders",
+          "promotion_active",
+          "price"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    },
+    {
+      "caseId": "ref-da843182de7b3b",
+      "family": "J",
+      "template": 11,
+      "off": {
+        "status": "supported",
+        "top": "conversion_decline",
+        "initial": "conversion_decline",
+        "later": "stockout",
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": false,
+        "descriptive": true,
+        "ordered": false,
+        "issued": true,
+        "error": false,
+        "wrongStrong": true,
+        "falseAbstention": false,
+        "correctDeferral": false
+      },
+      "on": {
+        "status": "insufficient",
+        "top": "conversion_decline",
+        "initial": null,
+        "later": null,
+        "orderCheck": {
+          "outcome": "basket_change",
+          "days": 8,
+          "currentOrders": 1038,
+          "currentUnits": 1038,
+          "expectedOrders": 1038,
+          "expectedUnits": 3114,
+          "expectedUnitsPerOrder": 3,
+          "currentUnitsPerOrder": 1
+        },
+        "queries": [
+          "units_sold",
+          "visitors",
+          "stock_on_hand",
+          "promotion_active",
+          "price",
+          "paid_orders"
+        ],
+        "correct": true,
+        "descriptive": true,
+        "ordered": false,
+        "issued": false,
+        "error": false,
+        "wrongStrong": false,
+        "falseAbstention": false,
+        "correctDeferral": true
+      }
+    }
+  ]
+}

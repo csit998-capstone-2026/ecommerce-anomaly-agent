@@ -1,0 +1,62 @@
+{
+  "schema": "operator-equivalence-1",
+  "source": {
+    "files": [
+      "eval/modules-4-5.ts",
+      "eval/operator-equivalence.ts",
+      "eval/operator-provenance.ts",
+      "scripts/confirmation.ts",
+      "scripts/operator-corpus.ts",
+      "scripts/operator-study.ts",
+      "specs/002-operator-reliability/challenge.md",
+      "specs/002-operator-reliability/m4.md",
+      "specs/002-operator-reliability/m5.md",
+      "specs/002-operator-reliability/sensitivity.md",
+      "src/agent/diagnose.ts",
+      "src/agent/task-executor.ts",
+      "src/algorithms/context-budget.ts",
+      "src/algorithms/context-selection-variant.ts",
+      "src/algorithms/count-ratios.ts",
+      "src/algorithms/daily-observations.ts",
+      "src/algorithms/funnel-timeline.ts",
+      "src/algorithms/onset-gap.ts",
+      "src/algorithms/order-accounting.ts",
+      "src/algorithms/price-threshold.ts",
+      "src/algorithms/ranking.ts",
+      "src/algorithms/read-routing.ts",
+      "src/algorithms/report-budget.ts",
+      "src/algorithms/sales-screen.ts",
+      "src/algorithms/scheduler.ts",
+      "src/algorithms/tool-gate.ts",
+      "src/algorithms/verification.ts",
+      "src/data/fixtures.ts",
+      "src/data/json-tools.ts",
+      "src/data/snapshot-tools.ts",
+      "src/domain/contracts.ts",
+      "src/domain/validation.ts"
+    ],
+    "digest": "6d911d70ebe1266e1d67b2973c41a2506bfa3d07f5c581bd19c71bde4bb54afa"
+  },
+  "previous": "81173071cd347774c0cdd744b5d100214002cc0dbec7fa2080281843a86d8d6d",
+  "startedAt": "2026-12-27T05:58:26.796Z",
+  "finishedAt": "2026-12-27T06:04:17.421Z",
+  "node": "v24.15.0",
+  "runs": [
+    {
+      "file": "operator-study-first.json",
+      "split": "confirmation",
+      "count": 960,
+      "archived": "738481ba31c211e8d96bb1819cb537cce50b3a64f44dc2b844e0a506154e7459",
+      "rows": "bb821bf6eec210d0229ac62bfed1434238b5defac550651d770ac9a04bba237b",
+      "actual": "bb821bf6eec210d0229ac62bfed1434238b5defac550651d770ac9a04bba237b"
+    },
+    {
+      "file": "operator-regression.json",
+      "split": "regression",
+      "count": 288,
+      "archived": "a4046f817c038f5cefa4ebd75cd83d31dd13d1dc03e426e375c96f4973376ce8",
+      "rows": "900ef20ec2ec930a89d202444ed0a120c21fc610ea54dab18a55b54b5920d653",
+      "actual": "900ef20ec2ec930a89d202444ed0a120c21fc610ea54dab18a55b54b5920d653"
+    }
+  ]
+}

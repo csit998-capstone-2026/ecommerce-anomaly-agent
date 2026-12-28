@@ -1,0 +1,19 @@
+<section id="desk-sheets" aria-label="核对仓库或经营日报">
+  <input type="file" id="desk-daily-file" hidden accept=".csv,text/csv" aria-label="选择要核对的原始日报">
+  <div class="line">
+    <button id="desk-check-sheet" type="button">用另一张日报核对</button>
+    <button id="desk-example-sheet" type="button" class="plain" hidden>试用合成库存表</button>
+  </div>
+  <p class="muted">有门店 ID、商品 SKU 和日期的 CSV，可直接核对已查指标。只在浏览器内读表，限 1 MiB。</p>
+  <p id="desk-csv-status" role="status" tabindex="-1"></p>
+  <button id="desk-cancel" type="button" class="plain" hidden>停止核对</button>
+  <section id="desk-csv-result" aria-label="可以补充的日结记录" hidden>
+    <div id="desk-csv-proof" role="region" aria-label="原表行和补录值" tabindex="0"></div>
+    <div class="line">
+      <button id="desk-adopt" type="button" class="adopt" hidden>带入当前草稿</button>
+      <button type="button" id="desk-download" class="plain" hidden>下载已填清单</button>
+      <button id="desk-dismiss" type="button" class="plain">关闭核对结果</button>
+    </div>
+    <p class="muted">带入后仍需填来源和时间，再预览、确认。下载的清单含经营数值和任务编号，请妥善保存。</p>
+  </section>
+</section>

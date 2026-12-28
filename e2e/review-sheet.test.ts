@@ -1,0 +1,118 @@
+import {test,before,after,type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium,type Browser} from 'playwright-core';
+import {start} from './operator-service.ts';
+
+let browser:Browser;
+before(async()=>{browser=await chromium.launch()});
+after(async()=>{await browser?.close()});
+const sheet=(text:string,name='review.csv')=>({name,mimeType:'text/csv',buffer:Buffer.from(text)});
+const first='input[data-day="2026-01-31"][data-metric="units_sold"]';
+const second='input[data-day="2026-02-01"][data-metric="units_sold"]';
+async function setup(t:TestContext){
+  const service=await start(t);
+  const p=await browser.newPage({viewport:{width:355,height:794},timezoneId:'Asia/Shanghai',reducedMotion:'reduce'});
+  p.setDefaultTimeout(5800);
+  const changes:string[]=[],errors:string[]=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/supplements'))changes.push(r.url())});
+  t.after(async()=>{await p.close();assert.deepEqual(errors,[])});
+  await p.goto(service.base+'/#workbench');
+  await p.selectOption('#demo-sample','weekday');await p.click('#demo-run');
+  await p.waitForSelector('#missing-sales');
+  await p.click('#supplement-form summary');
+  const [file]=await Promise.all([p.waitForEvent('download'),p.locator('#review-template').press('Enter')]);
+  assert.match(file.suggestedFilename(),/^review-[0-9a-f-]+\.csv$/);
+  const raw=await readFile(await file.path(),'utf8');
+  const content=raw.replace(/,,Q/g,',100,Q');
+  const status=p.locator('#review-sheet-feedback');
+  const send=async(text:string)=>p.setInputFiles('#review-upload',sheet(text));
+  return {...service,p,changes,raw,content,status,send};
+}
+test('R172–176: download the two missing weekend rows, import once without network activity, preview then commit',async t=>{
+  const {p,raw,content,status,changes,send,call}=await setup(t);
+  assert.equal(raw.trim().split('\n').length,3);
+  assert.doesNotMatch(raw,/100,Q/);
+  const parent=await p.getAttribute('#report-link','href');
+  const old=(await call(parent!)).data;
+  assert.equal(old.completion.boundary.pivot,'151');
+  await p.fill(first,'100');await p.fill('#supplement-source','已核对的店铺日报');
+  await send(content);
+  await status.filter({hasText:/填入 1 条/}).waitFor();
+  assert.equal(await p.inputValue(second),'100');
+  await p.click('#review-revert');
+  assert.equal(await p.inputValue(first),'100');
+  assert.equal(await p.inputValue(second),'');
+  assert.equal(await p.inputValue('#supplement-source'),'已核对的店铺日报');
+  await send(content);await status.filter({hasText:/填入 1 条/}).waitFor();
+  assert.equal(await p.isVisible('#revision-confirm'),false);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await p.fill('#supplement-updated','2026-02-04T09:30');
+  await p.fill('#supplement-fetched','2026-02-04T10:00');
+  assert.equal(await p.isVisible('#review-revert'),false);
+  assert.equal(changes.length,0);
+  await p.click('#revision-preview');
+  await p.waitForSelector('#revision-confirm');assert.equal(changes.length,1);
+  await send(content.replace('2026-01-31','2026-01-30'));
+  await status.filter({hasText:/第 .*行/}).waitFor();
+  assert.equal(await p.isVisible('#revision-confirm'),false);
+  assert.equal(await p.inputValue(second),'100');
+  await p.click('#revision-preview');await p.click('#revision-confirm');
+  await p.waitForSelector('#result-overview[data-outcome="normal"]');
+  const child=(await call((await p.getAttribute('#report-link','href'))!)).data;
+  assert.notEqual(child.inputVersion,old.inputVersion);
+  assert.equal(child.revision.parentRunId,old.runId);
+  assert.equal(child.revision.changes.length,2);
+  assert.equal(child.completion,null);
+  assert.deepEqual((await call(parent!)).data,old);
+  assert.equal(changes.length,3);
+});
+test('R173/174: a bad sheet never partially fills a draft, even for conflicting, invalid UTF-8 and oversize files',async t=>{
+  const {p,content,status,send,changes}=await setup(t);
+  await p.fill(first,'80');
+  await send(content);
+  await status.filter({hasText:/已有/}).waitFor();
+  assert.equal(await p.inputValue(second),'');
+  await p.setInputFiles('#review-upload',{...sheet(''),buffer:Buffer.from([255,255])});
+  await status.filter({hasText:/UTF-8/}).waitFor();
+  await send('x'.repeat(131073));
+  await status.filter({hasText:/128/}).waitFor();
+  assert.equal(await p.inputValue(first),'80');
+  assert.equal(await p.inputValue(second),'');
+  assert.equal(changes.length,0);
+});
+test('R174/175: a late read cannot fill over a manual change or an entirely different task',async t=>{
+  const {p,content,changes,base,call,submit,finished}=await setup(t);
+  const input=await call('/api/datasets/examples/weekday');
+  const other=await finished((await submit('second',input.data)).data.statusUrl);
+  await p.evaluate(()=>{
+    const original=File.prototype.text;
+    File.prototype.text=async function(){
+      if(this.name==='slow.csv')await new Promise<void>(resolve=>{(window as any).resumeSheet=resolve});
+      return original.call(this);
+    };
+  });
+  const delay=async()=>{
+    await p.setInputFiles('#review-upload',sheet(content,'slow.csv'));
+    await p.waitForFunction(()=>!!(window as any).resumeSheet);
+    assert.equal(await p.isDisabled('#revision-preview'),true);
+  };
+  const release=async()=>p.evaluate(async()=>{
+    (window as any).resumeSheet();delete (window as any).resumeSheet;
+    await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
+  });
+  await delay();await p.fill(first,'55');await release();
+  assert.equal(await p.inputValue(first),'55');assert.equal(await p.inputValue(second),'');
+  assert.equal(await p.isEnabled('#revision-preview'),true);
+  await delay();
+  await p.goto(base+'/#workbench');await p.click('#history-refresh');
+  await p.click('#run-history [data-run-id="'+other.runId+'"]');
+  await p.waitForSelector('#report-link[href="/api/runs/'+other.runId+'/report"]');
+  await p.click('#supplement-form summary');await release();
+  assert.equal(await p.inputValue(first),'');
+  await p.setInputFiles('#review-upload',sheet(content));
+  await p.locator('#review-sheet-feedback').filter({hasText:/报告/}).waitFor();
+  assert.equal(await p.inputValue(second),'');
+  assert.equal(changes.length,0);
+});

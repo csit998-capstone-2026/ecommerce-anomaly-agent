@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {chromium} from 'playwright-core';
+import {start} from './operator-service.ts';
+import {challenge} from '../scripts/operator-corpus.ts';
+
+test('R250–251: inspect a sensitive onset on a phone, then open another report without stale evidence or another read',async t=>{
+  const {base,call,submit,finished}=await start(t);
+  const pair=Array.from(challenge('confirmation')).find(p=>p.label.profile===3&&p.label.scenario==='traffic')!;
+  const parent=await finished((await submit('sensitive',pair.input)).data.statusUrl);
+  const other=await finished((await submit('ordinary')).data.statusUrl);
+  assert.equal(parent.status,'completed');
+  assert.equal(parent.report.outcome,'uncertain');
+  const browser=await chromium.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:780},reducedMotion:'reduce'});
+  page.setDefaultTimeout(5000);
+  const writes:string[]=[],errors:string[]=[];
+  page.on('request',r=>{if(r.method()!=='GET')writes.push(r.url())});
+  page.on('pageerror',e=>errors.push(e.message));
+  const before=(await call('/api/operations')).data;
+  async function open(id:string){
+    await page.click('#run-history [data-run-id="'+id+'"]');
+    await page.waitForSelector('#report-link[href="/api/runs/'+id+'/report"]');
+  }
+  await page.goto(base+'/#workbench');
+  await open(parent.runId);
+  const panel=page.locator('#onset-review');
+  await panel.locator('summary').press('Enter');
+  const text=await panel.innerText();
+  assert.match(text,/初跌日期复核/);
+  assert.match(text,/24 天/);
+  assert.match(text,/2025-01-24/);
+  assert.match(text,/2025-01-10.*406 件/s);
+  assert.match(text,/336 件.*332 件/s);
+  assert.match(text,/2025-01-25/);
+  assert.match(text,/15%/);
+  assert.match(text,/10%/);
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth+1));
+  assert.equal(await page.locator('#result-overview').getAttribute('data-outcome'),'uncertain');
+  await open(other.runId);
+  assert.ok(await panel.isHidden());
+  assert.equal(await panel.textContent(),'');
+  await page.reload();
+  await open(parent.runId);
+  assert.equal(await panel.evaluate(el=>(el as HTMLDetailsElement).open),false);
+  await panel.locator('summary').press('Enter');
+  assert.equal(await panel.innerText(),text);
+  const report=(await call('/api/runs/'+parent.runId+'/report')).data;
+  assert.deepEqual(report,parent.report);
+  const after=(await call('/api/operations')).data;
+  assert.equal(before.adapters.calls,after.adapters.calls);
+  assert.equal(before.counts.accepted,after.counts.accepted);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(errors,[]);
+});

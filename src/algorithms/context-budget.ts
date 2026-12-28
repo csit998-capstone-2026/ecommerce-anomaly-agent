@@ -112,15 +112,25 @@ function validate(chunks: readonly ContextChunk[], budgetTokens: number): void {
  * evidence. The adapter must provide fact-preserving summaries; this function
  * never invents or rewrites a measurement.
  */
-export function selectContext(chunks: readonly ContextChunk[], budgetTokens: number): ContextSelection {
+export function selectContext(chunks: readonly ContextChunk[], budgetTokens: number,
+  countTokens: (text: string) => number = estimateTokensHeuristic): ContextSelection {
   validate(chunks, budgetTokens);
+  const counts = new Map<string, number>();
+  const cost = (text: string) => {
+    const known = counts.get(text);
+    if (known !== undefined) return known;
+    const value = countTokens(text);
+    if (!Number.isSafeInteger(value) || value < 1) throw Error('Invalid token count for nonempty text');
+    counts.set(text, value);
+    return value;
+  };
   const ranked = [...chunks].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
   const selected = new Map<string, SelectedContextChunk>();
   let remaining = budgetTokens;
 
   for (const chunk of ranked) {
-    const fullTokens = estimateTokensHeuristic(chunk.fullText);
-    const summaryTokens = estimateTokensHeuristic(chunk.summaryText);
+    const fullTokens = cost(chunk.fullText);
+    const summaryTokens = cost(chunk.summaryText);
     const mode = fullTokens <= summaryTokens ? 'full' : 'summary';
     const tokens = mode === 'full' ? fullTokens : summaryTokens;
     if (tokens > remaining) continue;
@@ -138,7 +148,7 @@ export function selectContext(chunks: readonly ContextChunk[], budgetTokens: num
     .filter((chunk) => selected.get(chunk.id)?.mode === 'summary')
     .map((chunk) => ({
       chunk,
-      extraTokens: estimateTokensHeuristic(chunk.fullText) - estimateTokensHeuristic(chunk.summaryText),
+      extraTokens: cost(chunk.fullText) - cost(chunk.summaryText),
     }))
     .filter(({ extraTokens }) => extraTokens > 0)
     .sort((a, b) =>

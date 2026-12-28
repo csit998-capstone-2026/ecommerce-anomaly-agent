@@ -1,6 +1,6 @@
 # 独立验证与答辩材料准备
 
-当前仓库的 48 个合成案例、36 个固定评测案例和手写压力案例都已参与开发调试；它们适合回归测试，不是未接触的盲测。下列流程用于下一轮验证，**尚未执行**。
+已有合成、压力和回归案例均已见过。当前交付包含[分发双人问卷、独立裁决与复核计分的本地工具](reviewer-guide.md)，使用 `npm run review:cases -- practice training` 演练。**真实的独立标注尚未执行**。练习、自动化测试和已有压力集都不能充当新增的独立标注。
 
 ## 先冻结，再拿新案例
 
@@ -31,3 +31,21 @@
 ## 复现包
 
 保存脱敏案例版本、独立标注原件、共识标签、源码提交、命令、Node 版本、`case-results.csv`、失败案例和人工更正日志。实际店铺数据不得提交到公开仓库；可在许可范围内提供匿名统计、字段规范和可运行的合成替代集。
+
+## 旧版二元协议兼容入口
+
+仅供已有三字段输入复核旧协议。此处按案例配对，将判断简化为是否足以支持某个原因，无法区分正常、不可比和暂缓。新问卷采用五种业务状态及商品分组统计，文件与分母均不同。
+
+准备两个本地 JSON 文件。`datasets.json` 是数据契约中的业务数据对象数组，每项包含 diagnosisCase、observations，可附 synthetic 或 provenance。案例编号、来源名称及其他业务输入均应与答案无关。`consensus.json` 单独保存评分所需的三个字段。例如一条记录可以写成：
+
+```json
+[{"caseId":"case-001","causes":["stockout"],"decisionSupported":true}]
+```
+
+causes 可选 stockout、traffic_decline、conversion_decline、price_or_promotion_change。第一期对单原因及双原因评分，证据不足可取空数组和 false。双人标注原件、分歧与裁决记录由团队另外保留。两个文件必须有完全相同的一组唯一案例编号。输入资料可以保存在本地忽略目录 data/local/。
+
+```bash
+node eval/external.ts data/local/datasets.json data/local/consensus.json > data/local/scores.json
+```
+
+M4 计算单原因首位命中数，以及双原因前两位覆盖的标签数。M5 以固定顺序补查为主对照，另列全量读取后直接断言的结果。三者分别报告正确决策、错误强结论、弃权和调用次数。baseline 和 full 是累计数值，denominator 是对应分母。paired95 是按案例配对计算的“完整方案减基线”的比率差或每例平均调用数差，单例组返回 null。输出另附源码、数据、共识标签的 SHA-256。六类各有 5 例时 meetsCaseQuota 才为 true。作者独立性、标注质量与数据许可需要小组留档确认。

@@ -1,0 +1,170 @@
+{
+  "schema": "operator-tour-1",
+  "source": {
+    "application": "1ae541298c6d334dd7dbf3504c372d5366b929210422c1b0cc1ba9a614bdceb6",
+    "files": {
+      "specs/002-operator-reliability/software-tour.md": "4a7a080a7f6729b0950166a5e14c10423dc225b69a67df7fa566b32da57012e2",
+      "scripts/export-walkthrough.ts": "1d6034f3fa2158139d0790d6dd02e79e42523dc7ecd832d5b414362769941200",
+      "scripts/walkthrough-view.ts": "6303baa07f0e4c88af3a93e4a3223d719355d4e57e2d3a20f10a846bd4a44d72",
+      "docs/walkthrough/template.html": "47422422d6a22d4981c6cfba1ed80f9b6c99eed72788e7a3666b1087aafffa45",
+      "docs/walkthrough/tour.js": "9f67c0d8b3a473d6b109b65e331f89ad1d7beac1e6e22bc91446cf1e17e770b0",
+      "docs/walkthrough/tour.css": "c82304060c07a1d4dbbe0173809e997b6eff53c8f0ef46d18b50fec6dabed846",
+      "examples/onset-review.json": "6b3ff1c5747e7c6c5f418cab869131c5c9052babd27a7a2a974173e7fcc457a0",
+      "eval/results/mock-v1.json": "240b349005d11c30d952abe75fde87d216f4cb0c2e40e26745d533f46f945918",
+      "eval/results/operator-index-v6.json": "b729a9d7e5687880c7b9bcceb89b33ba392fd78e092c219ad138f574873eaa2e"
+    }
+  },
+  "frames": [
+    {
+      "title": "从一个经营问题开始",
+      "section": "经营诊断",
+      "caption": "e37bb3c8f3be90b261575f32b8dea64a81df4540e54b3bad308b09a369f9e8b5",
+      "image": "1cbbe858e75e5b05bf4728bbf9d0a2be620669f67211bcc88e366b5887aec6a0"
+    },
+    {
+      "title": "先确定商品和对照日期",
+      "section": "经营诊断",
+      "caption": "daef96e8aaf20d9a519dc940943e4eb52d2f3786596accda116ccafb658591ff",
+      "image": "071d039f03c7c28fb037d242390912ab3e59aa9ecd9e9112207e51be6cd47c57"
+    },
+    {
+      "title": "销量下降，库存何时归零？",
+      "section": "经营诊断",
+      "caption": "55479e02021d3c41bfdd7604b04a79d5cc565ab6486d7b1e6ba4809576a5bf10",
+      "image": "347cfe7c8ce8ed001911f32c9ebda27d3c4b93f8b3ec8477c30b1abe31ed4958"
+    },
+    {
+      "title": "用两天的记录交叉核对",
+      "section": "经营诊断",
+      "caption": "c77a095fe84d7c3fa9669e0c060cbe495f988b1d54612c0b350898033e222279",
+      "image": "9c0be6e77749eb3ecfec3e29d34a93ed61aa229dd336cba066112d1e13a6f557"
+    },
+    {
+      "title": "把趋势和证据放在一起看",
+      "section": "经营诊断",
+      "caption": "a78fd432cf33e290d8a0e9dec9d689f52e7852e33c3aed293dd1d9535fe47cd5",
+      "image": "feae726a16d8f61a125e12077ba855a6b4fc5dc793189f31a838f9b6144ff604"
+    },
+    {
+      "title": "追问一条反对证据",
+      "section": "经营诊断",
+      "caption": "d438508a36c8829d2b23bd5fb61ddb9c3e37296705fb2d83553b6258d48e3569",
+      "image": "2476d4c40abc6b227752c1d4d62a5566d6ab5aa59043abe8fe99ebf20131c282"
+    },
+    {
+      "title": "降幅很大也可以暂不归因",
+      "section": "补查复核",
+      "caption": "eb75a3b7d172f6824424589adbdcee5e4c1d2e197209559562b1e4eaa0937de4",
+      "image": "46fdb11dd0791c8a1533bbb7bfc2d2a592d743821a1b21ccb754a0550f6dfeaa"
+    },
+    {
+      "title": "订单没少，为什么少卖了？",
+      "section": "补查复核",
+      "caption": "65a1fc0d1f04d448f7dbfc7c49c7815982af054f398d5490653a117a8155e544",
+      "image": "74743b2b691f3556ce3992679310ea4653d6ad0fca5292fe44c4be77239f6dbb"
+    },
+    {
+      "title": "起跌日究竟缺哪一项？",
+      "section": "补查复核",
+      "caption": "6ab7905370ccf1a79cd804f5f6aaac1d7033f75b124f0a9f3956b0073e99a864",
+      "image": "54d2c3db735e58fa6ffccfdb66d002182144a0854d4e0d89a3ac78566865fd15"
+    },
+    {
+      "title": "先预览，再确认",
+      "section": "补查复核",
+      "caption": "ef4cecd1384ab620701d5ff520a02d27842fdea75dd223a03f29c7035adcc55e",
+      "image": "cc2b0f75c98d7b25fbae980a19504a8c798f0eed3bd9b4381e170b020615c132"
+    },
+    {
+      "title": "补查后，先核对转化下降",
+      "section": "补查复核",
+      "caption": "6743d3a03d8e880f65a0c0bbe8fb7a0d674c050537815752a28dcd03848e7978",
+      "image": "32da8bf1f570c4315172a2ee910e027522b9f001e5199dd19ca1d2cb2ed85c6b"
+    },
+    {
+      "title": "一次重试会多跑一次吗？",
+      "section": "补查复核",
+      "caption": "fb1b592a74c20969c291f33f20eac5303efe66c571208f366c9c1bd3aa97602e",
+      "image": "11e982913e8378ae6c1ed45a13ba5655e578b66848ef16978631161cd518a827"
+    },
+    {
+      "title": "哪一条历史记录会改变初跌日？",
+      "section": "补查复核",
+      "caption": "e036b1253921fa7259071a90282faa290a2b2831fa17d37aeebbd85588cfb85f",
+      "image": "823b38364736809409baffe16ba5c0c45053e70ce09c00c1470d084c1e008da6"
+    },
+    {
+      "title": "真实交易能验证到哪一步？",
+      "section": "补查复核",
+      "caption": "4dc2494e505be43cb305c4e2d22a6c3192a4c527935ceee3e6bf6e5e276343cd",
+      "image": "a3d37ab0b9a8e40b3fa8a576ea046be48b45c3621506124c6ef7401315e475a9"
+    },
+    {
+      "title": "从五个模块选择一项复现",
+      "section": "算法单例",
+      "caption": "0616962367c5b23a5db0dda419736ac7412f3069fb4ccb5ddaeeb89cc69286f1",
+      "image": "17d0bc79973f6332d89e340049379aed00a8a37a1ca88eea72e95b01a2e37282"
+    },
+    {
+      "title": "M1　局部修复",
+      "section": "算法单例",
+      "caption": "8c19a12949a3ed6b2237f0cd8a0f4e1fab0307940c949b32421f63d8592dd9aa",
+      "image": "8e5fd4de1012422f2cddf7adf3bdaeca272717f3489d48c8035b50c1feb6f5c0"
+    },
+    {
+      "title": "M2　正文预算",
+      "section": "算法单例",
+      "caption": "907c0cd3aa2278b8df93e6799b2687e1c6340938746df7fb2879150f5f374e50",
+      "image": "777cbda426b054e27e83fdfd4442e57f44a8abfd9adc5dcb2c0b95e0b43fb446"
+    },
+    {
+      "title": "M3　调用前检查",
+      "section": "算法单例",
+      "caption": "664db1466df0702989d69f47a7c7a8586bf8a1832e4671d15b90143e4be57f22",
+      "image": "fe93f5480210695b24e4d1b2425a3fc8093e19d3319db98755bfa8b348bd1904"
+    },
+    {
+      "title": "M4　时序排序",
+      "section": "算法单例",
+      "caption": "bb9904741df5b961602482f9bce62a87b9f7711fc4b74713a0123f2175d547d1",
+      "image": "12b65b03e5ab92d7ff2c8cd93fb22a5c2f9a7bf19d189515f1d1dc7101eab9b4"
+    },
+    {
+      "title": "M5　核验与补查",
+      "section": "算法单例",
+      "caption": "b7c75317c8c54055365efb1bcdcf11e03dc9dc2ac1d957bc6e7cb69372146933",
+      "image": "f14d8209d327378e9b70ec419da33f0f7ae2ee4996b279ae9b2ea61c37742972"
+    },
+    {
+      "title": "M1　当前任务图的限制",
+      "section": "配对实验",
+      "caption": "c6a1fae1a5a12f50f6c7447cbc3060d5496d895164e3baac040c96bc7c7a80a2",
+      "image": "c40eff12d9262a99d352eaab2bbf122f95710911bb7aa6f34282f53e3d03cb43"
+    },
+    {
+      "title": "M2　小预算下的双侧证据",
+      "section": "配对实验",
+      "caption": "4054b9928f3bc28b292a9c85c69436ee6c6e258717b7eb1fa2e610c8a4d54137",
+      "image": "616a1102427117b72811161cbbf4b7d9a9daeadc5601b7424680bca2adad456d"
+    },
+    {
+      "title": "M3　成本与成功率的取舍",
+      "section": "配对实验",
+      "caption": "aa637b059442c589c14c647f68d3c80e96384613e91f236b3c6d0b8498294f59",
+      "image": "0f6971d1cbb140209b9d73b15665fd7d09632af3d89b11781735f19700b71580"
+    },
+    {
+      "title": "M4　同样读取六项的对照",
+      "section": "配对实验",
+      "caption": "641ee2ebe37b6fe08cc2bf76f30e8da03dd7a42ff5e733174c9e02c5eb14466c",
+      "image": "70bd43aa23e0a1e6776b1daebd987625cbbe4c4d3909ac9aefa53e245be9ea0e"
+    },
+    {
+      "title": "M5　在正确决定数相同时比较成本",
+      "section": "配对实验",
+      "caption": "c2adf66682790f7c45ac80f253c249888060474f264268fe22d673640bc4efb7",
+      "image": "375269c43edf4626642a86e084e5dbbf1589f3f4afba6323e0be350898a6cccf"
+    }
+  ],
+  "digest": "5713867026ca956f01f14a9dadc4fd15c2e53aafab52a60bdbf7d23077e119c5"
+}

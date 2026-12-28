@@ -1,0 +1,145 @@
+<dialog id="round-dialog" aria-labelledby="round-title">
+  <header class="rk-top">
+    <div><h2 id="round-title" tabindex="-1">多商品巡检</h2><span id="round-stage">选择日报</span></div>
+    <button type="button" id="round-close" class="rk-text">关闭</button>
+  </header>
+  <div class="rk-scroll">
+    <p id="round-error" role="alert" tabindex="-1" hidden></p>
+    <section id="round-intro">
+      <h3>哪些商品值得先查？</h3>
+      <p>选一份单店日报，比较最近两周。先在本地筛出少售 10% 及以上的商品，再由你决定要诊断哪几件。</p>
+      <div class="rk-pick">
+        <svg viewBox="0 0 36 36" width="40" height="40" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none" aria-hidden="true">
+          <rect x="4" y="5" width="28" height="26" rx="4"/><path d="M4 13h28M4 22h28M14 13v18M24 13v18"/>
+        </svg>
+        <strong>每行一个日期和商品</strong>
+        <span>必填门店 ID、商品 SKU、日期和成交件数。<br>UTF-8 编码的 CSV，最大 1 MiB。</span>
+        <input type="file" id="round-file" hidden accept=".csv,text/csv">
+        <button type="button" id="round-pick" class="rk-main">选择 CSV 报表</button>
+        <button type="button" id="round-current" hidden>使用单品区已选的报表</button>
+        <span id="round-pick-note" role="status" hidden></span>
+      </div>
+      <div class="rk-example">
+        <div><strong>合成练习 · 8 个商品</strong><p>辨别大单、连续下降和缺报。</p></div>
+        <button type="button" id="round-practice">用示例体验</button>
+      </div>
+      <div class="rk-line rk-restore">
+        <p>已经保存过巡检？</p>
+        <button id="round-restore" class="rk-text" type="button">打开已保存的巡检</button>
+      </div>
+      <p class="rk-fine">整份 CSV 留在当前页面，只有主动预检才会把所选商品的 14 天记录送到本机。请勿包含顾客资料。</p>
+    </section>
+    <section id="round-saved" hidden aria-label="打开已保存的巡检"></section>
+    <section id="round-work" hidden>
+      <div class="rk-line">
+        <div id="round-summary" tabindex="-1"></div>
+        <div class="rk-links">
+          <a id="round-download" hidden download="store-round.csv">下载练习表</a>
+          <button class="rk-text" type="button" id="round-replace">更换报表</button>
+        </div>
+      </div>
+      <p id="round-coverage-tip" class="rk-caution" hidden></p>
+      <details id="round-excluded">
+        <summary>哪些商品没进清单？</summary>
+        <div></div>
+        <section id="round-shared" hidden></section>
+        <section id="round-hole-box" hidden>
+          <input type="search" maxlength="128" id="round-hole-search" placeholder="在缺报商品中搜索" aria-label="在缺报商品中搜索" autocomplete="off">
+          <div class="rk-hole-nav">
+            <button type="button" id="round-hole-prev">上一页</button>
+            <p id="round-hole-info" tabindex="-1" role="status"></p>
+            <button type="button" id="round-hole-next">下一页</button>
+          </div>
+          <ol id="round-hole-list"></ol>
+        </section>
+      </details>
+      <div id="round-source-box">
+        <p id="round-declaration"></p>
+        <div id="round-inputs" hidden>
+          <label for="round-source">数据来源<input type="text" id="round-source" autocomplete="off" maxlength="128" placeholder="例：门店销量日报"></label>
+          <label for="round-declared">数据性质<select id="round-declared">
+            <option value="">未声明</option><option value="true">合成数据</option>
+            <option value="false">真实业务数据（自述）</option>
+          </select></label>
+          <label for="round-updated">来源更新时间<input id="round-updated" type="datetime-local" step="1"></label>
+          <label for="round-fetched">报表导出时间<input id="round-fetched" type="datetime-local" step="1"></label>
+        </div>
+        <label id="round-partial-label" class="rk-check" hidden><input id="round-partial" type="checkbox"><span></span></label>
+      </div>
+      <div class="rk-tools">
+        <div class="rk-sort" role="group" aria-label="排查顺序">
+          <button type="button" id="round-volume" aria-pressed="true">少售件数优先</button>
+          <button type="button" id="round-stable" aria-pressed="false">复核单日影响</button>
+        </div>
+        <input type="search" id="round-search" maxlength="128" autocomplete="off" placeholder="查找商品 SKU" aria-label="查找商品 SKU">
+      </div>
+      <p class="rk-fine" id="round-explain"></p>
+      <details id="round-plan" hidden>
+        <summary>名额有限，怎么选？</summary>
+        <div class="rk-constraints">
+          <label for="round-slots">准备查几款<select id="round-slots"></select></label>
+          <label for="round-floor">至少覆盖<select id="round-floor">
+            <option value="80">80%</option><option value="90" selected>90%</option>
+            <option value="95">95%</option><option value="100">100%</option>
+          </select></label>
+          <p class="rk-fine">比较全店符合条件的商品，不受搜索限制。先满足少售件数下限，再找出逐款去掉一对日期后剩余缺口最大的组合。</p>
+        </div>
+        <div id="round-offer" role="status"></div>
+        <p class="rk-fine">每款各去掉一对影响最大的同星期日期，再合计剩余缺口。负数表示多售。结果仅供排查，不能预测未来销量。</p>
+        <section id="round-trade" aria-label="与少售优先的差异"></section>
+        <p id="round-diff" role="status"></p>
+        <div class="rk-plan-actions">
+          <button id="round-adopt" type="button" disabled>采用组合</button>
+          <button id="round-undo" type="button" class="rk-text" hidden>撤销这次勾选</button>
+        </div>
+      </details>
+      <div class="rk-head" aria-hidden="true"><span>选择商品</span><span>对照期 → 观察期</span><span>少售件数</span><span>单日影响</span></div>
+      <ol id="round-list"></ol>
+      <div class="rk-pages" hidden><button id="round-prev" type="button">上一页</button><p id="round-page" role="status"></p><button id="round-next" type="button">下一页</button></div>
+    </section>
+    <section id="round-review" hidden>
+      <h3 id="round-review-title" tabindex="-1">核对要启动的商品</h3>
+      <div id="round-review-period"></div>
+      <p id="round-verifying" role="status"></p>
+      <ol id="round-reviewed"></ol>
+      <label id="round-accept" class="rk-check" hidden><input id="round-allow" type="checkbox"><span>我已知悉指标缺口，仍要为这些商品诊断。</span></label>
+      <p class="rk-fine">按顺序启动，最多同时两项。已有相同版本任务时优先复用。每件商品单独出报告，不会自动登记跟进。</p>
+    </section>
+    <section id="round-outcome" hidden>
+      <h3 id="round-progress" role="status" tabindex="-1"></h3>
+      <div id="round-where"></div>
+      <div class="rk-track"><span id="round-fill"></span></div>
+      <div id="round-telemetry"></div>
+      <div id="round-save-box" hidden>
+        <div class="rk-line">
+          <div>
+            <strong id="round-save-info"></strong>
+            <p class="rk-fine">含已查经营记录，请妥善保管。以后可在「打开已保存的巡检」中只读查看。</p>
+          </div>
+          <button type="button" id="round-save" class="rk-main">保存本批</button>
+        </div>
+        <p role="status" id="round-save-status"></p>
+      </div>
+      <ol id="round-tasks"></ol>
+      <p class="rk-fine">关闭面板后，已启动的巡检仍会继续。刷新或离开页面会清空本批列表。最近任务最多保留 20 条，服务重启后清空。请及时下载报告。</p>
+    </section>
+  </div>
+  <footer class="rk-footer" id="round-restore-footer" hidden>
+    <button type="button" id="round-restore-back">返回选择日报</button>
+    <p class="rk-fine">关闭后清除当前查看内容</p>
+  </footer>
+  <footer class="rk-footer" id="round-selecting" hidden>
+    <div id="round-picked" role="status"></div>
+    <button type="button" id="round-empty-back" hidden>重新选择报表</button>
+    <button type="button" class="rk-main" id="round-preflight" disabled>预检所选商品</button>
+  </footer>
+  <footer class="rk-footer" id="round-confirm" hidden>
+    <button type="button" class="rk-text" id="round-back">返回改选</button>
+    <button type="button" class="rk-main" id="round-launch" disabled>启动诊断</button>
+  </footer>
+  <footer class="rk-footer" id="round-continuing" hidden>
+    <button type="button" id="round-new">清除本批，重新选择</button>
+    <button type="button" class="rk-main" id="round-pause" hidden>暂停待发项</button>
+    <button type="button" id="round-return" class="rk-text">返回工作台</button>
+  </footer>
+</dialog>

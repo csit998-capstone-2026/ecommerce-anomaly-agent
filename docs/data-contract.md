@@ -1,8 +1,12 @@
 # 经营数据接入格式
 
-系统第一阶段每次只诊断一个店铺、一个 SKU、两个不重叠的连续时间窗。可通过 `npm run diagnose -- path/to/dataset.json` 在命令行运行，或在本机页面使用每日 CSV 表单、上传完整 JSON；服务端只在内存里处理上传内容，不写入项目文件。
+一份诊断只涉及一家店的一个商品。对照期在前，观察期在后，每段包含首尾日期，两段不能重叠。启动本地服务后可导入多店多商品 CSV，在浏览器中挑出一组，也可直接上传单商品 JSON 或执行 `npm run diagnose -- path/to/dataset.json`。
 
-完整示例：[`../examples/synthetic-stockout.json`](../examples/synthetic-stockout.json)。该示例是合成数据，`caseId` 为不包含原因名称的标识；真实案例也应避免让 ID、文件名或数据源名称暴露人工标注答案。
+**从样例开始**　下载[四件商品的中文日报](../web/data/multi-product.csv)，在「数据与诊断」里打开 CSV 导入。4 组中有 3 组可比，1 组缺报。建议先核对「示例店-A / 青瓷杯-01」，前后两周总销量从 700 变为 406 件，少售 294 件。此处只按原始数字筛选，选中后仍需预检、执行诊断并检查结果。样例来源可填写「合成日报」，数据性质选合成，演练可假设本地更新时间为 2026-02-15 09:00，导出时间为同日 09:05。自有数据按实际时间填写。
+
+## 单商品 JSON
+
+[下载完整合成示例](../examples/synthetic-stockout.json)。下方只展示结构，观测数组需要填入逐日记录。标识、文件名和数据源名称均应避免泄露人工标注答案。文件用 UTF-8 编码，大小上限为 1 MiB。重复对象键和无效编码会被拒绝。
 
 ```json
 {
@@ -20,7 +24,7 @@
 }
 ```
 
-每条 `observations[]` 必填：`schemaVersion`、唯一 `observationId`、同一个 `caseId/storeId/skuId`、`observedDate`、`metric`、`value`、`unit`、`source`、`sourceUpdatedAt`、`fetchedAt`、`status`。日期窗口端点包含当日；逐日数据推荐覆盖每个窗口的大部分日期。
+每条 `observations[]` 必须提供 `schemaVersion`、唯一 `observationId`、同一个 `caseId/storeId/skuId`、`observedDate`、`metric`、`value`、`unit`、`source`、`sourceUpdatedAt`、`fetchedAt`、`status`。推荐覆盖两个窗口内的每一天。
 
 | metric | 含义 | unit | 典型来源 |
 | --- | --- | --- | --- |
@@ -33,7 +37,21 @@
 
 ## 每日 CSV 导入映射
 
-页面可将单店、单 SKU 的每日 CSV 转成上述 JSON。CSV 必须包含表头 `date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active`；可有额外列，额外列不会进入诊断数据。每行代表一个唯一日期，日期须在基线或异常窗口内；支持 UTF-8 BOM、CRLF 换行、带逗号的双引号字段和 `""` 转义。示例：
+**选商品**　可以保留多家店、多件商品。门店列支持 `store_id`、门店 ID、店铺 ID，商品列支持 `sku_id`、SKU、商品 SKU。按文件内标识分组，有多组时先选定一组。提供的标识由报表填入并锁定，缺少的标识需手填。未选择组的指标不会随预检请求发送。没有标识列时请只提供一家店的一个商品。
+
+**选日期**　可选择最近两个连续 7 天，或手填两个窗口。多组优先排查清单使用统一截止日，要求 14 天销量可比、对照周有销量且下降至少 10%，按少售件数列出前 3 组。缺报、落后于截止日或无法比较的组需单独检查。导入期外记录前请确认是否勾选「仅分析所选日期」，每个窗口都应包含原始记录。变更商品、文件、时间或声明后重新预检。
+
+**选列**　推荐提供下表全部指标。缺列时需手动勾选「允许缺列」，日期和成交件数始终必填。支持 UTF-8、BOM、CRLF、带逗号的引号字段及双引号转义。不要同时保留同义的中英文表头，每组每天至多一行。
+
+| 英文列 | 中文列 | 解释 |
+| --- | --- | --- |
+| `date` | 日期 | YYYY-MM-DD，按同一业务时区 |
+| `units_sold` | 成交件数 | 单位是件 |
+| `paid_orders` | 支付订单数 | 同日订单可以含多件商品 |
+| `visitors` | 访客数 | 前后两段去重方式一致 |
+| `stock_on_hand` | 可售库存 | 明确日初或日末，日末为零不能证明全天缺货 |
+| `price` | 商品价格 | 人民币，同一种优惠口径 |
+| `promotion_active` | 促销标记 | 1 表示有效，0 表示无 |
 
 ```csv
 date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active
@@ -43,11 +61,15 @@ date,units_sold,paid_orders,visitors,stock_on_hand,price,promotion_active
 
 空白指标单元格映射为 `status: "missing", value: null`，实测 `0` 保留为 `status: "ok", value: 0`。销量、订单、访客和库存必须是非负整数，价格是非负数，促销标记只能为 0 或 1。每条记录按上表填写 `unit`；同一 CSV 的指标来源标为调用方填写的 `sourceName:metric`，例如 `shop-export:visitors`。
 
-CSV 本身不包含店铺 ID、SKU、案例 ID、两个日期窗口和来源时间；调用方必须另行提供 `storeId`、`skuId`、`caseId`、`baselineWindow`、`anomalyWindow`、`sourceName`、`sourceUpdatedAt` 与 `fetchedAt`。两个时间戳必须是含时区的 ISO 时间，`sourceUpdatedAt` 不得晚于 `fetchedAt`。转换器不会推断或伪造来源更新时间；若无法确认，应先取得可靠的导出元数据。`synthetic` 和 `provenance` 为调用方声明，不能当作已认证来源。转换后仍应先调用 `POST /api/datasets/validate` 检查覆盖与冲突，再提交诊断任务。
+**填写来源和时间**　界面生成案例 ID。填写实际来源名称、数据源最后更新时间和报表导出时间。表单按浏览器本地时区转换为 ISO 时间，更新时间不能晚于导出时间。若直接调用 `buildDatasetFromDailyCsv`，请分别传入商品范围、案例 ID、窗口、来源和含时区的时间。实际 CSV 文件和展开后的 JSON 各有 1 MiB 限制。
+
+## 预检和证据边界
+
+服务只接收转换好的 JSON。预检没有提交任务，需在确认范围后一并传递输入版本与请求键。详见[调用流程](diagnosis-api.md)。
 
 `status: "ok"` 时 `value` 必须是非负有限数值；销量、订单、访客和库存必须是整数，价格可含小数。真实测得的 0 写 `value: 0`。`status: "missing"` 或 `"error"` 时写 `value: null`；错误状态另填 `error`。不能用 0 代替缺失值。
 
-`sourceUpdatedAt` 和 `fetchedAt` 采用含时区的 ISO 时间戳（如 `2026-09-14T23:30:00Z`），来源更新时间不得晚于抓取时间。同一指标、日期、来源只能有一条记录；不同来源的同日记录可并存，以保留冲突证据。来源和抓取时间用于证据质量判断，上传者声明的 `provenance` 不能由本程序自动认证。
+成功观测的 `sourceUpdatedAt` 与全部记录的 `fetchedAt` 使用含时区的 ISO 时间戳（如 `2026-09-14T23:30:00Z`），来源更新时间不得晚于抓取时间。缺失和失败记录的 `sourceUpdatedAt` 可以为 `null`。同一指标、日期、来源只能有一条记录；不同来源的同日记录可并存，以保留冲突证据。来源和抓取时间用于证据质量判断，上传者声明的 `provenance` 不能由本程序自动认证。
 
 上传响应中的 `sourceDeclaration` 保留 `synthetic` 的三态：`true`、`false`、`null`（未提供声明）。`authenticated` 目前始终为 `false`。多个来源对同日同指标给出不同有效值时，图表序列不选取任意一个值，而是返回 `null` 与 `metricStates[metric]: "conflict"`；诊断算法仍检查这些记录的冲突。
 
@@ -56,3 +78,5 @@ CSV 本身不包含店铺 ID、SKU、案例 ID、两个日期窗口和来源时�
 人工标注的原因标签只放在评测器侧，不能加入 JSON 中供 Agent 查询。算法输出是“优先排查的可能原因”；需要真实经营因果结论时，另需干预或外部对照验证。
 
 结论核验前使用默认 10% 的销量相对降幅作为“异常下降”筛查阈值，可通过 Agent 的 `minSalesDeclineRatio` 调整。它是业务启发式阈值，并非统计显著性或因果检验；不同品类、销量规模和季节性下应重新设定并验证。
+
+核验商品销量下降时以 units_sold（成交件数）为准。paid_orders（支付订单数）可辅助解释候选原因。当前实现以 UTC 的观测日期起点检查来源快照，跨时区业务须先统一日期口径。当来源冲突或有效日期不足时，报告会提示需要核对的数据。未知日不按零销量填补。需要人工补查时，先核对来源，再预览修改，确认后产生关联的新任务。请及时下载需要保留的报告，服务重启后内存记录会清空。

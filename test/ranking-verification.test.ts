@@ -316,13 +316,21 @@ test('non-overlapping order and visitor dates do not create a conversion signal'
   assert.ok(conversion.missingMetrics.includes('visitors'));
 });
 
-test('traffic decline checks inventory when sales fall materially faster than visitors', () => {
+test('a large nonzero residual checks payment counts first, then inventory, with the earlier ordering retained for comparison', () => {
   const rows = [...allDays('units_sold', 10, 3), ...allDays('visitors', 100, 60)];
   const first = rankCauses(diagnosisCase, rows);
   assert.equal(first.ranking[0].cause, 'traffic_decline');
   const verdict = verifyConclusion(diagnosisCase, rows, first.evidence, first.ranking);
   assert.equal(verdict.status, 'needs_data');
-  assert.deepEqual(verdict.nextQuery, { toolName: 'get_sku_inventory', metric: 'stock_on_hand' });
+  assert.deepEqual(verdict.nextQuery, { toolName: 'get_sku_orders', metric: 'paid_orders' });
+  const withOrders=[...rows,...allDays('paid_orders',10,3)];
+  const updated=rankCauses(diagnosisCase,withOrders);
+  const after=verifyConclusion(diagnosisCase,withOrders,updated.evidence,updated.ranking,
+    ['units_sold','visitors','paid_orders']);
+  assert.equal(after.nextQuery?.metric,'stock_on_hand');
+  const previous=verifyConclusion(diagnosisCase,rows,first.evidence,first.ranking,[],
+    {diagnosticControls:{availability:true,weekday:true,phase:true,accounting:true}});
+  assert.deepEqual(previous.nextQuery, { toolName: 'get_sku_inventory', metric: 'stock_on_hand' });
 });
 
 test('price rise and a finished promotion yield traceable evidence, not a causal probability', () => {

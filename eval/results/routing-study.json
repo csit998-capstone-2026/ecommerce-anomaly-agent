@@ -1,0 +1,651 @@
+{
+  "seed": 998310,
+  "scope": "Simulation only. Matched offers, cap, outcomes and ≤2 attempts. Paired 95% percentile intervals over 64 profiles. Differences are plan minus comparator.",
+  "sampleHash": "ba5a25fc4cc3228cea4bc20578c0f3918beba4bc0c6fe910a5b921992283a386",
+  "scenarios": {
+    "tradeoff": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 2020,
+          "failed": 28,
+          "rate": 0.9863,
+          "calls": 2359,
+          "cost": 12988,
+          "meanCost": 6.3418,
+          "meanCalls": 1.1519
+        },
+        "cheap": {
+          "good": 1970,
+          "failed": 78,
+          "rate": 0.9619,
+          "calls": 2713,
+          "cost": 6768,
+          "meanCost": 3.3047,
+          "meanCalls": 1.3247
+        },
+        "reliable": {
+          "good": 2035,
+          "failed": 13,
+          "rate": 0.9937,
+          "calls": 2065,
+          "cost": 19410,
+          "meanCost": 9.4775,
+          "meanCalls": 1.0083
+        },
+        "ratio": {
+          "good": 1975,
+          "failed": 73,
+          "rate": 0.9644,
+          "calls": 2632,
+          "cost": 6729,
+          "meanCost": 3.2856,
+          "meanCalls": 1.2852
+        },
+        "plan": {
+          "good": 2037,
+          "failed": 11,
+          "rate": 0.9946,
+          "calls": 2549,
+          "cost": 9445,
+          "meanCost": 4.6118,
+          "meanCalls": 1.2446
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            0.0015,
+            0.0161
+          ],
+          "cost95": [
+            -2.4961,
+            -0.9976
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0.0239,
+            0.043
+          ],
+          "cost95": [
+            1.0293,
+            1.604
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            -0.0039,
+            0.0063
+          ],
+          "cost95": [
+            -5.5278,
+            -4.1782
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0.0215,
+            0.041
+          ],
+          "cost95": [
+            1.0508,
+            1.6274
+          ]
+        }
+      }
+    },
+    "single": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 1682,
+          "failed": 366,
+          "rate": 0.8213,
+          "calls": 1984,
+          "cost": 11136,
+          "meanCost": 5.4375,
+          "meanCalls": 0.9688
+        },
+        "cheap": {
+          "good": 1682,
+          "failed": 366,
+          "rate": 0.8213,
+          "calls": 1984,
+          "cost": 11136,
+          "meanCost": 5.4375,
+          "meanCalls": 0.9688
+        },
+        "reliable": {
+          "good": 1682,
+          "failed": 366,
+          "rate": 0.8213,
+          "calls": 1984,
+          "cost": 11136,
+          "meanCost": 5.4375,
+          "meanCalls": 0.9688
+        },
+        "ratio": {
+          "good": 1682,
+          "failed": 366,
+          "rate": 0.8213,
+          "calls": 1984,
+          "cost": 11136,
+          "meanCost": 5.4375,
+          "meanCalls": 0.9688
+        },
+        "plan": {
+          "good": 1682,
+          "failed": 366,
+          "rate": 0.8213,
+          "calls": 1984,
+          "cost": 11136,
+          "meanCost": 5.4375,
+          "meanCalls": 0.9688
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "inaccurate": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 2020,
+          "failed": 28,
+          "rate": 0.9863,
+          "calls": 2359,
+          "cost": 12988,
+          "meanCost": 6.3418,
+          "meanCalls": 1.1519
+        },
+        "cheap": {
+          "good": 1970,
+          "failed": 78,
+          "rate": 0.9619,
+          "calls": 2713,
+          "cost": 6768,
+          "meanCost": 3.3047,
+          "meanCalls": 1.3247
+        },
+        "reliable": {
+          "good": 1985,
+          "failed": 63,
+          "rate": 0.9692,
+          "calls": 2345,
+          "cost": 10577,
+          "meanCost": 5.1646,
+          "meanCalls": 1.145
+        },
+        "ratio": {
+          "good": 1972,
+          "failed": 76,
+          "rate": 0.9629,
+          "calls": 2726,
+          "cost": 7007,
+          "meanCost": 3.4214,
+          "meanCalls": 1.3311
+        },
+        "plan": {
+          "good": 1987,
+          "failed": 61,
+          "rate": 0.9702,
+          "calls": 2716,
+          "cost": 7753,
+          "meanCost": 3.7856,
+          "meanCalls": 1.3262
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            -0.0264,
+            -0.0068
+          ],
+          "cost95": [
+            -3.3218,
+            -1.8335
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0.0015,
+            0.0166
+          ],
+          "cost95": [
+            0.2891,
+            0.6895
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            0,
+            0.0029
+          ],
+          "cost95": [
+            -1.7505,
+            -1.0142
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0.0015,
+            0.0151
+          ],
+          "cost95": [
+            0.1836,
+            0.5806
+          ]
+        }
+      }
+    },
+    "correlated": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 1940,
+          "failed": 108,
+          "rate": 0.9473,
+          "calls": 2363,
+          "cost": 13109,
+          "meanCost": 6.4009,
+          "meanCalls": 1.1538
+        },
+        "cheap": {
+          "good": 1804,
+          "failed": 244,
+          "rate": 0.8809,
+          "calls": 2730,
+          "cost": 6828,
+          "meanCost": 3.334,
+          "meanCalls": 1.333
+        },
+        "reliable": {
+          "good": 2022,
+          "failed": 26,
+          "rate": 0.9873,
+          "calls": 2067,
+          "cost": 19414,
+          "meanCost": 9.4795,
+          "meanCalls": 1.0093
+        },
+        "ratio": {
+          "good": 1818,
+          "failed": 230,
+          "rate": 0.8877,
+          "calls": 2664,
+          "cost": 6828,
+          "meanCost": 3.334,
+          "meanCalls": 1.3008
+        },
+        "plan": {
+          "good": 1999,
+          "failed": 49,
+          "rate": 0.9761,
+          "calls": 2548,
+          "cost": 9476,
+          "meanCost": 4.627,
+          "meanCalls": 1.2441
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            0.0142,
+            0.0439
+          ],
+          "cost95": [
+            -2.5156,
+            -1.0557
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0.0771,
+            0.1152
+          ],
+          "cost95": [
+            1.0278,
+            1.583
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            -0.0186,
+            -0.0049
+          ],
+          "cost95": [
+            -5.478,
+            -4.1816
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0.0708,
+            0.1084
+          ],
+          "cost95": [
+            1.0322,
+            1.5815
+          ]
+        }
+      }
+    },
+    "once": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 1383,
+          "failed": 665,
+          "rate": 0.6753,
+          "calls": 2048,
+          "cost": 4064,
+          "meanCost": 1.9844,
+          "meanCalls": 1
+        },
+        "cheap": {
+          "good": 1383,
+          "failed": 665,
+          "rate": 0.6753,
+          "calls": 2048,
+          "cost": 4064,
+          "meanCost": 1.9844,
+          "meanCalls": 1
+        },
+        "reliable": {
+          "good": 1407,
+          "failed": 641,
+          "rate": 0.687,
+          "calls": 2048,
+          "cost": 4064,
+          "meanCost": 1.9844,
+          "meanCalls": 1
+        },
+        "ratio": {
+          "good": 1407,
+          "failed": 641,
+          "rate": 0.687,
+          "calls": 2048,
+          "cost": 4064,
+          "meanCost": 1.9844,
+          "meanCalls": 1
+        },
+        "plan": {
+          "good": 1407,
+          "failed": 641,
+          "rate": 0.687,
+          "calls": 2048,
+          "cost": 4064,
+          "meanCost": 1.9844,
+          "meanCalls": 1
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            0,
+            0.0293
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0,
+            0.0293
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "unavailable": {
+      "n": 2048,
+      "methods": {
+        "fixed": {
+          "good": 1737,
+          "failed": 311,
+          "rate": 0.8481,
+          "calls": 1992,
+          "cost": 11253,
+          "meanCost": 5.4946,
+          "meanCalls": 0.9727
+        },
+        "cheap": {
+          "good": 1715,
+          "failed": 333,
+          "rate": 0.8374,
+          "calls": 2034,
+          "cost": 10098,
+          "meanCost": 4.9307,
+          "meanCalls": 0.9932
+        },
+        "reliable": {
+          "good": 1750,
+          "failed": 298,
+          "rate": 0.8545,
+          "calls": 1943,
+          "cost": 12134,
+          "meanCost": 5.9248,
+          "meanCalls": 0.9487
+        },
+        "ratio": {
+          "good": 1715,
+          "failed": 333,
+          "rate": 0.8374,
+          "calls": 2034,
+          "cost": 10098,
+          "meanCost": 4.9307,
+          "meanCalls": 0.9932
+        },
+        "plan": {
+          "good": 1750,
+          "failed": 298,
+          "rate": 0.8545,
+          "calls": 2034,
+          "cost": 11260,
+          "meanCost": 5.498,
+          "meanCalls": 0.9932
+        }
+      },
+      "paired": {
+        "fixed": {
+          "rate95": [
+            0,
+            0.0151
+          ],
+          "cost95": [
+            -0.1836,
+            0.2119
+          ]
+        },
+        "cheap": {
+          "rate95": [
+            0.0078,
+            0.0273
+          ],
+          "cost95": [
+            0.3491,
+            0.8105
+          ]
+        },
+        "reliable": {
+          "rate95": [
+            0,
+            0
+          ],
+          "cost95": [
+            -0.5586,
+            -0.3066
+          ]
+        },
+        "ratio": {
+          "rate95": [
+            0.0078,
+            0.0273
+          ],
+          "cost95": [
+            0.3491,
+            0.8105
+          ]
+        }
+      }
+    }
+  },
+  "all": {
+    "n": 12288,
+    "methods": {
+      "fixed": {
+        "good": 10782,
+        "failed": 1506,
+        "rate": 0.8774,
+        "calls": 13105,
+        "cost": 65538,
+        "meanCost": 5.3335,
+        "meanCalls": 1.0665
+      },
+      "cheap": {
+        "good": 10524,
+        "failed": 1764,
+        "rate": 0.8564,
+        "calls": 14222,
+        "cost": 45662,
+        "meanCost": 3.716,
+        "meanCalls": 1.1574
+      },
+      "reliable": {
+        "good": 10881,
+        "failed": 1407,
+        "rate": 0.8855,
+        "calls": 12452,
+        "cost": 76735,
+        "meanCost": 6.2447,
+        "meanCalls": 1.0133
+      },
+      "ratio": {
+        "good": 10569,
+        "failed": 1719,
+        "rate": 0.8601,
+        "calls": 14088,
+        "cost": 45862,
+        "meanCost": 3.7323,
+        "meanCalls": 1.1465
+      },
+      "plan": {
+        "good": 10862,
+        "failed": 1426,
+        "rate": 0.884,
+        "calls": 13879,
+        "cost": 53134,
+        "meanCost": 4.3241,
+        "meanCalls": 1.1295
+      }
+    },
+    "paired": {
+      "fixed": {
+        "rate95": [
+          0.0009,
+          0.0129
+        ],
+        "cost95": [
+          -1.3963,
+          -0.6547
+        ]
+      },
+      "cheap": {
+        "rate95": [
+          0.022,
+          0.0332
+        ],
+        "cost95": [
+          0.5085,
+          0.7188
+        ]
+      },
+      "reliable": {
+        "rate95": [
+          -0.003,
+          -0.0002
+        ],
+        "cost95": [
+          -2.1596,
+          -1.6696
+        ]
+      },
+      "ratio": {
+        "rate95": [
+          0.019,
+          0.029
+        ],
+        "cost95": [
+          0.4889,
+          0.7083
+        ]
+      }
+    }
+  }
+}

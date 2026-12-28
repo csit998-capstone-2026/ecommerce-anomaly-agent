@@ -1,0 +1,369 @@
+[
+  {
+    "example": "02",
+    "scenario": "keep",
+    "version": "f19bf979e305a37d1253c343df88473108f83a0b3389e6e1ce790b86adf9ed3e",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      "008b99684f854facf418f96f8db6a694419ab320846fd6f7543ee2b68a155229",
+      "008b99684f854facf418f96f8db6a694419ab320846fd6f7543ee2b68a155229"
+    ]
+  },
+  {
+    "example": "02",
+    "scenario": "cancel",
+    "version": "f19bf979e305a37d1253c343df88473108f83a0b3389e6e1ce790b86adf9ed3e",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 1,
+      "cancelled": 1,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      null,
+      "008b99684f854facf418f96f8db6a694419ab320846fd6f7543ee2b68a155229"
+    ]
+  },
+  {
+    "example": "02",
+    "scenario": "queued",
+    "version": "f19bf979e305a37d1253c343df88473108f83a0b3389e6e1ce790b86adf9ed3e",
+    "receiptStates": [
+      "queued",
+      "queued"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 0
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      "008b99684f854facf418f96f8db6a694419ab320846fd6f7543ee2b68a155229",
+      "b94219aaf50517d859b78dc43676f095a23beabdd3c7d40983acfd17dd73c7c3"
+    ]
+  },
+  {
+    "example": "04",
+    "scenario": "keep",
+    "version": "d215f904a6d28b570cfb37ba31d4652973eaff150d8ce6749c8e51d88dc4561a",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      "a92b49f4f584849a1141dc86f01702c42e0dcfb8ceaaa3135c09a7df3458ea2a",
+      "a92b49f4f584849a1141dc86f01702c42e0dcfb8ceaaa3135c09a7df3458ea2a"
+    ]
+  },
+  {
+    "example": "04",
+    "scenario": "cancel",
+    "version": "d215f904a6d28b570cfb37ba31d4652973eaff150d8ce6749c8e51d88dc4561a",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 1,
+      "cancelled": 1,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      null,
+      "a92b49f4f584849a1141dc86f01702c42e0dcfb8ceaaa3135c09a7df3458ea2a"
+    ]
+  },
+  {
+    "example": "04",
+    "scenario": "queued",
+    "version": "d215f904a6d28b570cfb37ba31d4652973eaff150d8ce6749c8e51d88dc4561a",
+    "receiptStates": [
+      "queued",
+      "queued"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 0
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand"
+      ]
+    ],
+    "signatures": [
+      "a92b49f4f584849a1141dc86f01702c42e0dcfb8ceaaa3135c09a7df3458ea2a",
+      "b94219aaf50517d859b78dc43676f095a23beabdd3c7d40983acfd17dd73c7c3"
+    ]
+  },
+  {
+    "example": "reversal",
+    "scenario": "keep",
+    "version": "86bb74bfb34783dcfbaa8eba972892e133a7ec0e9fe252c94412e7c9fbd832aa",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand",
+        "paid_orders"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand",
+        "paid_orders"
+      ]
+    ],
+    "signatures": [
+      "77652e918cf0677a1f684b5175e9f0de491766100a795b5cd254297dedb90ad2",
+      "77652e918cf0677a1f684b5175e9f0de491766100a795b5cd254297dedb90ad2"
+    ]
+  },
+  {
+    "example": "reversal",
+    "scenario": "cancel",
+    "version": "86bb74bfb34783dcfbaa8eba972892e133a7ec0e9fe252c94412e7c9fbd832aa",
+    "receiptStates": [
+      "running",
+      "running"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 1,
+      "cancelled": 1,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 1
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand",
+        "paid_orders"
+      ]
+    ],
+    "signatures": [
+      null,
+      "77652e918cf0677a1f684b5175e9f0de491766100a795b5cd254297dedb90ad2"
+    ]
+  },
+  {
+    "example": "reversal",
+    "scenario": "queued",
+    "version": "86bb74bfb34783dcfbaa8eba972892e133a7ec0e9fe252c94412e7c9fbd832aa",
+    "receiptStates": [
+      "queued",
+      "queued"
+    ],
+    "counts": {
+      "accepted": 2,
+      "completed": 2,
+      "cancelled": 0,
+      "replayed": 0
+    },
+    "sharing": {
+      "activeJoins": 1,
+      "reportJoins": 0,
+      "guardedCancels": 0
+    },
+    "capacity": {
+      "peak": 1,
+      "occupied": 0,
+      "queued": 0
+    },
+    "reads": [
+      [
+        "units_sold",
+        "visitors"
+      ],
+      [
+        "units_sold",
+        "visitors",
+        "stock_on_hand",
+        "paid_orders"
+      ]
+    ],
+    "signatures": [
+      "77652e918cf0677a1f684b5175e9f0de491766100a795b5cd254297dedb90ad2",
+      "b94219aaf50517d859b78dc43676f095a23beabdd3c7d40983acfd17dd73c7c3"
+    ]
+  }
+]

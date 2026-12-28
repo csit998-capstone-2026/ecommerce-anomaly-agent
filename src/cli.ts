@@ -1,10 +1,16 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadBusinessDataset, createJsonReadOnlyTools } from './data/json-tools.ts';
+import {readFile} from 'node:fs/promises';
+import {describeIssue,fileIssue,parseUniqueJson} from './runtime/input-format.ts';
+import {acceptBusinessInput} from './runtime/intake.ts';
+import { createJsonReadOnlyTools } from './data/json-tools.ts';
 import { diagnoseWithTools } from './agent/diagnose.ts';
 
 export async function diagnoseJsonFile(filename: string) {
-  const dataset = await loadBusinessDataset(filename);
+  const raw=parseUniqueJson(new TextDecoder('utf-8',{fatal:true}).decode(await readFile(filename)));
+  const issue=fileIssue(raw);
+  if(issue)throw Error(describeIssue(issue));
+  const dataset=acceptBusinessInput(raw);
   return diagnoseWithTools(dataset.diagnosisCase, createJsonReadOnlyTools(dataset), {
     provenance: dataset.provenance ?? `unverified-local-json:${path.basename(filename)}`,
     synthetic: dataset.synthetic,

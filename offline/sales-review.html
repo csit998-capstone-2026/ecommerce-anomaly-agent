@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-5Td5Z7aXRmEEpNRMVaUQAcDMawXj+in0Mh7salEfe9s='; style-src 'sha256-ttksJrF9eUQdTY4VZRTVBt/GuAPQJAMzHoyzW1xfGVI='; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>后续销量复查 · 商流诊断</title>
+<style>*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#102544;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:928px;margin:auto;padding:40px 24px}
+.ps-intro{margin:0 0 22px}
+.ps-intro div{color:#1e40af;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:750}
+.ps-intro b{width:8px;height:8px;color:#2453bd;border-radius:2px;box-shadow:0 0 currentColor,10px 0 currentColor,0 10px currentColor,10px 10px currentColor;margin:-10px 10px 0 0}
+.ps-intro span{font-size:13px;font-weight:500;border-left:1px solid #bfcee1;color:#536987;padding-left:10px}
+.ps-intro h1{font-size:clamp(25px,3.4vw,34px);line-height:1.35;margin:25px 0 8px}
+.ps-intro p{color:#425a7a;margin:0}
+@media(max-width:600px){main{padding:22px 12px}.ps-intro{margin:0 4px 17px}.ps-intro h1{margin-top:21px}}
+
+.ps-shell,#post-dialog{color:#102544;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#post-dialog{background:#f5f8fc;border:0;padding:0;width:min(944px,96vw);max-width:96vw;max-height:92dvh;overscroll-behavior:contain;border-radius:16px;margin:auto;box-shadow:0 22px 90px rgba(6,25,58,.23)}
+#post-dialog::backdrop{background:rgba(10,27,56,.48)}
+#post-dialog .ps-shell{padding:20px}
+.ps-top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:#fff;z-index:2;border-bottom:1px solid #d9e3ef}
+.ps-top h2{font-size:20px;margin:0;outline:0}
+.ps-shell *{box-sizing:border-box;min-width:0}
+.ps-shell [hidden],.ps-invite[hidden],#post-paper{display:none!important}
+.ps-shell{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.ps-shell :is(h3,h4,p){margin:0;letter-spacing:0}
+.ps-shell h3{color:#102953;font-size:19px;line-height:1.5}
+.ps-shell h4{color:#172d52;font-size:15px;line-height:1.5}
+.ps-shell p{line-height:1.65;font-size:15px;color:#304665}
+.ps-card{padding:20px;display:grid;gap:12px;border-radius:13px;border:1px solid #d4dfec;background:#fff}
+.ps-card .ps-note,.ps-shell .ps-foot{font-size:14px;color:#4a607f}
+.ps-foot{text-align:center}
+.ps-line,.ps-actions,.ps-confirm,.ps-title,.ps-total,.ps-invite{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.ps-invite{justify-content:flex-start;gap:12px;color:#536987;font-size:14px;padding:2px 0}
+.ps-title,.ps-actions,.ps-total{justify-content:flex-start;gap:10px}
+.ps-title{flex:1 1 240px}
+.ps-welcome{padding:clamp(20px,4vw,38px);gap:16px}
+.ps-welcome .ps-actions{margin:6px 0}
+.ps-shell button.ps-button,.ps-top button.ps-button,.ps-shell button.ps-link,#post-from-saved,#post-from-current{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;border-radius:8px;line-height:1.4;font:inherit;font-size:14px;font-weight:650;border:1px solid #bfd1eb;background:#fff;color:#1d45ac;padding:8px 15px}
+.ps-shell button.ps-primary{color:white;border-color:#1e40af;background:#1e40af}
+.ps-shell button.ps-link,#post-from-saved,#post-from-current{padding:4px 0;background:transparent;border:0}
+.ps-shell button.ps-button:not(:disabled):hover,.ps-top button.ps-button:hover{border-color:#2451bc;background:#eef5ff}
+.ps-shell button.ps-primary:not(:disabled):hover{background:#17358f}
+.ps-shell button.ps-link:hover,#post-from-saved:hover,#post-from-current:hover{text-decoration:underline}
+.ps-shell button:disabled{cursor:not-allowed;background:#e4eaf2;color:#506784;border-color:#e4eaf2}
+.ps-shell :is(button,input,summary):focus-visible,.ps-top button:focus-visible,#post-from-current:focus-visible,#post-from-saved:focus-visible{outline:3px solid #2556cb;outline-offset:3px}
+.ps-shell .ps-download{display:inline-flex;width:fit-content;align-items:center;min-height:44px;color:#1e40af;font-weight:650;font-size:14px;text-underline-offset:3px}
+.ps-shell .ps-alert{background:#fff6e5;border:1px solid #f5d297;border-radius:10px;color:#823d0a;padding:12px 16px}
+.ps-shell .ps-alert:empty{display:none}
+.ps-tag{font-weight:650;font-size:13px;display:inline-flex;padding:3px 9px;border-radius:6px;color:#214a9f;background:#edf3ff}
+.ps-watch{color:#864010;background:#fff2d9}
+.ps-ok{color:#08624d;background:#e1f6ee}
+.ps-periods,.ps-dates,.ps-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ps-periods div{display:flex;justify-content:space-between;gap:5px 10px;flex-wrap:wrap;background:#f2f6fc;padding:10px 12px;border-radius:8px;color:#384f70;font-size:14px}
+.ps-periods b{color:#172d52}
+.ps-shell summary{display:list-item;cursor:pointer;font-size:14px;color:#1e45a5;font-weight:650;line-height:1.65;padding:10px 0;min-height:44px}
+.ps-scope{gap:7px;padding-block:14px 8px}
+.ps-controls{display:grid;gap:12px}
+.ps-dates{max-width:580px}
+.ps-dates label{display:grid;gap:4px;font-weight:600;font-size:14px;color:#2c4467;grid-template-columns:minmax(0,1fr)}
+.ps-dates input{width:100%;max-width:100%;min-height:44px;background:white;border:1px solid #b3c5dd;padding:8px 10px;border-radius:8px;color:#102849;font:inherit;font-weight:400}
+.ps-confirm{border-top:1px solid #e2eaf3;padding-top:14px}
+.ps-verify{display:flex;flex:1 1 260px;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer;color:#2c4467}
+.ps-verify input{flex:none;width:18px;height:18px;margin:0;accent-color:#1e40af}
+.ps-answer{scroll-margin:90px 0;gap:8px}
+.ps-week{padding:15px 16px;border:1px solid #d7e3f2;border-radius:10px;background:#fafcff}
+.ps-columns{margin:9px 0}
+.ps-shell .ps-total{margin-top:10px;font-size:14px}
+.ps-total strong{font-size:22px;line-height:1.4;color:#112c5b}
+.ps-bars{display:block;width:100%;margin:6px auto 11px;max-width:430px;color:#3a5370;font-size:13px}
+.ps-bars .ps-value{fill:#254882;font-weight:650}
+.ps-bars .ps-mark{fill:#92400e;font-weight:750}
+.ps-bars .ps-label{fill:#465b79;font-size:12px}
+.ps-shell .ps-warning{color:#843e09;font-size:14px}
+.ps-shell table,#post-paper table{width:100%;text-align:right;table-layout:fixed;margin:12px 0 0;border-collapse:collapse;font-size:14px}
+.ps-shell :is(td,th),#post-paper :is(td,th){padding:8px 5px;border-bottom:1px solid #dae4ef;text-align:right;overflow-wrap:anywhere}
+.ps-shell tr>:first-child,#post-paper tr>:first-child{text-align:left}
+.ps-shell thead,#post-paper thead{background:#eff4fc}
+.ps-highlight{background:#fff5de;color:#7c390f}
+@media(max-width:760px){
+  .ps-periods,.ps-columns{grid-template-columns:minmax(0,1fr)}
+  .ps-card{padding:16px}
+  .ps-shell .ps-periods{gap:6px}
+  .ps-title{flex-basis:190px}
+  .ps-shell h3{font-size:17px}
+}
+@media(max-width:540px){
+  #post-dialog{height:100dvh;width:100vw;max-width:100vw;max-height:100dvh;border-radius:0}
+  #post-dialog .ps-shell{padding:12px}
+  .ps-top{padding:9px 14px}
+  .ps-top h2{font-size:18px}
+  .ps-card,.ps-week{padding:13px}
+  .ps-line{gap:4px 12px}
+  .ps-shell{gap:10px}
+  .ps-shell h4{font-size:14px}
+  .ps-shell .ps-total strong{font-size:19px}
+  .ps-week{padding:12px}
+  .ps-bars{font-size:17px}
+  .ps-bars .ps-label{font-size:16px}
+  .ps-dates input{font-size:16px}
+  .ps-confirm .ps-button,.ps-welcome .ps-button{width:100%}
+  .ps-shell table{font-size:13px}
+  .ps-shell :is(td,th){padding:8px 2px}
+  .ps-dates{grid-template-columns:minmax(0,1fr);gap:9px}
+}
+@media print{
+  html:has(body.ps-printing){background:white!important}
+  body.ps-printing{display:block!important;background:white!important;margin:0!important;padding:0!important}
+  body.ps-printing>:not(#post-paper){display:none!important}
+  body.ps-printing #post-paper{display:block!important;color:#11284a;font:10pt/1.55 sans-serif;overflow-wrap:anywhere}
+  #post-paper h1{font-size:17pt;margin:0 0 8pt}
+  #post-paper h2{font-size:13pt;margin:6pt 0}
+  #post-paper p{font-size:10pt;color:#192e50;margin:5pt 0}
+  #post-paper table{font-size:9.5pt;margin:10pt 0}
+  #post-paper :is(td,th){padding:3pt 5pt}
+  #post-paper tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="ps-intro">
+    <div><b aria-hidden="true"></b>商流诊断 <span>离线查看</span></div>
+    <h1>后续销量复查</h1>
+    <p>看看两周销量是否回到筛查线以上，核对单日冲高对判断的影响。</p>
+  </header>
+  <noscript>请用允许本地 JavaScript 的新版浏览器打开。</noscript>
+  <div id="sales-review"></div>
+</main>
+<script type="module">const {parseCsv,dailyCsvScopes}=(()=>{
+const METRIC_UNITS = Object.freeze({
+  units_sold: 'items',
+  paid_orders: 'orders',
+  visitors: 'visitors',
+  stock_on_hand: 'items',
+  price: 'CNY',
+  promotion_active: 'flag',
+});
+
+const METRICS = Object.keys(METRIC_UNITS);
+const REQUIRED_HEADERS = ['date', ...METRICS];
+const COUNT_METRICS = new Set(['units_sold', 'paid_orders', 'visitors', 'stock_on_hand']);
+
+function parseCsv(csvText) {
+  if (typeof csvText !== 'string') throw new Error('CSV 内容必须是文本。');
+  const text = csvText.startsWith('\uFEFF') ? csvText.slice(1) : csvText;
+  const records = [];
+  let cells = [];
+  let field = '';
+  let inQuotes = false;
+  let closedQuote = false;
+  let line = 1;
+  let rowLine = 1;
+
+  function finishField() {
+    cells.push(field);
+    field = '';
+    closedQuote = false;
+  }
+
+  function finishRow() {
+    finishField();
+    if (!(cells.length === 1 && cells[0].trim() === '')) {
+      records.push({ cells, line: rowLine });
+    }
+    cells = [];
+  }
+
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    const newline = char === '\n' || char === '\r';
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index++;
+        } else {
+          inQuotes = false;
+          closedQuote = true;
+        }
+      } else if (newline) {
+        field += '\n';
+        if (char === '\r' && text[index + 1] === '\n') index++;
+        line++;
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (closedQuote && char !== ',' && !newline && char !== ' ' && char !== '\t') {
+      throw new Error(`CSV 第 ${line} 行：引号结束后只能接逗号或换行。`);
+    }
+    if (char === ',') {
+      finishField();
+    } else if (newline) {
+      finishRow();
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      line++;
+      rowLine = line;
+    } else if (char === '"') {
+      if (field !== '') throw new Error(`CSV 第 ${line} 行：双引号必须位于字段开头。`);
+      inQuotes = true;
+    } else if (!closedQuote) {
+      field += char;
+    }
+  }
+  if (inQuotes) throw new Error(`CSV 第 ${rowLine} 行：双引号未闭合。`);
+  if (field !== '' || cells.length > 0 || closedQuote) finishRow();
+  if (records.length === 0) throw new Error('CSV 为空，请提供表头和至少一行数据。');
+  return records;
+}
+
+function validDate(value, label) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${label} 必须为 YYYY-MM-DD 日期。`);
+  }
+  const timestamp = Date.parse(`${value}T00:00:00Z`);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) {
+    throw new Error(`${label} 不是有效的日历日期。`);
+  }
+  return value;
+}
+
+function validWindow(window, label) {
+  if (!window || typeof window !== 'object') throw new Error(`${label} 必须包含 start 和 end。`);
+  const start = validDate(window.start, `${label}.start`);
+  const end = validDate(window.end, `${label}.end`);
+  if (start > end) throw new Error(`${label} 的开始日期不能晚于结束日期。`);
+  return { start, end };
+}
+
+function validTimestamp(value, label) {
+  if (typeof value !== 'string') throw new Error(`${label} 必须由调用方提供含时区的 ISO 时间。`);
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) throw new Error(`${label} 必须由调用方提供含时区的 ISO 时间。`);
+  validDate(match[1], label);
+  const [, , hour, minute, second, zone] = match;
+  if (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59 ||
+      (zone !== 'Z' && (Number(zone.slice(1, 3)) > 23 || Number(zone.slice(4)) > 59))) {
+    throw new Error(`${label} 包含无效的时间或时区。`);
+  }
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) throw new Error(`${label} 不是有效的时间。`);
+  return timestamp;
+}
+
+function requiredText(value, label) {
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`请提供${label}。`);
+  return value.trim();
+}
+
+function metricValue(raw, metric, line) {
+  const text = raw.trim();
+  if (text === '') return null;
+  if (!/^\d+(?:\.\d+)?$/.test(text)) {
+    throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负数，留空才表示缺失。`);
+  }
+  const value = Number(text);
+  if (!Number.isFinite(value) || (COUNT_METRICS.has(metric) && !Number.isSafeInteger(value))) {
+    throw new Error(`CSV 第 ${line} 行的 ${metric} 必须是非负${COUNT_METRICS.has(metric) ? '整数' : '数值'}。`);
+  }
+  if (metric === 'promotion_active' && value !== 0 && value !== 1) {
+    throw new Error(`CSV 第 ${line} 行的 promotion_active 只能是 0 或 1。`);
+  }
+  return value;
+}
+
+/** Convert one-store, one-SKU daily CSV into the existing BusinessDataset JSON contract. */
+function buildDatasetFromDailyCsv({
+  csvText, storeId, skuId, baselineWindow, anomalyWindow,
+  sourceName, sourceUpdatedAt, fetchedAt, synthetic, provenance, caseId,
+  allowMissingMetrics = false, selectedDatesOnly = false, scope,
+}) {
+  const store = requiredText(storeId, '店铺 ID');
+  const sku = requiredText(skuId, '商品 SKU');
+  const id = requiredText(caseId, '案例 ID');
+  const source = requiredText(sourceName, '数据来源名称');
+  const baseline = validWindow(baselineWindow, '基线窗口');
+  const anomaly = validWindow(anomalyWindow, '异常窗口');
+  if (baseline.end >= anomaly.start) throw new Error('基线窗口和异常窗口不能重叠，且基线必须在异常期之前。');
+  const updated = validTimestamp(sourceUpdatedAt, 'sourceUpdatedAt');
+  const fetched = validTimestamp(fetchedAt, 'fetchedAt');
+  if (updated > fetched) throw new Error('sourceUpdatedAt 不能晚于 fetchedAt。');
+  if (synthetic !== undefined && typeof synthetic !== 'boolean') throw new Error('synthetic 必须是布尔值。');
+  if (provenance !== undefined) requiredText(provenance, '来源说明 provenance');
+
+  const { days, storeId: csvStore, skuId: csvSku } = parseDaily(csvText,allowMissingMetrics === true,scope);
+  if (csvStore && store !== csvStore) throw new Error('CSV 中的门店 ID 与填写内容不一致。');
+  if (csvSku && sku !== csvSku) throw new Error('CSV 中的商品 SKU 与填写内容不一致。');
+  const observations = [];
+  let baseDays=0, currentDays=0;
+  for (const record of days) {
+    const day = record.date;
+    if(day>=baseline.start && day<=baseline.end)baseDays++;
+    else if(day>=anomaly.start && day<=anomaly.end)currentDays++;
+    else if(selectedDatesOnly === true)continue;
+    else throw new Error(`CSV 第 ${record.line} 行日期 ${day} 不在基线或异常窗口内。`);
+    for (const metric of METRICS) {
+      const value = record.values[metric];
+      observations.push({
+        schemaVersion: 1,
+        observationId: `${id}:${metric}:${day}`,
+        caseId: id,
+        storeId: store,
+        skuId: sku,
+        observedDate: day,
+        metric,
+        value,
+        unit: METRIC_UNITS[metric],
+        source: `${source}:${metric}`,
+        sourceUpdatedAt: value === null ? null : sourceUpdatedAt,
+        fetchedAt,
+        status: value === null ? 'missing' : 'ok',
+      });
+    }
+  }
+  if(selectedDatesOnly===true && (!baseDays||!currentDays)){
+    throw new Error((!baseDays?'对照期':'异常期')+'内没有原始报表记录，请修改日期范围。');
+  }
+  return {
+    diagnosisCase: {
+      schemaVersion: 1,
+      caseId: id,
+      storeId: store,
+      skuId: sku,
+      baselineWindow: baseline,
+      anomalyWindow: anomaly,
+    },
+    observations,
+    ...(synthetic === undefined ? {} : { synthetic }),
+    ...(provenance === undefined ? {} : { provenance: provenance.trim() }),
+  };
+}
+
+const aliases = new Map([
+  ['日期','date'],['成交件数','units_sold'],['访客数','visitors'],['支付订单数','paid_orders'],
+  ['可售库存','stock_on_hand'],['商品价格','price'],['促销标记','promotion_active'],
+  ['门店id','store_id'],['店铺id','store_id'],['storeid','store_id'],
+  ['商品sku','sku_id'],['sku','sku_id'],['skuid','sku_id'],
+]);
+function groupDaily(text,partial) {
+  const records=parseCsv(text);
+  const headers=records[0].cells.map(cell=>{
+    const key=cell.trim().toLowerCase();
+    return aliases.get(key.replaceAll(' ',''))??key;
+  });
+  if (new Set(headers).size !== headers.length) throw new Error('CSV 表头存在重复列名，请检查中英文同义列。');
+  const missing=(partial?['date','units_sold']:REQUIRED_HEADERS).filter(h=>!headers.includes(h));
+  if (missing.length)throw new Error('CSV 缺少必需表头：'+missing.join('、')+'。'+
+    (!partial&&!missing.includes('units_sold')&&!missing.includes('date')?'仅做部分指标诊断时，请先勾选允许缺列。':''));
+  if (records.length === 1) throw new Error('CSV 只有表头，请至少添加一日数据。');
+  const column=Object.fromEntries(headers.map((name,i)=>[name,i]));
+  const missingMetrics=METRICS.filter(m=>!headers.includes(m));
+  const groups=new Map();
+  function identifier(row,name,label){
+    if(!Object.hasOwn(column,name))return undefined;
+    const value=row.cells[column[name]].trim();
+    if(!value||value.length>128||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)){
+      throw new Error('CSV 第 '+row.line+' 行的'+label+'须为 1 至 128 个字符，不能包含控制字符。');
+    }
+    return value;
+  }
+  for(const row of records.slice(1)){
+    if(row.cells.length!==headers.length){
+      throw new Error('CSV 第 '+row.line+' 行有 '+row.cells.length+' 列，表头要求 '+headers.length+' 列。');
+    }
+    const storeId=identifier(row,'store_id','门店 ID');
+    const skuId=identifier(row,'sku_id','商品 SKU');
+    const key=JSON.stringify([storeId,skuId]);
+    if(!groups.has(key))groups.set(key,{storeId,skuId,records:[]});
+    groups.get(key).records.push(row);
+  }
+  return {groups,column,missingMetrics};
+}
+
+function dailyCsvScopes(text){
+  return [...groupDaily(text,true).groups.values()].map(({storeId,skuId,records})=>
+    ({storeId,skuId,rows:records.length}));
+}
+
+function parseDaily(text,partial,selection) {
+  const {groups,column,missingMetrics}=groupDaily(text,partial);
+  if(!selection && groups.size!==1)throw new Error('CSV 包含多家门店或多个商品，请先选择门店和 SKU。');
+  const scope=selection ? groups.get(JSON.stringify([selection.storeId,selection.skuId])) : groups.values().next().value;
+  if(!scope||selection&&(scope.storeId!==selection.storeId||scope.skuId!==selection.skuId)){
+    throw new Error('当前选择与 CSV 不匹配，请重新选择门店和 SKU。');
+  }
+  return readDailyGroup(scope,column,missingMetrics);
+}
+
+function readDailyGroup(scope,column,missingMetrics){
+  const seen=new Set();
+  let emptyCells=0;
+  const days=scope.records.map(({cells,line})=>{
+    const date=validDate(cells[column.date].trim(),`CSV 第 ${line} 行 date`);
+    if(seen.has(date))throw new Error(`CSV 第 ${line} 行日期 ${date} 重复；每行只能代表一天。`);
+    seen.add(date);
+    const values={};
+    for(const metric of METRICS){
+      if(!Object.hasOwn(column,metric)){values[metric]=null;continue;}
+      const value=metricValue(cells[column[metric]],metric,line);
+      if(value===null)emptyCells++;
+      values[metric]=value;
+    }
+    return {line,date,values};
+  });
+  days.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return {days,storeId:scope.storeId,skuId:scope.skuId,missingMetrics,emptyCells};
+}
+
+/** Local two-week screening. No missing-day estimates or per-product moving goalposts. */
+function csvPriorities(text) {
+  const {groups,column,missingMetrics}=groupDaily(text,true);
+  const excluded={earlier:0,gaps:0,zero:0,invalid:0};
+  const candidates=[],tails=[],scopes=[];
+  let end=null;
+  for(const [index,scope] of [...groups.values()].entries()){
+    const {storeId,skuId,records}=scope;
+    scopes.push({storeId,skuId,rows:records.length});
+    if(groups.size===1)continue;
+    try{
+      const {days}=readDailyGroup(scope,column,missingMetrics);
+      const tail=days.slice(-14);
+      const latest=tail.at(-1).date;
+      if(!end||latest>end)end=latest;
+      tails.push({index,storeId,skuId,tail,latest});
+    }catch{excluded.invalid++}
+  }
+  const start=end&&new Date(Date.parse(end)-13*86400000).toISOString().slice(0,10);
+  for(const {index,storeId,skuId,tail,latest} of tails){
+    if(latest!==end){excluded.earlier++;continue;}
+    if(tail.length!==14||tail[0].date!==start||tail.some(d=>d.values.units_sold===null)){
+      excluded.gaps++;continue;
+    }
+    const sum=rows=>rows.reduce((n,row)=>n+row.values.units_sold,0);
+    const before=sum(tail.slice(0,7)),after=sum(tail.slice(7));
+    if(!Number.isSafeInteger(before+after)){excluded.invalid++;continue;}
+    if(!before){excluded.zero++;continue;}
+    const delta=before-after;
+    if(BigInt(delta)*10n>=BigInt(before))candidates.push({index,skuId,storeId,before,after,delta});
+  }
+  const compare=(a='',b='')=>a===b?0:a<b?-1:1;
+  // Equal lost units and a smaller positive baseline imply a greater decline ratio.
+  candidates.sort((a,b)=>b.delta-a.delta||a.before-b.before||compare(a.storeId,b.storeId)||compare(a.skuId,b.skuId));
+  const total=groups.size;
+  const comparable=groups.size===1?0:total-Object.values(excluded).reduce((n,k)=>n+k,0);
+  return {start,end,total,comparable,excluded,candidates,scopes};
+}
+
+function previewDailyCsv(text,scope) {
+  const {days, ...details}=parseDaily(text,true,scope);
+  const dates=days.map(x=>x.date);
+  const start=dates[0],end=dates.at(-1);
+  const between=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000+1;
+  const recent=dates.slice(-14);
+  const suggestion=recent.length===14 && between(recent[0],end)===14
+    ? {baselineWindow:{start:recent[0],end:recent[6]},anomalyWindow:{start:recent[7],end},excluded:dates.length-14}
+    : null;
+  return {start,end,days:dates.length,gaps:between(start,end)-days.length,...details,suggestion};
+}
+
+async function dailyCaseId(text,store,sku,scope,windows) {
+  // Hash selected measurements only, never the raw export, line numbers or extra columns.
+  const included=(date,w)=>date>=w.start&&date<=w.end;
+  const days=parseDaily(text,true,scope).days
+    .filter(({date})=>!windows||included(date,windows.baselineWindow)||included(date,windows.anomalyWindow))
+    .map(({date,values})=>[date,...METRICS.map(metric=>values[metric])]);
+  const encoded=new TextEncoder().encode(JSON.stringify([store,sku,days]));
+  const digest=await crypto.subtle.digest('SHA-256',encoded);
+  return 'csv-'+Array.from(new Uint8Array(digest,0,16),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+return {parseCsv,dailyCsvScopes};})();
+const {parseUniqueJson,fileText}=(()=>{
+// Single dependency-free module shared by CLI, HTTP and the browser.
+// Keep ECMAScript syntax: the server exposes only this file as input-format.js.
+class DuplicateField extends Error{
+  constructor(){super('JSON 的同一对象中有重复字段。请核对原始文件。')}
+}
+function parseUniqueJson(source=''){
+  const text=source.charCodeAt(0)===0xfeff?source.slice(1):source;
+  let decoded;
+  try{decoded=JSON.parse(text)}catch{throw Error('JSON 格式无效，请检查文件内容。')}
+  // Native parsing first validates the grammar. A second pass retains keys
+  // before duplicate names would be lost. Decode escaped keys exactly once.
+  const stack=[];
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='{'||ch==='['){
+      if(stack.length>=33)throw Error('JSON 嵌套层数过多，请检查数据格式。');
+      stack.push(ch==='{'?new Set():null);
+    }else if(ch==='}'||ch===']')stack.pop();
+    else if(ch==='"'){
+      const first=i++;
+      let escaped=false;
+      while(text[i]!=='"'){
+        if(text[i]==='\\'){escaped=true;i++}
+        i++;
+      }
+      const seen=stack.at(-1);
+      if(!seen)continue;
+      let after=i+1;
+      while(after<text.length&&text.charCodeAt(after)<=32)after++;
+      if(text[after]!==':')continue;
+      const key=escaped?JSON.parse(text.slice(first,i+1)):text.slice(first+1,i);
+      if(seen.has(key))throw new DuplicateField();
+      seen.add(key);
+    }
+  }
+  return decoded;
+}
+
+const top=new Set(['diagnosisCase','observations','synthetic','provenance']);
+const scopeFields=new Set(['schemaVersion','caseId','storeId','skuId','baselineWindow','anomalyWindow']);
+const timeFields=new Set(['start','end']);
+const rowFields=new Set(['schemaVersion','observationId','caseId','storeId','skuId','observedDate',
+  'metric','unit','value','source','sourceUpdatedAt','fetchedAt','status','error']);
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const extra=(value,keys)=>object(value)&&Object.keys(value).some(k=>!keys.has(k));
+const result=value=>object(value)&&Array.isArray(value.observations)&&object(value.diagnosisCase)&&
+  object(value.verification)&&(Array.isArray(value.ranking)||Array.isArray(value.queriedMetrics)||object(value.salesSummary));
+
+function fileIssue(data,api=false){
+  if(!object(data))return null;
+  if(result(data)||result(data.report))return {field:'dataset',code:'report'};
+  // Older programmatic clients may include top-level experiment metadata.
+  // The service never treats it as instructions or copies it into the report.
+  if(!api&&extra(data,top))return {field:'dataset',code:'extension'};
+  const scope=data.diagnosisCase;
+  if(extra(scope,scopeFields))return {field:'diagnosisCase',code:'extension'};
+  for(const field of ['baselineWindow','anomalyWindow']){
+    if(extra(scope?.[field],timeFields))return {field,code:'extension'};
+  }
+  if(Array.isArray(data.observations)){
+    const i=data.observations.findIndex(row=>extra(row,rowFields));
+    if(i>=0)return {field:'observations',row:i+1,code:'extension'};
+  }
+  return null;
+}
+
+function describeIssue(issue){
+  if(issue.code==='report')return '这是诊断报告，可能只含部分指标。请改用原始日报或已保存的输入 JSON。';
+  const where=issue.row?'第 '+issue.row+' 条记录':'文件';
+  return where+'含有未声明字段。请对照输入模板移除额外字段，勿提交客户信息。';
+}
+async function fileText(file){
+  // Blob.text() silently replaces unreadable bytes. Re-decode suspicious
+  // input strictly to distinguish that case from a genuine U+FFFD character.
+  const text=await file.text();
+  if(!text.includes('\ufffd'))return text;
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())}
+  catch{throw Error('文件包含无效的 UTF-8 字节。请用 UTF-8 编码重新导出。')}
+}
+
+return {parseUniqueJson,fileText};})();
+// This file is shared by the browser and the study. No random labels, raw
+// product table, quotes, or counterfactual inputs are available to this stage.
+const MS=86400000;
+const units={visitors:'visitors',units_sold:'items',stock_on_hand:'items',paid_orders:'orders'};
+const primary=['traffic_decline','conversion_decline'];
+const text=s=>typeof s==='string'&&s.trim().length>0;
+function instant(s){
+  if(!text(s)||!/^\d{4}-\d\d-\d\d$/.test(s))return NaN;
+  const at=Date.parse(s);
+  return Number.isFinite(at)&&new Date(at).toISOString().startsWith(s)?at:NaN;
+}
+function range(w){
+  const start=instant(w?.start),len=(instant(w?.end)-start)/MS+1;
+  if(!(len>=7&&len<=56&&len%7===0))return;
+  return Array.from({length:len},(_,i)=>{
+    const d=new Date(start+MS*i);
+    return {date:d.toISOString().slice(0,10),weekday:d.getUTCDay()};
+  });
+}
+function calendar(scope){
+  const before=range(scope.baselineWindow),after=range(scope.anomalyWindow);
+  if(!before||!after||before.at(-1).date>=after[0].date)return;
+  return {before,after};
+}
+const ratio=(a,b)=>b===0n?null:Number(a)/Number(b);
+const down=(a,b)=>b>0n&&100n*a<=85n*b;
+function measure(days,weeks,hasOrders,traffic,weekday=-1){
+  let baseU=0n,currentU=0n,bU=0n,aU=0n,bV=0n,aV=0n,bO=0n,aO=0n,gain=0n;
+  let stockDays=0,zeros=0,restocked=false;
+  for(const d of days){
+    if(d.weekday===weekday)continue;
+    baseU+=d.ref.u;currentU+=d.u;
+    if(d.zero){zeros++;continue}
+    if(zeros)restocked=true;
+    stockDays++;bU+=d.ref.u;aU+=d.u;
+    bV+=d.ref.v;aV+=d.v;
+    if(hasOrders){bO+=d.ref.o;aO+=d.o}
+    const missing=d.ref.v-d.v*weeks;
+    if(missing>0n)gain+=missing;
+  }
+  const drop=baseU-currentU*weeks,fall=drop>0n&&bU>aU*weeks;
+  const less=fall&&down(aV*weeks,bV);
+  const joint=less&&hasOrders&&aO>=10n&&bO>=20n*weeks&&down(aO*bV,bO*aV);
+  const trigger=less&&down(aU*bV,bU*aV);
+  const late=traffic&&fall&&zeros>0&&!restocked&&aV*weeks<bV&&
+    gain*aU>0n&&2n*gain*aU<drop*aV;
+  return {weekday,joint,late,trigger,stockDays,zeros,restocked,
+    drop:ratio(drop,weeks),gap:ratio(gain,weeks),extra:ratio(gain*aU,weeks*aV),
+    baseUnits:ratio(baseU,weeks),units:Number(currentU),
+    baseStockUnits:ratio(bU,weeks),stockUnits:Number(aU),
+    baseVisits:ratio(bV,weeks),visits:Number(aV),visitRatio:ratio(aV*weeks,bV),
+    yieldRatio:ratio(aU*bV,bU*aV),rateRatio:hasOrders?ratio(aO*bV,bO*aV):null,
+    baseOrders:hasOrders?ratio(bO,weeks):null,orders:hasOrders?Number(aO):null};
+}
+
+export function reviewDirection(report){
+  const direction=report?.ranking?.[0]?.cause;
+  if(report?.verification?.status!=='supported'||!primary.includes(direction))return {status:'other'};
+  const {diagnosisCase:scope,queriedMetrics:queries,observations:obs}=report;
+  const ids=['caseId','skuId','storeId'];
+  if(!scope||!ids.every(k=>text(scope[k]))||!Array.isArray(queries)||!Array.isArray(obs))return {status:'scope'};
+  const periods=calendar(scope);
+  if(!periods)return {status:'window'};
+  const {before,after}=periods;
+  const map=new Map([...before,...after].map(d=>[d.date,{}]));
+  for(const r of obs){
+    if(!r||!ids.every(k=>r[k]===scope[k])||!queries.includes(r.metric)||!map.has(r.observedDate))
+      return {status:'scope'};
+    const key=r.metric;
+    if(!Object.hasOwn(units,key))continue;
+    const item=map.get(r.observedDate);
+    const valid=r.status==='ok'&&r.unit===units[key]&&Number.isSafeInteger(r.value)&&r.value>=0&&
+      text(r.sourceUpdatedAt)&&Date.parse(r.sourceUpdatedAt)>=Date.parse(r.observedDate);
+    const equal=!Object.hasOwn(item,key)||item[key]===r.value;
+    item[key]=valid&&equal?r.value:null;
+  }
+  const all=[...before,...after];
+  const missing=key=>all.find(d=>map.get(d.date)[key]==null);
+  for(const metric of ['units_sold','visitors','stock_on_hand']){
+    if(!queries.includes(metric))return {status:'unread',metric};
+    const invalid=missing(metric);
+    if(invalid)return {status:'quality',metric,date:invalid.date};
+  }
+  const invalidOrder=missing('paid_orders');
+  const orders=!queries.includes('paid_orders')?'unread':invalidOrder?'incomplete':'ok';
+  const hasOrders=orders==='ok',weeks=BigInt(before.length/7);
+  const refs=Array.from({length:7},()=>({u:0n,v:0n,o:0n}));
+  const active=new Set(),days=[];
+  for(const {date,weekday} of all){
+    const {units_sold:amount,visitors,stock_on_hand:stock,paid_orders:count}=map.get(date);
+    if(!visitors)return {status:'visitors',date};
+    if(count!=null&&(count>amount||count>visitors||(count===0)!==(amount===0)))return {status:'inconsistent',date};
+    const base=date<=scope.baselineWindow.end;
+    if(!stock&&(base||amount!==0))return {status:'inventory',date};
+    const ref=refs[weekday],u=BigInt(amount),v=BigInt(visitors),o=hasOrders?BigInt(count):0n;
+    if(base){ref.v+=v;ref.u+=u;ref.o+=o}
+    else{
+      if(stock)active.add(weekday);
+      days.push({weekday,date,zero:stock===0,u,v,o,ref});
+    }
+  }
+  if(active.size!==7)return {status:'coverage',weekdays:active.size};
+  const score=weekday=>measure(days,weeks,hasOrders,direction==='traffic_decline',weekday);
+  const full=score(-1);
+  if(full.drop<=0)return {status:'no-decline'};
+  const checks=refs.map((_,i)=>score(i));
+  const votes={joint:checks.filter(c=>c.joint).length,late:checks.filter(c=>c.late).length};
+  const stable={joint:full.joint&&votes.joint>=6,late:full.late&&votes.late>=6};
+  const canAsk=orders==='unread'&&!stable.late;
+  return {status:'ready',direction,orders,...orders==='incomplete'&&{missingOrder:invalidOrder.date},
+    full,checks,votes,stable,canAsk,askOrders:canAsk&&full.trigger,
+    days:days.map(({weekday,date,zero,u,v,o,ref})=>({weekday,date,zero,
+      units:Number(u),visits:Number(v),orders:hasOrders?Number(o):null,baseUnits:ratio(ref.u,weeks),
+      baseVisits:ratio(ref.v,weeks),baseOrders:hasOrders?ratio(ref.o,weeks):null}))};
+}
+
+// Check self-consistency and the visible job. A file alone cannot authenticate
+// its issuer or reconstruct instructions the agent never executed.
+export function inspectReport(report,calculate,expected){
+  const valid=ok=>{if(!ok)throw Error('报告不完整或与当前任务不一致。请重新下载完整报告。')};
+  const label=v=>typeof v==='string'&&v.length<=256&&v.trim().length>0;
+  const isList=v=>Array.isArray(v)&&v.length<=30000;
+  const d=report?.diagnosisCase,s=report?.salesSummary;
+  valid(d?.schemaVersion===1&&s&&label(d.caseId)&&label(d.skuId)&&label(d.storeId));
+  const {ranking,verification,observations,queriedMetrics,runId,inputVersion,trace,outcome,evidence}=report;
+  valid(/^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(runId)&&
+    /^[0-9a-f]{64}$/.test(inputVersion)&&label(runId)&&label(inputVersion));
+  const day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().startsWith(x);
+  const {baselineWindow:b,anomalyWindow:a}=d;
+  for(const w of [b,a])valid(day(w?.start)&&day(w.end)&&w.start<=w.end);
+  valid(b.end<a.start);
+  if(expected){
+    valid(runId===expected.id&&inputVersion===expected.version&&d.storeId===expected.store&&
+      d.skuId===expected.sku&&outcome===expected.outcome&&b.start===expected.before?.start&&
+      b.end===expected.before.end&&a.start===expected.after?.start&&a.end===expected.after.end);
+  }
+  const causes=['stockout','traffic_decline','conversion_decline','price_or_promotion_change'];
+  valid(isList(ranking)&&ranking.length===4&&new Set(ranking.map(r=>r?.cause)).size===4&&
+    ranking.every(r=>r?.caseId===d.caseId&&causes.includes(r.cause)&&Number.isFinite(r.score)));
+  valid(verification?.caseId===d.caseId&&['supported','insufficient','contradicted','needs_data'].includes(verification.status));
+  const result=s.gap||s.changeRatio===null?'incomparable':verification.screening?.outcome==='normal'?'normal':
+    verification.timing?.outcome==='joint'?'joint':verification.status==='supported'?'investigate':'uncertain';
+  valid(result===outcome);
+  const fields=['units_sold','paid_orders','visitors','stock_on_hand','price','promotion_active'];
+  valid(isList(queriedMetrics)&&queriedMetrics.every(v=>fields.includes(v))&&
+    isList(trace)&&trace.at(-1)?.kind==='stop'&&trace.every((e,i)=>e?.step===i+1));
+  const actual=trace.filter(e=>e.kind==='tool_result').map(e=>e.metric);
+  if(actual.length===queriedMetrics.length+1&&verification.status==='insufficient'&&
+    verification.reason?.startsWith('补查 '+actual.at(-1)+' 失败'))actual.pop();
+  valid(JSON.stringify(actual)===JSON.stringify(queriedMetrics));
+  const queried=new Set(queriedMetrics);
+  const ids=new Set(),inside=(v,w)=>v>=w.start&&v<=w.end;
+  valid(isList(observations));
+  for(const row of observations){
+    valid(row&&row.caseId===d.caseId&&row.skuId===d.skuId&&row.storeId===d.storeId&&
+      label(row.observationId)&&!ids.has(row.observationId)&&queried.has(row.metric)&&
+      day(row.observedDate)&&(inside(row.observedDate,b)||inside(row.observedDate,a)));
+    ids.add(row.observationId);
+  }
+  valid(isList(evidence)&&evidence.every(e=>e?.caseId===d.caseId&&isList(e.observationIds)&&e.observationIds.every(id=>ids.has(id))));
+  if(result!=='investigate')return {status:'other'};
+  valid(verification.initialCause===undefined||verification.initialCause===ranking[0].cause);
+  // Match the evidence partition and signed score used by the current ranker.
+  // A complete report has each claim referenced exactly once, with its sign.
+  const weights=new Map(causes.map(c=>[c,0]));
+  const pending=new Map();
+  for(const e of evidence){
+    valid(label(e.evidenceId)&&!pending.has(e.evidenceId)&&weights.has(e.cause)&&
+      ['supports','contradicts'].includes(e.polarity)&&e.observationIds.length&&
+      new Set(e.observationIds).size===e.observationIds.length&&
+      [e.strength,e.quality,e.temporalMatch].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    pending.set(e.evidenceId,e);
+    const sign=e.polarity==='supports'?1:-1;
+    weights.set(e.cause,weights.get(e.cause)+sign*e.strength*e.quality*e.temporalMatch);
+  }
+  for(const [i,item] of ranking.entries()){
+    const previous=ranking[i-1];
+    valid(!previous||previous.score>item.score||previous.score===item.score&&
+      causes.indexOf(previous.cause)<causes.indexOf(item.cause));
+    valid(item.score===Number(weights.get(item.cause).toFixed(4)));
+    for(const [field,sign] of [['supportEvidenceIds','supports'],['contradictionEvidenceIds','contradicts']]){
+      valid(isList(item[field]));
+      for(const key of item[field]){
+        const e=pending.get(key);
+        valid(e?.cause===item.cause&&e.polarity===sign);
+        pending.delete(key);
+      }
+    }
+  }
+  valid(!pending.size&&ranking[0].supportEvidenceIds.length>0);
+  const review=calculate(report);
+  if(review.status==='ready'){
+    const same=(x,y)=>Number.isFinite(x)&&Math.abs(x-y)<=Math.max(1,Math.abs(y))*1e-10;
+    const {baseUnits,units}=review.full;
+    valid(s.baselineDays===1+(Date.parse(b.end)-Date.parse(b.start))/86400000&&s.anomalyDays===review.days.length);
+    valid(same(s.baselineDailyAverage,baseUnits/review.days.length)&&same(s.anomalyDailyAverage,units/review.days.length)&&
+      same(s.changeRatio,(units-baseUnits)/baseUnits));
+  }
+  return review;
+}
+
+(()=>{
+// Only daily item counts are compared. A recovered total cannot identify a causal effect.
+const dayLength=86400000;
+function dateMs(day){
+  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day.startsWith('0000'))return NaN;
+  const t=Date.parse(day);
+  return Number.isFinite(t)&&new Date(t).toISOString().startsWith(day)?t:NaN;
+}
+function dateKey(t){
+  if(!Number.isFinite(t)||t>Date.parse('9999-12-31'))throw Error('复查日期超出有效范围。');
+  return new Date(t).toISOString().slice(0,10);
+}
+function calendarDays(period){
+  const start=dateMs(period?.start),length=1+(dateMs(period?.end)-start)/dayLength;
+  if(!(length>0&&length<=56&&length%7===0))throw Error('对照期和观察期各需 1 至 8 个整周，请重选日期诊断。');
+  return Array.from({length},(_,i)=>dateKey(start+i*dayLength));
+}
+function readTime(value){
+  if(typeof value!=='string'||!Number.isFinite(dateMs(value.slice(0,10)))||
+      !/^.{10}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value))return NaN;
+  return Date.parse(value);
+}
+const count=value=>Number.isSafeInteger(value)&&value>=0;
+const sum=list=>list.reduce((x,y)=>x+y,0n);
+const weekday=date=>new Date(date).getUTCDay();
+
+// The caller checks the report envelope. Rebuild both windows instead of extrapolating
+// averages from only the dates that were available to the original screen.
+function reference(report){
+  const {diagnosisCase:scope,salesSummary:s,observations}=report;
+  const {storeId,skuId,caseId,baselineWindow,anomalyWindow}=scope;
+  const base=calendarDays(baselineWindow),low=calendarDays(anomalyWindow);
+  if(base.at(-1)>=low[0])throw Error('观察期必须晚于对照期。');
+  const days=new Set([...base,...low]),counts=new Map();
+  for(const r of observations){
+    if(r?.metric!=='units_sold')continue;
+    const day=r.observedDate,updated=readTime(r.sourceUpdatedAt);
+    if(r.storeId!==storeId||r.skuId!==skuId||r.caseId!==caseId||!days.has(day))
+      throw Error('原销量记录与商品或日期不符。');
+    if(r.status!=='ok'||r.unit!=='items'||!count(r.value)||
+      !(updated>=dateMs(day)&&readTime(r.fetchedAt)>=updated))
+      throw Error('原报告 '+day+' 的销量缺失、过期或格式不符，请先核实原日报。');
+    if(counts.has(day)&&counts.get(day)!==r.value)throw Error('原报告 '+day+' 销量冲突，请先核对来源。');
+    counts.set(day,r.value);
+  }
+  for(const date of days)if(!counts.has(date))throw Error('原报告缺少 '+date+' 的成交件数，请先补齐。');
+  const byDay=Array(7).fill(0n);
+  for(const date of base)byDay[weekday(date)]+=BigInt(counts.get(date));
+  const total=sum(byDay),recent=sum(low.map(date=>BigInt(counts.get(date))));
+  const scaled=total*BigInt(low.length),observed=recent*BigInt(base.length);
+  if(!total)throw Error('原对照期没有成交，无法复查下降幅度。');
+  if(observed*10n>scaled*9n||report.outcome==='normal')
+    throw Error('本次仅复查原观察期日均销量降幅达到 10% 的报告。');
+  if(!s||s.gap!==null||s.baselineDays!==base.length||s.anomalyDays!==low.length||
+    s.baselineDailyAverage!==Number(total)/base.length||s.anomalyDailyAverage!==Number(recent)/low.length||
+    s.changeRatio!==Number(observed-scaled)/Number(scaled)||report.outcome==='incomparable')
+    throw Error('原报告摘要与逐日销量不一致，请重新下载报告。');
+  return {storeId,skuId,baselineWindow,anomalyWindow,runId:report.runId,inputVersion:report.inputVersion,
+    synthetic:report.synthetic??null,counts,total,recent,byDay,weeks:base.length/7,priorDays:low.length,
+    first:dateKey(dateMs(low.at(-1))+dayLength)};
+}
+
+function recheckPeriod(ref,start){
+  const t=dateMs(start);
+  if(!(t>=dateMs(ref.first)))throw Error('请选择 '+ref.first+' 或之后的有效日期。');
+  return {start,end:dateKey(t+13*dayLength),skipped:(t-dateMs(ref.first))/dayLength};
+}
+
+function compareWeek(ref,days){
+  const missing=days.filter(x=>x.state==='missing').map(x=>x.day);
+  const unsettled=days.filter(x=>x.state==='later').map(x=>x.day);
+  const result={days,missing,unsettled,flips:[],unavailable:[],total:null,crossed:null,needed:null};
+  if(missing.length||unsettled.length)return result;
+  const scale=10n*BigInt(ref.weeks),line=9n*ref.total;
+  const n=sum(days.map(x=>x.value));
+  result.total=n;
+  result.crossed=scale*n>line;
+  result.needed=result.crossed?0n:line/scale+1n-n;
+  for(const x of days){
+    const remaining=ref.total-x.base;
+    x.without=remaining>0n?scale*(n-x.value)>9n*remaining:null;
+    if(x.without===null)result.unavailable.push(x.day);
+    else if(x.without!==result.crossed)result.flips.push(x.day);
+  }
+  return result;
+}
+function status(a,b){
+  if(a.crossed===null||b.crossed===null)return 'waiting';
+  if(!a.crossed)return b.crossed?'later':'below';
+  if(!b.crossed)return 'relapse';
+  if(a.flips.length||b.flips.length)return 'fragile';
+  if(a.unavailable.length||b.unavailable.length)return 'limited';
+  return 'steady';
+}
+function reviewSales(ref,counts,start,settled,today){
+  const period=recheckPeriod(ref,start);
+  if(!(dateMs(settled)<dateMs(today)))throw Error('请填写已完整结算的截止日，最晚到本机昨天。');
+  if(settled<start)throw Error('结算截止日不能早于复查起日。');
+  const list=Array.from({length:14},(_,i)=>{
+    const day=dateKey(dateMs(start)+dayLength*i),dow=weekday(day);
+    const value=day>settled?null:counts.get(day);
+    if(value!=null&&!count(value))throw Error('请检查 '+day+' 的成交件数。');
+    return {day,dow,base:ref.byDay[dow],state:day>settled?'later':value==null?'missing':'ok',
+      value:value==null?null:BigInt(value)};
+  });
+  const a=compareWeek(ref,list.slice(0,7)),b=compareWeek(ref,list.slice(7));
+  return {...period,settled,weeks:[a,b],status:status(a,b),
+    total:a.total===null||b.total===null?null:a.total+b.total};
+}
+
+
+
+
+
+
+
+function sizeLimit(n,kind){
+  const mb=kind==='report'?16:1;
+  if(!Number.isSafeInteger(n)||n<=0||n>mb*1024*1024)
+    throw Error('请选择非空、大小不超过 '+mb+' MiB 的'+(mb===1?'日报 CSV':'完整报告 JSON')+'。');
+}
+async function readMeasured(file,kind){
+  sizeLimit(file?.size,kind);
+  return fileText(file);
+}
+
+function readPrior(text,expected){
+  sizeLimit(new TextEncoder().encode(text).length,'report');
+  const r=parseUniqueJson(text);
+  const decl=r?.sourceDeclaration;
+  if(!decl||decl.authenticated!==false||![null,true,false].includes(decl.synthetic)||
+    decl.synthetic!==r.synthetic||!((typeof decl.provenance==='string'&&decl.provenance.trim())||decl.provenance===null)||
+    (decl.provenance??'unverified-user-json')!==r.provenance)
+    throw Error('请选单个商品的完整诊断报告 JSON。巡检文件请先打开再下载本商品报告。');
+  try{
+    inspectReport(r,reviewDirection,expected);
+    for(const row of r.observations){
+      if(row.schemaVersion!==1||typeof row.source!=='string'||!row.source.trim())throw Error();
+    }
+  }catch{throw Error('原报告不完整、数据不一致或与当前任务不符，请重新下载。')}
+  // The workbench serializes successful day counts as decimal integers.
+  // Check the original token too, before a rounded fraction could pass as an integer.
+  JSON.parse(text.replace(/^\uFEFF/,''),function(key,value,context){
+    if(key==='value'&&this?.metric==='units_sold'&&value!=null&&
+      (typeof context?.source!=='string'||!/^\d+$/.test(context.source)))
+      throw Error('请用新版浏览器打开系统导出的报告，销量必须是整数。');
+    return value;
+  });
+  return reference(r);
+}
+
+// dailyCsvScopes validates the bilingual header, field counts, and identifiers.
+// Only inspect the chosen SKU, and never keep unrelated records in the result.
+function readLater(text,ref){
+  sizeLimit(new TextEncoder().encode(text).length,'csv');
+  const groups=dailyCsvScopes(text);
+  if(!groups.some(g=>g.storeId===ref.storeId&&g.skuId===ref.skuId))
+    throw Error('日报未找到原报告的门店 ID 和商品 SKU，请检查这两列及前导 0。');
+  const [head,...rows]=parseCsv(text);
+  // Match the CSV importer's exact aliases. An unknown column such as "sto re_id"
+  // must not shadow the real store_id just because we ignore spaces in "门店 ID".
+  const aliases=new Set(['门店id','店铺id','storeid','商品sku','sku','skuid','日期','成交件数']);
+  const names=head.cells.map(v=>{
+    const key=v.trim().toLowerCase(),alias=key.replaceAll(' ','');
+    return aliases.has(alias)?alias:key;
+  });
+  const col=(...keys)=>names.findIndex(x=>keys.includes(x));
+  const store=col('门店id','店铺id','store_id','storeid'),sku=col('商品sku','sku','sku_id','skuid');
+  const date=col('日期','date'),units=col('成交件数','units_sold');
+  const counts=new Map();
+  let others=0,checked=0,end='';
+  for(const {line,cells} of rows){
+    if(cells[store]?.trim()!==ref.storeId||cells[sku]?.trim()!==ref.skuId){others++;continue}
+    const day=cells[date].trim(),v=cells[units].trim();
+    if(!/^\d{4}-\d\d-\d\d$/.test(day)||day.startsWith('0000')||!Number.isFinite(Date.parse(day))||
+      !new Date(day).toISOString().startsWith(day))throw Error('日报第 '+line+' 行日期无效，请用 YYYY-MM-DD。');
+    if(counts.has(day))throw Error('本商品 '+day+' 有多条销量，请先核实每个自然日的汇总。');
+    if(v&&(!/^\d+(?:\.0+)?$/.test(v)||!Number.isSafeInteger(Number(v))))
+      throw Error('日报第 '+line+' 行成交件数应为非负整数，未知请留空。');
+    const value=v===''?null:Number(v);
+    if(ref.counts.has(day)){
+      if(ref.counts.get(day)!==value)
+        throw Error('日报 '+day+' 与原报告的销量不一致。请核实口径或回到工作台重新诊断。');
+      checked++;
+    }
+    counts.set(day,value);
+    if(day>end)end=day;
+  }
+  if(end<ref.first)throw Error('请提供 '+ref.first+' 或之后的日报。');
+  return {counts,others,checked,end};
+}
+
+function coverageOf(data,start,end,settled){
+  let outside=0,blank=0,unsettled=0;
+  for(const [day,n] of data.counts){
+    if(day<start||day>end)outside++;
+    else if(day>settled)unsettled++;
+    else if(n===null)blank++;
+  }
+  return {outside,inside:data.counts.size-outside,blank,unsettled,others:data.others,checked:data.checked};
+}
+
+const psNum=n=>n.toLocaleString('zh-CN');
+const psMean=(total,days)=>(Number(total)/days).toLocaleString('zh-CN',{maximumFractionDigits:2});
+const psDay=date=>date.slice(5).replace('-','/');
+const psEl=(tag,text='',cls='')=>{
+  const node=document.createElement(tag);
+  if(text!=='')node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+};
+const psId=(node,key)=>{node.id='post-'+key;return node};
+const psAction=(key,text,action,cls='ps-button')=>{
+  const node=psId(psEl('button',text,cls),key);
+  node.type='button';node.onclick=action;return node;
+};
+const psVerdicts={
+  steady:['两周都在筛查线以上','依次去掉一天和对应的对照日，两周的判断都没变。记录本次结果，按计划核对下一周的日报。'],
+  fragile:['两周均过线，但判断受单日影响','下列日期会改变当周判断。请核实活动、大单或补录，并补看下一周。'],
+  limited:['两周均过线，对照过于集中','去掉部分日期后对照期没有成交。换用成交分布更完整的整周再查。'],
+  relapse:['首周过线，次周又回落','请核对第二周的库存、访客和活动记录。单看两周合计可能看不到回落。'],
+  later:['第二周才回到线以上','请再观察一周，确认回升能否延续。'],
+  below:['两周都仍在筛查线或以下','核对有无持续缺货或访客下降，再用最新日报重新诊断。'],
+  waiting:['两周尚未查齐','请按下方日期补齐成交件数或等待结算。已查齐的整周单独展示。']
+};
+const psNote='只看所选两周，不预测后续销量，也不能证明措施有效。复查不会自动办结。';
+const psDayState=x=>x.state==='later'?'待结算':x.state==='missing'?'缺报':psNum(x.value);
+const psDaily=x=>'周'+'日一二三四五六'[x.dow];
+const psOmit=(week,x)=>{
+  if(week.crossed===null)return '未查齐';
+  if(x.without===null)return '无对照';
+  return (x.without?'过线':'未过')+(x.without!==week.crossed?' · 改变':'');
+};
+function psWeekNote(ref,week){
+  const lines=[];
+  if(week.missing.length)lines.push('缺报日 '+week.missing.join('、')+'。');
+  if(week.unsettled.length)lines.push('待结算 '+week.unsettled.join('、')+'。');
+  for(const d of week.flips){
+    const x=week.days.find(row=>row.day===d);
+    lines.push('去掉 '+d+' 的 '+psNum(x.value)+' 件及对照期对应的'+psDaily(x)+
+      '，其余六天 '+psNum(week.total-x.value)+' 件，对照 '+psMean(ref.total-x.base,ref.weeks)+
+      ' 件，改为'+(x.without?'过线':'未过线')+'。');
+  }
+  for(const day of week.unavailable)lines.push('去掉 '+day+' 的对应星期后，对照件数为零，无法核对。');
+  if(week.crossed!==null&&!lines.length)lines.push('依次去掉一天和对应的对照日，7 次判断均未改变。');
+  return lines;
+}
+
+// Align the two scales. The axis starts at zero. The table below always carries exact values.
+function psBars(week,max){
+  const svg=(tag,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+    return node;
+  };
+  const chart=svg('svg',{viewBox:'0 0 336 108','aria-hidden':'true',class:'ps-bars'});
+  chart.append(svg('line',{x1:4,x2:332,y1:80,y2:80,stroke:'#c9d4e0'}));
+  const label=(v,x,y,cls)=>{
+    const s=svg('text',{x,y,'text-anchor':'middle',class:cls});s.textContent=v;
+    if(v.length>=5){s.setAttribute('textLength','42');s.setAttribute('lengthAdjust','spacingAndGlyphs')}
+    chart.append(s);
+  };
+  week.days.forEach((d,i)=>{
+    const h=58*Number(d.value??0n)/max,x=24+i*48;
+    const flip=week.flips.includes(d.day);
+    if(h)chart.append(svg('rect',{x:x-13,y:80-h,width:26,height:h,rx:3,fill:flip?'#b45309':'#3265ce'}));
+    let amount=psDayState(d);
+    if(amount.length>5)amount=Number(d.value).toLocaleString('zh-CN',{notation:'compact',maximumSignificantDigits:2});
+    label(amount,x,72-h,flip?'ps-mark':'ps-value');
+    label(psDay(d.day),x,100,'ps-label');
+  });
+  return chart;
+}
+function psWeek(ref,week,index,max){
+  const card=psEl('section','','ps-week');
+  const header=psEl('div','','ps-line'),crossed=week.crossed;
+  const status=crossed===null?'未齐':crossed?'过线':'未过线';
+  const changing=week.flips.length||week.unavailable.length;
+  header.append(psEl('h4','第'+(index+1)+'周 · '+psDay(week.days[0].day)+' – '+psDay(week.days[6].day)),
+    psEl('b',status,'ps-tag '+(crossed&&!changing?'ps-ok':'ps-watch')));
+  const qty=psEl('p','','ps-total');
+  if(crossed!==null){
+    qty.append(psEl('strong',psNum(week.total)+' 件'),psEl('span',crossed?'日均 '+psMean(week.total,7)+' 件':
+      '过线还差 '+psNum(week.needed)+' 件'));
+  }else qty.append(psEl('strong','已核实 '+week.days.filter(x=>x.state==='ok').length+' / 7 天'));
+  card.append(header,qty,psBars(week,max));
+  for(const line of psWeekNote(ref,week))card.append(psEl('p',line,changing?'ps-warning':'ps-note'));
+  return card;
+}
+function psEvidence(ref,review){
+  const details=psId(psEl('details'),'details');
+  details.append(psEl('summary','核对 14 天的成交与删日结果'));
+  const text='对照取原对照期内相同星期几的均值。去掉某天时，两边都去掉这个星期几。其余六天合计超过对应对照的 90% 才过线。';
+  details.append(psEl('p',text,'ps-note'));
+  const table=psEl('table'),head=table.createTHead().insertRow();
+  for(const title of ['复查日','对照均值','成交件数','去掉当天后'])head.append(psEl('th',title));
+  const body=table.createTBody();
+  for(const w of review.weeks)for(const x of w.days){
+    const tr=body.insertRow(),day=psEl('th',psDay(x.day)+' '+psDaily(x));
+    day.scope='row';
+    tr.append(day,psEl('td',psMean(x.base,ref.weeks)),psEl('td',psDayState(x)),psEl('td',psOmit(w,x)));
+    if(w.flips.includes(x.day))tr.className='ps-highlight';
+  }
+  details.append(table);
+  return details;
+}
+function psLine(ref){
+  const min=9n*ref.total/(10n*BigInt(ref.weeks))+1n;
+  return '原对照周均 '+psMean(ref.total,ref.weeks)+' 件，单周至少 '+psNum(min)+
+    ' 件才过线。下降正好 10% 仍在筛查范围内。';
+}
+function psSummary(ref,review,host){
+  const [title,copy]=psVerdicts[review.status];
+  const intro=psEl('div','','ps-line');
+  const heading=psEl('h3',title);heading.tabIndex=-1;
+  intro.append(heading,psAction('print','打印复查单',()=>window.print(),'ps-link'));
+  const panels=psEl('div','','ps-columns');
+  const max=Math.max(1,...review.weeks.flatMap(w=>w.days.map(x=>Number(x.value??0n))));
+  review.weeks.forEach((w,i)=>panels.append(psWeek(ref,w,i,max)));
+  const line=review.total===null?'':'两周合计 '+psNum(review.total)+' 件，日均 '+psMean(review.total,14)+' 件。';
+  const legend=review.weeks.some(w=>w.flips.length)?'橙色柱对应会改变判断的日期。':'';
+  host.dataset.status=review.status;
+  host.replaceChildren(intro,psEl('p',copy),psEl('p',psLine(ref)+' '+legend,'ps-note'),panels,
+    psEl('p',line+psNote,'ps-note'),psEvidence(ref,review));
+  host.hidden=false;
+  heading.focus({preventScroll:true});
+  host.scrollIntoView({block:'nearest'});
+}
+function psPaper(ref,review,label,receipt){
+  const paper=psId(psEl('article'),'paper');
+  const [title,copy]=psVerdicts[review.status];
+  const dates=w=>w.start+' 至 '+w.end;
+  paper.append(psEl('h1','后续销量复查 · '+label),psEl('h2',ref.storeId+' / '+ref.skuId),
+    psEl('p','对照期 '+dates(ref.baselineWindow)+'，日均 '+psMean(ref.total,ref.weeks*7)+' 件。观察期 '+
+      dates(ref.anomalyWindow)+'，日均 '+psMean(ref.recent,ref.priorDays)+' 件。'),
+    psEl('p',receipt+' 已确认结算至 '+review.settled+'。'),
+    psEl('p','任务 '+ref.runId+' · 输入版本 '+ref.inputVersion.slice(0,16)),
+    psEl('h2',title),psEl('p',copy+' '+psLine(ref)));
+  review.weeks.forEach((w,i)=>{
+    const note=w.crossed===null?'未查齐':psNum(w.total)+' 件，'+(w.crossed?'过线':'过线还差 '+psNum(w.needed)+' 件');
+    paper.append(psEl('p','第'+(i+1)+'周 '+note+'。'+psWeekNote(ref,w).join('')));
+  });
+  if(review.total!==null)paper.append(psEl('p','两周合计 '+psNum(review.total)+' 件，日均 '+psMean(review.total,14)+' 件。'));
+  const details=psEvidence(ref,review);
+  paper.append(details.querySelector('table'),details.querySelector('p'),psEl('strong',psNote+' 文件来源未经认证。'));
+  return paper;
+}
+
+// One instance per reader. Files and derived daily rows are never saved in the browser.
+function salesEditor(root,sample){
+  let token=0,ref=null,data=null,answer=null,mode='';
+  const el=psEl,key=psId,btn=psAction;
+  root.classList.add('ps-shell');
+  const live=key(el('p','','ps-alert'),'status');
+  live.setAttribute('role','status');live.setAttribute('aria-atomic','true');
+  function issue(copy=''){live.textContent=copy}
+  function file(id,kind,title,load){
+    const input=key(el('input'),id);
+    input.type='file';input.hidden=true;input.accept=kind;input.setAttribute('aria-label',title);
+    input.onchange=()=>{
+      const item=input.files?.[0];input.value='';
+      if(item)void load(item);
+    };
+    return input;
+  }
+  const first=file('report','.json','选择原报告 JSON',f=>begin('file',()=>readMeasured(f,'report')));
+  const later=file('daily','.csv','选择后续日报 CSV',f=>importDaily(f));
+  const welcome=key(el('section','','ps-card ps-welcome'),'intro');
+  const launch=el('div','','ps-actions');
+  launch.append(btn('choose','选择报告 JSON',()=>first.click(),'ps-button ps-primary'),
+    btn('demo','试用合成示例',()=>begin('demo',()=>sample.report)));
+  welcome.append(el('h3','已有一份销量下降的报告？'),
+    el('p','打开单个商品的完整报告，再选择同一商品的后续日报。服务重启后，也能用之前下载的文件复查。'),
+    launch,el('p','需要原对照期和观察期各有 1 至 8 个整周。文件仅在本页读取，关闭即清除。','ps-note'));
+  const scope=key(el('section','','ps-card ps-scope'),'scope');
+  const reset=btn('reset','更换报告',()=>{clear();launch.firstElementChild.focus()},'ps-link');
+  const product=el('h3'),source=el('span','','ps-tag');
+  const idLine=el('div','','ps-line'),what=el('div','','ps-title');
+  what.append(source,product);idLine.append(what,reset);
+  const period=el('div','','ps-periods'),more=el('details');
+  const identity=el('p','','ps-note');
+  more.append(el('summary','核对编号与来源'),identity);
+  scope.append(idLine,period,more);
+  const step=key(el('section','','ps-card ps-step'),'step');
+  const dailyHead=el('div','','ps-line'),heading=el('h3','选择后续日报');
+  const pick=btn('pick','选择日报 CSV',()=>later.click());
+  dailyHead.append(heading,pick);
+  const blank=key(el('a','下载四列空表','ps-download'),'template');
+  blank.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF门店 ID,商品 SKU,日期,成交件数\r\n');
+  blank.download='复查日报模板.csv';
+  const tips=el('p','','ps-note');
+  const controls=key(el('div','','ps-controls'),'controls');
+  const input=(id,title)=>{
+    const date=key(el('input'),id);date.type='date';date.autocomplete='off';
+    const label=el('label',title);label.append(date);
+    date.oninput=change;date.onchange=change;
+    return {date,label};
+  };
+  const a=input('start','复查起日'),b=input('settled','结算截止日');
+  const dates=el('div','','ps-dates');dates.append(a.label,b.label);
+  const coverage=key(el('p','','ps-note'),'coverage');
+  const verify=el('label','','ps-verify'),confirm=key(el('input'),'confirm');
+  confirm.type='checkbox';confirm.autocomplete='off';confirm.onchange=()=>{run.disabled=!confirm.checked;if(run.disabled)revoke()};
+  const agree=el('span');
+  verify.append(confirm,agree);
+  const run=btn('run','复查两周销量',commit,'ps-button ps-primary');
+  const bar=el('div','','ps-confirm');bar.append(verify,run);
+  controls.append(dates,coverage,bar);
+  step.append(dailyHead,tips,blank,controls);
+  const result=key(el('section','','ps-card ps-answer'),'result');
+  const foot=el('p','本机只读 · 不会提交经营数据、恢复历史任务或更新台账。','ps-foot');
+  root.replaceChildren(first,later,welcome,scope,step,live,result,foot);
+  const today=()=>{
+    const t=new Date();
+    return [t.getFullYear(),t.getMonth()+1,t.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+  };
+  const yesterday=()=>dateKey(dateMs(today())-dayLength);
+  function endPrint(){
+    if(document.getElementById('post-paper')){
+      document.getElementById('post-paper').remove();document.body.classList.remove('ps-printing');
+    }
+  }
+  function revoke(){
+    answer=null;result.hidden=true;result.removeAttribute('data-status');result.replaceChildren();endPrint();
+  }
+  function resetDaily(){
+    data=null;blank.hidden=false;controls.hidden=true;
+    a.date.value='';b.date.value='';coverage.textContent='';
+    confirm.checked=false;run.disabled=true;
+    heading.textContent='选择后续日报';pick.textContent='选择日报 CSV';pick.hidden=false;
+    revoke();
+  }
+  function clear(){
+    token++;mode='';ref=null;
+    first.value='';later.value='';resetDaily();blank.hidden=false;scope.hidden=true;step.hidden=true;welcome.hidden=false;
+    more.open=false;identity.textContent='';source.textContent='';product.textContent='';tips.textContent='';
+    period.replaceChildren();issue();
+  }
+  function label(){
+    if(mode==='demo')return '合成演练';
+    const kind=ref.synthetic===true?'合成数据':ref.synthetic===false?'自报经营数据':'性质未声明';
+    return (mode==='current'?'当前任务':'已存报告')+' · '+kind;
+  }
+  function showScope(){
+    welcome.hidden=true;scope.hidden=false;step.hidden=false;
+    source.textContent=label();product.textContent=ref.storeId+' / '+ref.skuId;
+    for(const [name,w,mean] of [['对照',ref.baselineWindow,psMean(ref.total,7*ref.weeks)],
+      ['观察',ref.anomalyWindow,psMean(ref.recent,ref.priorDays)]]){
+      const row=el('div');row.append(el('span',name+' '+w.start+' 至 '+w.end),el('b','日均 '+mean+' 件'));period.append(row);
+    }
+    identity.textContent='原任务 '+ref.runId+'。输入版本 '+ref.inputVersion+'。仅核对文件内容，来源未经认证。';
+    tips.textContent='选择含门店 ID、商品 SKU、日期、成交件数的 UTF-8 日报，最多 1 MiB。请提供 '+ref.first+' 或之后的记录。';
+  }
+  async function begin(type,load,expected){
+    clear();const ticket=token;
+    issue('正在核对原报告…');
+    try{
+      const text=await load();
+      if(ticket!==token)return;
+      ref=readPrior(text,expected);mode=type;showScope();issue();
+      if(type==='demo'){useDaily(sample.daily,true);pick.hidden=true}
+      if(!scope.hidden)scope.scrollIntoView({block:'nearest'});
+    }catch(error){
+      if(ticket!==token)return;
+      clear();issue(error instanceof Error?error.message:'报告读取失败，请重新选择。');
+    }
+  }
+  async function importDaily(file){
+    if(!ref||mode==='demo')return;
+    const ticket=++token;resetDaily();issue('正在核对商品与营业日期…');
+    try{
+      const text=await readMeasured(file,'csv');
+      if(ticket===token)useDaily(text,false);
+    }catch(error){
+      if(ticket!==token)return;
+      resetDaily();issue(error instanceof Error?error.message:'日报读取失败，请重新选择。');
+    }
+  }
+  function useDaily(text,example){
+    data=readLater(text,ref);blank.hidden=true;
+    controls.hidden=false;heading.textContent=example?'合成复查日报':'复查时段';
+    pick.textContent='更换日报';
+    tips.textContent=example?'示例按 2 月 15 日开始，试着把起日改到 2 月 22 日。':
+      '从起日算 14 天。按实际复查计划选日期，截止日只填已完整结算的日期，最晚到本机昨天。';
+    const limit=yesterday();
+    a.date.min=ref.first;a.date.max=limit;a.date.value=ref.first;
+    b.date.max=limit;b.date.value=data.end<limit?data.end:limit;
+    agree.textContent=example?'我了解这是合成演练，按所选日期复查。':
+      '已核实同一商品、件数口径与结算截止日。';
+    change();
+  }
+  function receipt(){
+    const x=recheckPeriod(ref,a.date.value),m=coverageOf(data,x.start,x.end,b.date.value);
+    const same=m.checked?'已核对 '+m.checked+' 天重叠销量':'无重叠日期，无法交叉核对';
+    return '使用 '+x.start+' 至 '+x.end+'，跳过 '+x.skipped+' 天。区间内 '+m.inside+
+      ' 行，区间外 '+m.outside+' 行。'+same+'。忽略其他商品或门店 '+m.others+' 行。';
+  }
+  function valid(){
+    if(!ref||!data)return false;
+    try{
+      const x=recheckPeriod(ref,a.date.value);
+      b.date.min=x.start;
+      if(x.start>yesterday())throw Error('尚未到复查日，最早可核实 '+ref.first+' 的结算销量。');
+      if(!b.date.value||b.date.value>yesterday()||b.date.value<x.start)
+        throw Error('截止日应从复查起日至本机昨天。请核实实际结算日期。');
+      if(x.start>data.end)throw Error('该商品最后一行早于复查起日，请选择较新的日报。');
+      coverage.textContent=receipt();issue();return true;
+    }catch(e){coverage.textContent='';issue(e.message);return false}
+  }
+  function change(){
+    revoke();run.disabled=true;confirm.checked=false;confirm.disabled=!valid();
+  }
+  function commit(){
+    if(!confirm.checked||!valid()){change();return}
+    revoke();
+    try{
+      const review=reviewSales(ref,data.counts,a.date.value,b.date.value,today());
+      answer={review,receipt:receipt(),label:label()};
+      psSummary(ref,review,result);
+    }catch(e){issue(e.message)}
+  }
+  function print(){
+    if(!answer||!ref||result.hidden)return;
+    endPrint();
+    const paper=psPaper(ref,answer.review,answer.label,answer.receipt);
+    document.body.append(paper);document.body.classList.add('ps-printing');
+  }
+  window.addEventListener('beforeprint',print);
+  window.addEventListener('afterprint',endPrint);
+  window.addEventListener('pagehide',clear);
+  clear();
+  return {clear,fromTask:(load,expected)=>begin('current',load,expected)};
+}
+
+salesEditor(document.getElementById("sales-review"),{"report":"{\"provenance\":\"栖木家居 · 合成练习\",\"synthetic\":true,\"diagnosisCase\":{\"schemaVersion\":1,\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"baselineWindow\":{\"start\":\"2026-02-01\",\"end\":\"2026-02-07\"},\"anomalyWindow\":{\"start\":\"2026-02-08\",\"end\":\"2026-02-14\"}},\"observations\":[{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-01\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-01\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-02\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-02\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-03\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-03\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-04\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-04\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-05\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-05\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-06\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-06\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-07\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-07\",\"metric\":\"units_sold\",\"value\":60,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-08\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-08\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-09\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-09\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-10\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-10\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-11\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-11\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-12\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-12\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-13\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-13\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:units_sold:2026-02-14\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-14\",\"metric\":\"units_sold\",\"value\":46,\"unit\":\"items\",\"source\":\"栖木家居 · 合成练习:units_sold\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-01\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-02\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-03\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-04\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-05\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-06\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-07\",\"metric\":\"visitors\",\"value\":768,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-08\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-09\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-10\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-11\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-12\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-13\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"},{\"schemaVersion\":1,\"observationId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"storeId\":\"栖木家居（合成）\",\"skuId\":\"保温壶-02\",\"observedDate\":\"2026-02-14\",\"metric\":\"visitors\",\"value\":592,\"unit\":\"visitors\",\"source\":\"栖木家居 · 合成练习:visitors\",\"sourceUpdatedAt\":\"2026-02-16T00:00:00.000Z\",\"fetchedAt\":\"2026-02-16T01:00:00.000Z\",\"status\":\"ok\"}],\"evidence\":[{\"evidenceId\":\"ev-traffic_decline-1\",\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"traffic_decline\",\"observationIds\":[\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13\",\"csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\"],\"polarity\":\"supports\",\"strength\":0.5729166666666666,\"quality\":1,\"temporalMatch\":1,\"eventDay\":\"2026-02-08\",\"salesDropDay\":\"2026-02-08\",\"explanation\":\"异常期访客数较基线期下降\"}],\"ranking\":[{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"traffic_decline\",\"score\":0.5729,\"supportEvidenceIds\":[\"ev-traffic_decline-1\"],\"contradictionEvidenceIds\":[],\"missingMetrics\":[]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"stockout\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"stock_on_hand\"]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"conversion_decline\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"paid_orders\"]},{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"cause\":\"price_or_promotion_change\",\"score\":0,\"supportEvidenceIds\":[],\"contradictionEvidenceIds\":[],\"missingMetrics\":[\"price\",\"promotion_active\"]}],\"verification\":{\"caseId\":\"csv-f7f6e42ec885cead55f5b8c48413e1ad\",\"status\":\"supported\",\"reason\":\"现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},\"salesSummary\":{\"baselineDays\":7,\"anomalyDays\":7,\"gap\":null,\"baselineDailyAverage\":60,\"anomalyDailyAverage\":46,\"changeRatio\":-0.23333333333333334},\"queriedMetrics\":[\"units_sold\",\"visitors\"],\"trace\":[{\"step\":1,\"kind\":\"schedule\",\"detail\":\"调度任务：sales、traffic\"},{\"step\":2,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"units_sold\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":3,\"kind\":\"tool_decision\",\"detail\":\"核验通过，使用索引读取同一快照\",\"metric\":\"visitors\",\"decision\":\"execute\",\"route\":{\"kind\":\"index\",\"cost\":15,\"fallback\":false}},{\"step\":4,\"kind\":\"tool_result\",\"detail\":\"get_sku_sales 返回 14 条逐日记录\",\"metric\":\"units_sold\"},{\"step\":5,\"kind\":\"tool_result\",\"detail\":\"get_sku_traffic 返回 14 条逐日记录\",\"metric\":\"visitors\"},{\"step\":6,\"kind\":\"schedule\",\"detail\":\"调度任务：rank\"},{\"step\":7,\"kind\":\"rank\",\"detail\":\"对 4 个候选原因排序\"},{\"step\":8,\"kind\":\"schedule\",\"detail\":\"调度任务：verify\"},{\"step\":9,\"kind\":\"verify\",\"detail\":\"supported: 现有证据支持将流量下降列为优先排查的可能原因；排序分数不是因果概率\"},{\"step\":10,\"kind\":\"context\",\"detail\":\"问答保留 1 份全文、0 份摘要，省略 0 项。逐条正文计数 478/1024 Token。\"},{\"step\":11,\"kind\":\"stop\",\"detail\":\"诊断结束，共完成 2 次指标查询\"}],\"context\":{\"items\":[{\"id\":\"ev-traffic_decline-1\",\"category\":\"traffic_change\",\"mode\":\"full\",\"text\":\"异常期访客数较基线期下降 Evidence IDs: csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-01, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-02, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-03, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-04, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-05, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-06, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-07, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-08, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-09, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-10, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-11, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-12, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-13, csv-f7f6e42ec885cead55f5b8c48413e1ad:visitors:2026-02-14\",\"estimatedTokens\":478}],\"omittedIds\":[],\"estimatedTokens\":478},\"contextBudgetTokens\":1024,\"tokenAccounting\":\"provided-counter\",\"recommendation\":\"当前证据较支持“访客流量下降”这一假设。优先核对渠道访客变化、投放记录和商品曝光。结论仍需业务复核。\",\"repairRounds\":0,\"inputVersion\":\"3a8df3d30a0482dd74e81508ca28ff27292a7ff742a58e7f95ca4306444933f3\",\"sourceDeclaration\":{\"synthetic\":true,\"provenance\":\"栖木家居 · 合成练习\",\"authenticated\":false},\"outcome\":\"investigate\",\"figures\":{\"visitors\":{\"state\":\"available\",\"before\":{\"days\":7,\"total\":7,\"value\":768},\"after\":{\"days\":7,\"total\":7,\"value\":592},\"changeRatio\":-0.22916666666666663,\"citations\":[\"ev-traffic_decline-1\"]},\"price\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"conversion\":{\"state\":\"not_read\",\"before\":{\"days\":0,\"total\":7,\"value\":null},\"after\":{\"days\":0,\"total\":7,\"value\":null},\"changeRatio\":null,\"citations\":[]},\"stock\":{\"state\":\"not_read\",\"days\":0,\"total\":7,\"zeroDays\":null,\"first\":null,\"citations\":[]}},\"sensitivity\":{\"level\":\"stable\",\"triggered\":true,\"threshold\":0.1,\"checked\":14,\"unavailable\":0,\"flipCount\":0,\"minRatio\":-0.23333333333333334,\"maxRatio\":-0.23333333333333334,\"examples\":[],\"changeNeeded\":57,\"headline\":\"逐日复核后，门槛判断保持一致\",\"displayPercent\":\"23.3%\",\"detail\":\"每次排除一个有销量记录的日期，保留原日期范围。可比较的 14 次中，0 次改变了是否达到 10% 降幅的判断。\",\"margin\":\"在有效日期不变的情况下，观察期总销量再多 57 件，降幅才会低于 10%。\",\"action\":\"\",\"caveat\":\"这项检查只评估降幅对单日数据的敏感程度，原始销量与归因证据均保留。\"},\"weekdays\":{\"rawTriggered\":true,\"threshold\":0.1,\"days\":[{\"label\":\"周一\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周二\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周三\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周四\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周五\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周六\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true},{\"label\":\"周日\",\"baselineDays\":1,\"anomalyDays\":1,\"baselineMean\":60,\"anomalyMean\":46,\"common\":true}],\"shared\":7,\"excluded\":[0,0],\"thin\":true,\"level\":\"stable\",\"headline\":\"换用四种星期构成，判断一致\",\"alternatives\":[{\"key\":\"baseline\",\"label\":\"按对照期天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"anomaly\",\"label\":\"按观察期天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"equal\",\"label\":\"共同星期等权\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"},{\"key\":\"overlap\",\"label\":\"按两期较少天数\",\"ratio\":-0.23333333333333334,\"triggered\":true,\"text\":\"下降 23.3%\"}],\"minimum\":-0.23333333333333334,\"maximum\":-0.23333333333333334,\"changed\":0,\"explanation\":\"按有记录的日期，降幅达到 10%。4 种可比构成均与原判断一致。部分星期仅有一天记录。\",\"action\":\"建议增加可比较的星期样本。\"},\"completion\":null,\"runId\":\"run-37292fa2-0aa6-4311-a813-5c742765456e\"}","daily":"门店 ID,商品 SKU,日期,成交件数\n栖木家居（合成）,保温壶-02,2026-02-14,46\n栖木家居（合成）,保温壶-02,2026-02-15,46\n栖木家居（合成）,保温壶-02,2026-02-16,46\n栖木家居（合成）,保温壶-02,2026-02-17,46\n栖木家居（合成）,保温壶-02,2026-02-18,108\n栖木家居（合成）,保温壶-02,2026-02-19,46\n栖木家居（合成）,保温壶-02,2026-02-20,46\n栖木家居（合成）,保温壶-02,2026-02-21,46\n栖木家居（合成）,保温壶-02,2026-02-22,56\n栖木家居（合成）,保温壶-02,2026-02-23,57\n栖木家居（合成）,保温壶-02,2026-02-24,58\n栖木家居（合成）,保温壶-02,2026-02-25,56\n栖木家居（合成）,保温壶-02,2026-02-26,57\n栖木家居（合成）,保温壶-02,2026-02-27,55\n栖木家居（合成）,保温壶-02,2026-02-28,58\n栖木家居（合成）,保温壶-02,2026-03-01,59\n栖木家居（合成）,保温壶-02,2026-03-02,60\n栖木家居（合成）,保温壶-02,2026-03-03,59\n栖木家居（合成）,保温壶-02,2026-03-04,60\n栖木家居（合成）,保温壶-02,2026-03-05,61\n栖木家居（合成）,保温壶-02,2026-03-06,60\n栖木家居（合成）,保温壶-02,2026-03-07,60\n栖木家居（合成）,晨光杯-01,2026-02-18,40\n"});
+})();</script>
+</body>
+</html>

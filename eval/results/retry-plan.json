@@ -1,0 +1,73 @@
+{
+  "source": "c69aba836cd7c15f9e744b19c9adff240c465501a0befccbe2632c608cf1fead",
+  "files": {
+    "package-lock.json": "13a68826daea963bd00ffc63160124ca7108c4aaaf4a2eaf191cc1c3a53e2dba",
+    "scripts/retry-study.ts": "808cd3a20dde17dee2b02e63c7cf5196f48c558411251a69b27340ea9cab5350",
+    "scripts/grouped-routing.ts": "088f50dc4c6407564b6ced6c6e8a0bb86abfa928c539d66456e3ee3f8ccbc1ba",
+    "scripts/paired-routing-study.ts": "563bdb030a9f8edda4d5a96f2cbfcddf7d45c451aa04e7239e9b7f4ab9b7e21d",
+    "e2e/retry-budget.test.ts": "685de93b7e2fee20e5851881d976e003bad184b1e3405dda1e07242792e2d14a",
+    "specs/006-retry-budget/spec.md": "e762802a8198bc4f05b4c1dd6e306adb729f6a36db5a3146a8147c39d6781577",
+    "specs/006-retry-budget/design.md": "cae85e1b3c952c7c0deaff5493c4566856a3618b546077555b8d7150fa826acf",
+    "specs/006-retry-budget/experiment.md": "acd4077ba8fcc8adc74987ea3c02cb772dc589775daf554c921bd845f0a23dd2",
+    "scripts/retry-budget/choice.js": "fbfc34a5f3172ae787f83a90f5014f6933fe85a25a0ba8bed03e4f063479dd10",
+    "scripts/retry-budget/recommend.ts": "c1f622b0d0d36a825595519abda6aaf3cae7b4795a1f86802b60661b562bb562",
+    "scripts/retry-budget/sample.ts": "29802691408fbf15e2bd40147162930fbd6e629e12b98f710d51be1feec8c4c1",
+    "scripts/retry-budget/score.ts": "d91ba53c5293350e22be9f1f3ffe17b754f440a911f8e24098ffbcba3d58ee7e",
+    "scripts/retry-budget/judge.ts": "54d8f7fecfa5dccb7ade8ab07db5f1d7c20c0488f078291a355807feb5ec20ad",
+    "test/retry-budget.test.ts": "dab8decc595cd5bdb1165fac7dab41015c95a48c954fe94054c3657b31ea646d",
+    "test/retry-sample.test.ts": "46635c81d9153cc4fdb1f437126f1a8011576a0dd3ad92bf00a8c682f345f185",
+    "test/retry-score.test.ts": "587766f8b9dc7ff652c135ed1dda42d82c086b5a8e318cc187ca8e6e6c24f77d",
+    "test/retry-judge.test.ts": "ee5c8ba75f7436cfa1a98ccf50a98b64c25216b60bb52437b1d134014f282599",
+    "test/retry-store.test.ts": "f72dc0f2eb986df25626040c5edcba2561747824de587aa13d7d369c431b7f65"
+  },
+  "schedules": {
+    "development": {
+      "n": 64,
+      "seed": 681703
+    },
+    "confirmation": {
+      "n": 320,
+      "seed": 892903
+    }
+  },
+  "states": [
+    "independent",
+    "quarter",
+    "half",
+    "threeQuarters",
+    "common",
+    "wrong",
+    "estimates",
+    "withdraw",
+    "price",
+    "missing"
+  ],
+  "strategies": [
+    "reference",
+    "conservative",
+    "average",
+    "half",
+    "single",
+    "balanced",
+    "previousRetry",
+    "previousBoth",
+    "oracle"
+  ],
+  "limits": [
+    "reference",
+    "conservative",
+    "average",
+    "half",
+    "single",
+    "balanced"
+  ],
+  "slots": 64,
+  "legacy": {
+    "seed": 20261227,
+    "n": 96,
+    "size": 48
+  },
+  "repeats": 2000,
+  "seed": 843107,
+  "storage": "Each string under methods names identical values in the same record. First occurrence is always complete."
+}

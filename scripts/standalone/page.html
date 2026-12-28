@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; worker-src blob:; object-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'; style-src 'sha256-%%CSS_HASH%%'; script-src 'sha256-%%JS_HASH%%'">
+<title>商流诊断 · 离线工作台</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<header class="top"><div class="wrap row">
+  <div class="brand"><i aria-hidden="true"></i>商流诊断 <span>离线工作台</span></div>
+  <div class="tools"><span class="local">
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>
+    仅在本机处理</span>
+    <button class="plain" id="clear" hidden>清空并返回</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <noscript>请使用支持本地 JavaScript 的现代浏览器打开本文件。</noscript>
+  <p id="unsupported" class="problem" role="alert" hidden>浏览器不支持本地计算。请下载这个文件，用最新版 Chrome 或 Edge 在本机打开，或改用项目里的服务版。</p>
+  <p id="error" class="problem" role="alert" tabindex="-1" hidden></p>
+  <input type="file" accept=".csv,.json" id="input-file" aria-label="选择原始 CSV 日报或输入 JSON" hidden>
+  <input type="file" accept=".json" id="saved-file" aria-label="选择已保存的单品报告" hidden>
+  <input type="file" accept=".json" id="pair-file" aria-label="选择两版对照文件" hidden>
+  <input type="file" accept=".json" id="match-file" aria-label="选择原始输入核对版本" hidden>
+  <section id="home" aria-labelledby="hero-heading">
+    <div class="split">
+      <div class="start">
+        <div class="kicker">单店商品分析</div>
+        <h1 id="hero-heading" tabindex="-1">这件商品，<br>为什么卖少了？</h1>
+        <p class="lead">对比两段销量，找出哪些变化在先。再用每日记录核对原因和反证。</p>
+        <div class="entry">
+          <button id="open-input" class="primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>导入日报
+          </button>
+          <button id="open-saved">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 2h9v3M3 18l3-7h16l-3 8H3z"/></svg>打开已存报告
+          </button>
+        </div>
+        <p class="muted">日报限 1 MiB，单品报告限 16 MiB。</p>
+        <button class="plain" id="open-pair">打开两版对照 <span aria-hidden="true">→</span></button>
+      </div>
+      <article class="preview">
+        <div class="row"><span class="tag">合成示例 02</span><span>5 月 21 日至 6 月 10 日</span></div>
+        <h2>销量先跌，还是库存先空？</h2>
+        <div id="example-chart"></div>
+        <div class="annotations">
+          <p><b>5 月 28 日</b>卖出 59 件，库存还有 96 件</p>
+          <p><b>6 月 1 日</b>首次记录到零库存</p>
+        </div>
+        <button id="example2">运行这个示例 <span aria-hidden="true">→</span></button>
+        <div class="other-examples" aria-label="其他合成示例">
+          <button id="example4" class="plain">证据不足时</button>
+          <button id="example-gap" class="plain">补查一天的价格</button>
+          <button id="example-stock" class="plain">补回六天库存</button>
+        </div>
+      </article>
+    </div>
+    <details id="tips"><summary>第一次导入，需要准备什么？</summary>
+      <div class="guide">
+        <div><b>导入自己的日报</b><p>UTF-8 编码。至少提供日期和成交件数，建议包含访客数、支付订单数、可售库存、商品价格和促销标记。可以多款一起导入，再选择一款诊断。</p>
+        <button id="template" class="plain">下载 CSV 空表</button></div>
+        <div><b>选好两个时段</b><p>对照期在前，观察期在后。建议各取完整周。填实际的更新时间和导出时间。缺失留空，确认没有成交才填 0。</p></div>
+        <div><b>继续昨天的核对</b><p>选择单品报告 JSON 继续提问。需比较补查前后时，请用「打开两版对照」选择已保存的对照文件，限 35 MiB。带有多款商品的巡检档案，请先在巡检复核页取回单品报告。</p></div>
+      </div>
+    </details>
+  </section>
+  <section id="busy" class="panel" aria-labelledby="progress-title" hidden>
+    <h2 id="progress-title" tabindex="-1">正在核对资料</h2>
+    <progress aria-label="计算中"></progress>
+    <p id="progress" role="status"></p><button id="cancel">取消并返回</button>
+  </section>
+  <section id="sheet" class="panel" aria-labelledby="sheet-heading" hidden>
+    <div class="row"><h1 id="sheet-heading" tabindex="-1">选择商品和时间</h1><span class="tag" id="group-count"></span></div>
+    <label id="choose-product">报表中的商品<select id="product"></select></label>
+    <form id="sheet-fields" autocomplete="off" hidden>
+      <div class="form-pair">
+        <label>门店 ID<input id="store" required maxlength="256"></label>
+        <label>商品 SKU<input id="sku" required maxlength="256"></label>
+      </div>
+      <p id="range" class="notice"></p>
+      <div class="form-pair dates">
+        <label>对照期开始<input id="before-start" type="date" required></label>
+        <label>对照期结束<input id="before-end" type="date" required></label>
+        <label>观察期开始<input id="after-start" type="date" required></label>
+        <label>观察期结束<input id="after-end" type="date" required></label>
+      </div>
+      <p class="muted">仅分析两个时段内的记录。选择前请确认日期、门店和商品口径一致。</p>
+      <div class="form-pair">
+        <label>来源名称<input id="source" required maxlength="128" placeholder="如门店营业日报"></label>
+        <label>数据性质<select id="nature" required>
+          <option value="">请选择性质</option><option value="business">经营数据</option>
+          <option value="synthetic">合成练习</option><option value="unverified">暂不声明</option>
+        </select></label>
+        <label>来源最后更新<input type="datetime-local" id="updated" required></label>
+        <label>报表导出<input type="datetime-local" id="fetched" required></label>
+      </div>
+      <p id="timezone" class="muted"></p>
+      <button type="submit" id="preview-csv" class="primary">核对日报</button>
+    </form>
+  </section>
+  <section id="confirm" class="panel" aria-labelledby="confirm-heading" hidden>
+    <div class="row"><h1 id="confirm-heading" tabindex="-1">启动前核对</h1><span id="nature-tag" class="tag"></span></div>
+    <div id="confirmation"></div>
+    <div class="row actionbar"><button class="primary" id="run">确认并启动诊断</button>
+      <span class="muted">不会改价、补货或登记跟进。</span></div>
+  </section>
+  <section id="report" aria-labelledby="report-title" hidden>
+    <div class="row report-head">
+      <div><div class="kicker" id="edition"></div><h1 id="report-title" tabindex="-1">商品诊断</h1></div>
+      <div class="tools">
+        <button id="download-input">导出原件</button><button id="download-report" class="primary">保存报告</button>
+        <button id="print">打印摘要</button>
+      </div>
+    </div>
+    <p id="origin"></p>
+    <div class="attachment" id="match" hidden>
+      <button id="compare" class="plain">用原始输入核对</button><span class="muted">匹配后可补查缺报日期。</span><span id="binding" role="status"></span>
+    </div>
+    <section id="delta" class="notice" hidden aria-label="本页补查前后"><div id="delta-body"></div>
+      <div class="pair-controls">
+        <div class="prior-links"><button id="save-pair">保存两版对照</button><button id="previous-input" class="plain">下载上版原件</button><button id="previous-report" class="plain">下载上版报告</button></div>
+        <p class="muted" id="pair-note">对照文件含两版完整原件和报告，可能包含未查询资料。文件未加密，请妥善保管。</p>
+        <p id="pair-status" role="status"></p>
+      </div>
+    </section>
+    <div class="row result-nav"><button class="plain" id="to-chat">追问这份报告 ↓</button><button class="plain" id="to-proof">查看证据 ↓</button></div>
+    <div class="results">
+      <div class="analysis">
+        <section class="panel primary-result">
+          <div id="verdict"></div>
+          <button id="start-update" class="plain" hidden>核对并补充缺报日期 <span aria-hidden="true">→</span></button>
+          <div id="summary"></div>
+          <div id="trend"></div>
+          <p id="focus-day" class="muted"></p>
+        </section>
+        <section id="evidence" class="panel">
+          <h2 id="proof-heading" tabindex="-1">判断依据</h2>
+          <div id="facts"></div>
+          <details id="ranking"><summary>比较候选原因</summary><div id="rank-content"></div></details>
+        </section>
+        <details class="panel" id="metrics"><summary>经营指标与逐日记录</summary><div id="metric-content"></div></details>
+        <details class="panel" id="operations">
+          <summary>本次运行记录</summary><div id="ops-content"></div>
+          %%WALK%%
+          <details id="meter">
+            <summary>试算问答证据的篇幅</summary>
+            <p class="muted">在当前可见证据中试选。只计算逐条正文，不改变本次诊断和问答。</p>
+            <p id="meter-info" role="status"></p>
+            <button type="button" id="meter-retry" hidden>重新试算</button>
+            <section hidden id="meter-panel" aria-label="两种计算方式对照">
+              <label class="row" for="meter-choice">正文预算<select id="meter-choice"></select></label>
+              <div class="compare-meter" aria-live="polite"><div id="meter-old"></div><div id="meter-new"></div></div>
+              <h3>按句核算后保留的证据</h3>
+              <div id="meter-facts"></div>
+              <p class="muted">已知解释按 cl100k_base 逐句计数。带记录编号的全文和未知句子使用保守上界，不含提示词与历史。资料不发给外部模型。</p>
+            </section>
+          </details>
+        </details>
+      </div>
+      <aside id="chat" class="panel" aria-labelledby="chat-title">
+        <h2 id="chat-title">追问这份报告</h2>
+        <p class="muted">只查已读数据，不接外部模型。</p>
+        <div id="answers" role="log" aria-label="本次追问" aria-live="polite"></div>
+        <div class="quick" id="quick"></div>
+        <div id="topic-row" class="row" hidden><span id="topic"></span><button class="plain" id="end-topic">结束话题</button></div>
+        <form id="ask" autocomplete="off">
+          <label for="question" class="sr-only">提问</label>
+          <textarea maxlength="2000" required rows="2" id="question" placeholder="例如，缺货是首因吗？"></textarea>
+          <div class="row"><span class="muted">回车发送</span><button class="primary" type="submit" id="send">发送</button></div>
+        </form>
+        <p id="chat-status" class="muted" role="status"></p>
+      </aside>
+    </div>
+    <footer class="form-end"><span id="identity"></span><p>来源由提供者声明。评分用于排查顺序，无法证明因果。请妥善保管含经营数据的文件。</p></footer>
+  </section>
+</main>
+<dialog id="update" aria-labelledby="update-title">
+  <div class="row" id="update-head"><h2 id="update-title" tabindex="-1" autofocus>补充已核实的数据</h2>
+    <button id="cancel-update">取消</button></div>
+  <p id="update-scope" class="muted"></p>
+  <div id="update-note" role="status"></div>
+  <details id="stock-review" hidden>
+    <summary id="stock-toggle">先核哪一天库存？</summary>
+    <p id="stock-scope" class="muted"></p>
+    <div id="stock-controls" hidden>
+      <p>试算缺报日期的日结库存。只区分零库存与有货，其他已读指标保持不变。</p>
+      <p class="muted">各组合等权，不代表概率。未证实比原清单更省时。试算标记不带入补录表。</p>
+      <button id="stock-run" type="button">试算核对顺序</button>
+      <div id="stock-running" hidden>
+        <span role="status">正在逐一复算库存组合…</span>
+        <button type="button" id="stock-stop" class="plain">停止试算</button>
+      </div>
+      <p id="stock-status" role="status"></p>
+      <div id="stock-output" hidden>
+        <div id="stock-result" tabindex="-1" role="status"></div>
+        <ul id="stock-actions"></ul><p id="stock-options"></p>
+        <details id="stock-strategy">
+          <summary id="stock-why">为什么先核这天？</summary>
+          <p>先核指定日，之后可根据答案换顺序。把剩余组合的核对总天数除以组合数，取平均最小的一天。同分先看最长路径，再看日期先后。</p>
+          <ul id="stock-paths"></ul>
+        </details>
+        <p class="muted">标记已核对的日期，也可以试选不同情况。这里只做比较。</p>
+        <div id="stock-flags"></div>
+        <div class="daily-actions">
+          <button type="button" id="stock-jump">到这天填实际件数 ↓</button>
+          <button type="button" class="plain" id="stock-back">查看本次试算 ↑</button>
+          <button type="button" class="plain" id="stock-reset">清空试算标记</button>
+        </div>
+      </div>
+    </div>
+  </details>
+  <form id="update-form" hidden autocomplete="off">
+    <button type="button" id="fill-update" class="plain" hidden>填入合成示例值 415 元</button>
+    <section id="daily-area" aria-label="批量核对日报" hidden>
+      <input type="file" accept=".csv" id="daily-file" aria-label="选择核实日报" hidden>
+      <div class="daily-actions">
+        <button type="button" id="daily-choose">用另一张日报核对</button>
+        <button type="button" id="daily-demo" class="plain" hidden>试用核实表</button>
+        <button type="button" id="daily-export" class="plain" hidden>下载练习 CSV</button>
+      </div>
+      <p class="muted">CSV 限 1 MiB，需门店 ID、商品 SKU、日期和要补的指标。可只交库存表。</p>
+      <p id="daily-status" role="status" tabindex="-1"></p>
+      <div hidden id="daily-result">
+        <div id="daily-summary"></div><div id="daily-table" role="region" aria-label="本次可带入的原表记录" tabindex="0"></div>
+        <div class="daily-actions"><button type="button" id="daily-transfer" class="primary">带入表单</button>
+          <button type="button" id="daily-dismiss" class="plain">关闭核对结果</button></div>
+      </div>
+      <div id="daily-filled" hidden>
+        <p id="daily-badge"></p>
+        <div class="daily-actions">
+          <button type="button" id="daily-to-source" class="plain">核对来源和时间 ↓</button>
+          <button type="button" id="daily-undo" class="plain">撤销带入</button>
+        </div>
+      </div>
+    </section>
+    <div id="update-slots"></div>
+    <label>补查来源<input id="update-source" maxlength="128" required placeholder="如门店价格周报"></label>
+    <div class="form-pair">
+      <label>来源最后更新<input id="update-time" type="datetime-local" step="1" required></label>
+      <label>获取时间<input id="update-fetched" type="datetime-local" step="1" required></label>
+    </div>
+    <p id="update-zone" class="muted"></p>
+    <button id="preview-update" type="submit">预览本次补查</button>
+  </form>
+  <p id="update-error" class="problem" role="alert" hidden tabindex="-1"></p>
+  <div id="update-preview" hidden>
+    <h3 tabindex="-1" id="update-confirm-title">确认后重新诊断</h3>
+    <div id="update-details"></div>
+    <p>原报告会保留。新结果只在本页生效，其他窗口不会同步更新。</p>
+    <button id="confirm-update" class="primary">确认并重新诊断</button>
+  </div>
+  <div id="update-busy" hidden><progress aria-label="正在重新诊断"></progress><p id="update-progress" role="status"></p></div>
+</dialog>
+<dialog id="proof" aria-labelledby="proof-title">
+  <div class="row"><h2 id="proof-title">核对引用</h2><button id="close-proof">关闭</button></div>
+  <p id="proof-text"></p><p id="proof-scope" class="muted"></p>
+  <div id="rows"></div><div class="row" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+</dialog>
+<footer class="wrap foot"><span>关闭或刷新会清空本页，离开前请先保存报告。</span><span>本地规则问答 · 无需连接服务</span></footer>
+<script>%%JS%%</script>
+</body>
+</html>

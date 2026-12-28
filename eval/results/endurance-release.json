@@ -1,0 +1,983 @@
+{
+  "synthetic": true,
+  "scope": "six bundled development inputs replayed against one local HTTP process",
+  "node": "v24.15.0",
+  "startedAt": "2026-12-25T17:38:02.184Z",
+  "intervalMs": 60000,
+  "plannedRounds": 121,
+  "initialSourceSha256": "3e758b0cb493e2c3749991b72e06ab0f1fade5b04c48a112151b62673a80ac80",
+  "successes": 726,
+  "distinctCases": 6,
+  "expiredChecks": 706,
+  "failures": [],
+  "rounds": [
+    {
+      "at": "2026-12-25T17:38:02.207Z",
+      "round": 1,
+      "elapsedMs": 175.82,
+      "retained": 6,
+      "rssMiB": 155.33,
+      "heapMiB": 21.74
+    },
+    {
+      "at": "2026-12-25T17:39:02.207Z",
+      "round": 2,
+      "elapsedMs": 97.7,
+      "retained": 12,
+      "rssMiB": 92.23,
+      "heapMiB": 18.85
+    },
+    {
+      "at": "2026-12-25T17:40:02.209Z",
+      "round": 3,
+      "elapsedMs": 93.98,
+      "retained": 18,
+      "rssMiB": 98.58,
+      "heapMiB": 21.32
+    },
+    {
+      "at": "2026-12-25T17:41:02.209Z",
+      "round": 4,
+      "elapsedMs": 160.17,
+      "retained": 20,
+      "rssMiB": 105,
+      "heapMiB": 21.46
+    },
+    {
+      "at": "2026-12-25T17:42:02.210Z",
+      "round": 5,
+      "elapsedMs": 131.73,
+      "retained": 20,
+      "rssMiB": 107.64,
+      "heapMiB": 17.93
+    },
+    {
+      "at": "2026-12-25T17:43:02.210Z",
+      "round": 6,
+      "elapsedMs": 91.73,
+      "retained": 20,
+      "rssMiB": 109.38,
+      "heapMiB": 12.71
+    },
+    {
+      "at": "2026-12-25T17:44:02.209Z",
+      "round": 7,
+      "elapsedMs": 94.26,
+      "retained": 20,
+      "rssMiB": 111.45,
+      "heapMiB": 13.54
+    },
+    {
+      "at": "2026-12-25T17:45:02.210Z",
+      "round": 8,
+      "elapsedMs": 135.15,
+      "retained": 20,
+      "rssMiB": 96.91,
+      "heapMiB": 14.48
+    },
+    {
+      "at": "2026-12-25T17:46:02.209Z",
+      "round": 9,
+      "elapsedMs": 191.25,
+      "retained": 20,
+      "rssMiB": 99.16,
+      "heapMiB": 15.77
+    },
+    {
+      "at": "2026-12-25T17:47:02.212Z",
+      "round": 10,
+      "elapsedMs": 132.44,
+      "retained": 20,
+      "rssMiB": 91.98,
+      "heapMiB": 20.35
+    },
+    {
+      "at": "2026-12-25T17:48:02.210Z",
+      "round": 11,
+      "elapsedMs": 98.57,
+      "retained": 20,
+      "rssMiB": 103.03,
+      "heapMiB": 14.94
+    },
+    {
+      "at": "2026-12-25T17:49:02.210Z",
+      "round": 12,
+      "elapsedMs": 105.8,
+      "retained": 20,
+      "rssMiB": 113.16,
+      "heapMiB": 14.65
+    },
+    {
+      "at": "2026-12-25T17:50:02.212Z",
+      "round": 13,
+      "elapsedMs": 92.07,
+      "retained": 20,
+      "rssMiB": 114.16,
+      "heapMiB": 17.18
+    },
+    {
+      "at": "2026-12-25T17:51:02.211Z",
+      "round": 14,
+      "elapsedMs": 90.2,
+      "retained": 20,
+      "rssMiB": 114.94,
+      "heapMiB": 16.96
+    },
+    {
+      "at": "2026-12-25T17:52:02.211Z",
+      "round": 15,
+      "elapsedMs": 95.61,
+      "retained": 20,
+      "rssMiB": 116.53,
+      "heapMiB": 22.06
+    },
+    {
+      "at": "2026-12-25T17:53:02.211Z",
+      "round": 16,
+      "elapsedMs": 190.16,
+      "retained": 20,
+      "rssMiB": 117.23,
+      "heapMiB": 16.81
+    },
+    {
+      "at": "2026-12-25T17:54:02.211Z",
+      "round": 17,
+      "elapsedMs": 95.68,
+      "retained": 20,
+      "rssMiB": 116.44,
+      "heapMiB": 13.49
+    },
+    {
+      "at": "2026-12-25T17:55:02.211Z",
+      "round": 18,
+      "elapsedMs": 99.38,
+      "retained": 20,
+      "rssMiB": 105.27,
+      "heapMiB": 13.17
+    },
+    {
+      "at": "2026-12-25T17:56:02.212Z",
+      "round": 19,
+      "elapsedMs": 90.59,
+      "retained": 20,
+      "rssMiB": 104.59,
+      "heapMiB": 18.19
+    },
+    {
+      "at": "2026-12-25T17:57:02.212Z",
+      "round": 20,
+      "elapsedMs": 99.53,
+      "retained": 20,
+      "rssMiB": 111.03,
+      "heapMiB": 21.98
+    },
+    {
+      "at": "2026-12-25T17:58:02.212Z",
+      "round": 21,
+      "elapsedMs": 92.87,
+      "retained": 20,
+      "rssMiB": 112.42,
+      "heapMiB": 18.01
+    },
+    {
+      "at": "2026-12-25T17:59:02.213Z",
+      "round": 22,
+      "elapsedMs": 93.68,
+      "retained": 20,
+      "rssMiB": 109.59,
+      "heapMiB": 19.35
+    },
+    {
+      "at": "2026-12-25T18:00:02.213Z",
+      "round": 23,
+      "elapsedMs": 98.58,
+      "retained": 20,
+      "rssMiB": 112.39,
+      "heapMiB": 16.46
+    },
+    {
+      "at": "2026-12-25T18:01:02.214Z",
+      "round": 24,
+      "elapsedMs": 90.75,
+      "retained": 20,
+      "rssMiB": 113.39,
+      "heapMiB": 20.97
+    },
+    {
+      "at": "2026-12-25T18:02:02.213Z",
+      "round": 25,
+      "elapsedMs": 93.26,
+      "retained": 20,
+      "rssMiB": 115.2,
+      "heapMiB": 22.17
+    },
+    {
+      "at": "2026-12-25T18:03:02.213Z",
+      "round": 26,
+      "elapsedMs": 99.18,
+      "retained": 20,
+      "rssMiB": 110.23,
+      "heapMiB": 16.98
+    },
+    {
+      "at": "2026-12-25T18:04:02.215Z",
+      "round": 27,
+      "elapsedMs": 91.16,
+      "retained": 20,
+      "rssMiB": 107.64,
+      "heapMiB": 18.29
+    },
+    {
+      "at": "2026-12-25T18:05:02.214Z",
+      "round": 28,
+      "elapsedMs": 94.01,
+      "retained": 20,
+      "rssMiB": 110.64,
+      "heapMiB": 15.52
+    },
+    {
+      "at": "2026-12-25T18:06:02.215Z",
+      "round": 29,
+      "elapsedMs": 91.6,
+      "retained": 20,
+      "rssMiB": 111.84,
+      "heapMiB": 19.46
+    },
+    {
+      "at": "2026-12-25T18:07:02.216Z",
+      "round": 30,
+      "elapsedMs": 97.93,
+      "retained": 20,
+      "rssMiB": 112.19,
+      "heapMiB": 22.28
+    },
+    {
+      "at": "2026-12-25T18:08:02.216Z",
+      "round": 31,
+      "elapsedMs": 85.93,
+      "retained": 20,
+      "rssMiB": 110.64,
+      "heapMiB": 24.14
+    },
+    {
+      "at": "2026-12-25T18:09:02.216Z",
+      "round": 32,
+      "elapsedMs": 90.98,
+      "retained": 20,
+      "rssMiB": 110.56,
+      "heapMiB": 14.26
+    },
+    {
+      "at": "2026-12-25T18:10:02.216Z",
+      "round": 33,
+      "elapsedMs": 89.95,
+      "retained": 20,
+      "rssMiB": 112.8,
+      "heapMiB": 19.84
+    },
+    {
+      "at": "2026-12-25T18:11:02.216Z",
+      "round": 34,
+      "elapsedMs": 98.05,
+      "retained": 20,
+      "rssMiB": 93.31,
+      "heapMiB": 19.62
+    },
+    {
+      "at": "2026-12-25T18:12:02.215Z",
+      "round": 35,
+      "elapsedMs": 91.55,
+      "retained": 20,
+      "rssMiB": 98.47,
+      "heapMiB": 18.63
+    },
+    {
+      "at": "2026-12-25T18:13:02.217Z",
+      "round": 36,
+      "elapsedMs": 97.4,
+      "retained": 20,
+      "rssMiB": 104.61,
+      "heapMiB": 18.12
+    },
+    {
+      "at": "2026-12-25T18:14:02.217Z",
+      "round": 37,
+      "elapsedMs": 93.56,
+      "retained": 20,
+      "rssMiB": 98.58,
+      "heapMiB": 21.17
+    },
+    {
+      "at": "2026-12-25T18:15:02.217Z",
+      "round": 38,
+      "elapsedMs": 92.4,
+      "retained": 20,
+      "rssMiB": 99.61,
+      "heapMiB": 15.53
+    },
+    {
+      "at": "2026-12-25T18:16:02.217Z",
+      "round": 39,
+      "elapsedMs": 84.75,
+      "retained": 20,
+      "rssMiB": 105.2,
+      "heapMiB": 19.61
+    },
+    {
+      "at": "2026-12-25T18:17:02.217Z",
+      "round": 40,
+      "elapsedMs": 95.71,
+      "retained": 20,
+      "rssMiB": 113.36,
+      "heapMiB": 22.19
+    },
+    {
+      "at": "2026-12-25T18:18:02.217Z",
+      "round": 41,
+      "elapsedMs": 93.24,
+      "retained": 20,
+      "rssMiB": 103.84,
+      "heapMiB": 17.33
+    },
+    {
+      "at": "2026-12-25T18:19:02.219Z",
+      "round": 42,
+      "elapsedMs": 93.1,
+      "retained": 20,
+      "rssMiB": 95.22,
+      "heapMiB": 19.48
+    },
+    {
+      "at": "2026-12-25T18:20:02.239Z",
+      "round": 43,
+      "elapsedMs": 97.61,
+      "retained": 20,
+      "rssMiB": 102.3,
+      "heapMiB": 19.22
+    },
+    {
+      "at": "2026-12-25T18:21:02.243Z",
+      "round": 44,
+      "elapsedMs": 89.43,
+      "retained": 20,
+      "rssMiB": 104.77,
+      "heapMiB": 20.37
+    },
+    {
+      "at": "2026-12-25T18:22:02.243Z",
+      "round": 45,
+      "elapsedMs": 98.98,
+      "retained": 20,
+      "rssMiB": 108.23,
+      "heapMiB": 16.17
+    },
+    {
+      "at": "2026-12-25T18:23:02.244Z",
+      "round": 46,
+      "elapsedMs": 89.14,
+      "retained": 20,
+      "rssMiB": 110.81,
+      "heapMiB": 21.61
+    },
+    {
+      "at": "2026-12-25T18:24:02.243Z",
+      "round": 47,
+      "elapsedMs": 102.84,
+      "retained": 20,
+      "rssMiB": 98.16,
+      "heapMiB": 18.49
+    },
+    {
+      "at": "2026-12-25T18:25:02.244Z",
+      "round": 48,
+      "elapsedMs": 93.5,
+      "retained": 20,
+      "rssMiB": 102.61,
+      "heapMiB": 18.1
+    },
+    {
+      "at": "2026-12-25T18:26:02.246Z",
+      "round": 49,
+      "elapsedMs": 90.9,
+      "retained": 20,
+      "rssMiB": 104.83,
+      "heapMiB": 16.2
+    },
+    {
+      "at": "2026-12-25T18:27:02.244Z",
+      "round": 50,
+      "elapsedMs": 90.86,
+      "retained": 20,
+      "rssMiB": 106.28,
+      "heapMiB": 19.03
+    },
+    {
+      "at": "2026-12-25T18:28:02.246Z",
+      "round": 51,
+      "elapsedMs": 96.42,
+      "retained": 20,
+      "rssMiB": 109.69,
+      "heapMiB": 22.95
+    },
+    {
+      "at": "2026-12-25T18:29:02.244Z",
+      "round": 52,
+      "elapsedMs": 86.23,
+      "retained": 20,
+      "rssMiB": 111.77,
+      "heapMiB": 14.28
+    },
+    {
+      "at": "2026-12-25T18:30:02.246Z",
+      "round": 53,
+      "elapsedMs": 89.86,
+      "retained": 20,
+      "rssMiB": 113.38,
+      "heapMiB": 19.28
+    },
+    {
+      "at": "2026-12-25T18:31:02.246Z",
+      "round": 54,
+      "elapsedMs": 100.1,
+      "retained": 20,
+      "rssMiB": 114.11,
+      "heapMiB": 23.14
+    },
+    {
+      "at": "2026-12-25T18:32:02.246Z",
+      "round": 55,
+      "elapsedMs": 89.05,
+      "retained": 20,
+      "rssMiB": 108.48,
+      "heapMiB": 21.26
+    },
+    {
+      "at": "2026-12-25T18:33:02.246Z",
+      "round": 56,
+      "elapsedMs": 100.96,
+      "retained": 20,
+      "rssMiB": 110.41,
+      "heapMiB": 17.78
+    },
+    {
+      "at": "2026-12-25T18:34:02.247Z",
+      "round": 57,
+      "elapsedMs": 155.38,
+      "retained": 20,
+      "rssMiB": 95.81,
+      "heapMiB": 17.15
+    },
+    {
+      "at": "2026-12-25T18:35:02.248Z",
+      "round": 58,
+      "elapsedMs": 90.16,
+      "retained": 20,
+      "rssMiB": 102.27,
+      "heapMiB": 20.58
+    },
+    {
+      "at": "2026-12-25T18:36:02.247Z",
+      "round": 59,
+      "elapsedMs": 90.86,
+      "retained": 20,
+      "rssMiB": 103.91,
+      "heapMiB": 19.07
+    },
+    {
+      "at": "2026-12-25T18:37:02.248Z",
+      "round": 60,
+      "elapsedMs": 141.58,
+      "retained": 20,
+      "rssMiB": 105.98,
+      "heapMiB": 16.64
+    },
+    {
+      "at": "2026-12-25T18:38:02.248Z",
+      "round": 61,
+      "elapsedMs": 122.63,
+      "retained": 20,
+      "rssMiB": 106.66,
+      "heapMiB": 16.05
+    },
+    {
+      "at": "2026-12-25T18:39:02.249Z",
+      "round": 62,
+      "elapsedMs": 91.67,
+      "retained": 20,
+      "rssMiB": 109.34,
+      "heapMiB": 20.72
+    },
+    {
+      "at": "2026-12-25T18:40:02.249Z",
+      "round": 63,
+      "elapsedMs": 90.49,
+      "retained": 20,
+      "rssMiB": 103.92,
+      "heapMiB": 21.67
+    },
+    {
+      "at": "2026-12-25T18:41:02.250Z",
+      "round": 64,
+      "elapsedMs": 139.08,
+      "retained": 20,
+      "rssMiB": 108.95,
+      "heapMiB": 22.24
+    },
+    {
+      "at": "2026-12-25T18:42:02.251Z",
+      "round": 65,
+      "elapsedMs": 123.8,
+      "retained": 20,
+      "rssMiB": 106.67,
+      "heapMiB": 19.79
+    },
+    {
+      "at": "2026-12-25T18:43:02.250Z",
+      "round": 66,
+      "elapsedMs": 126.76,
+      "retained": 20,
+      "rssMiB": 108.33,
+      "heapMiB": 17.89
+    },
+    {
+      "at": "2026-12-25T18:44:02.250Z",
+      "round": 67,
+      "elapsedMs": 104.37,
+      "retained": 20,
+      "rssMiB": 104.5,
+      "heapMiB": 19.31
+    },
+    {
+      "at": "2026-12-25T18:45:02.251Z",
+      "round": 68,
+      "elapsedMs": 138.74,
+      "retained": 20,
+      "rssMiB": 101.38,
+      "heapMiB": 14.95
+    },
+    {
+      "at": "2026-12-25T18:46:02.251Z",
+      "round": 69,
+      "elapsedMs": 123.06,
+      "retained": 20,
+      "rssMiB": 102.77,
+      "heapMiB": 16.17
+    },
+    {
+      "at": "2026-12-25T18:47:02.252Z",
+      "round": 70,
+      "elapsedMs": 124.07,
+      "retained": 20,
+      "rssMiB": 105.61,
+      "heapMiB": 15.25
+    },
+    {
+      "at": "2026-12-25T18:48:02.252Z",
+      "round": 71,
+      "elapsedMs": 121.53,
+      "retained": 20,
+      "rssMiB": 107.92,
+      "heapMiB": 15.74
+    },
+    {
+      "at": "2026-12-25T18:49:02.254Z",
+      "round": 72,
+      "elapsedMs": 94.79,
+      "retained": 20,
+      "rssMiB": 90.34,
+      "heapMiB": 18.4
+    },
+    {
+      "at": "2026-12-25T18:50:02.253Z",
+      "round": 73,
+      "elapsedMs": 91.54,
+      "retained": 20,
+      "rssMiB": 98.3,
+      "heapMiB": 20.04
+    },
+    {
+      "at": "2026-12-25T18:51:02.254Z",
+      "round": 74,
+      "elapsedMs": 87.58,
+      "retained": 20,
+      "rssMiB": 103.64,
+      "heapMiB": 17.43
+    },
+    {
+      "at": "2026-12-25T18:52:02.254Z",
+      "round": 75,
+      "elapsedMs": 87.59,
+      "retained": 20,
+      "rssMiB": 104.3,
+      "heapMiB": 18.91
+    },
+    {
+      "at": "2026-12-25T18:53:02.255Z",
+      "round": 76,
+      "elapsedMs": 92.04,
+      "retained": 20,
+      "rssMiB": 107.13,
+      "heapMiB": 14.43
+    },
+    {
+      "at": "2026-12-25T18:54:02.255Z",
+      "round": 77,
+      "elapsedMs": 89.97,
+      "retained": 20,
+      "rssMiB": 102.56,
+      "heapMiB": 19.88
+    },
+    {
+      "at": "2026-12-25T18:55:02.255Z",
+      "round": 78,
+      "elapsedMs": 103.53,
+      "retained": 20,
+      "rssMiB": 102.66,
+      "heapMiB": 19.65
+    },
+    {
+      "at": "2026-12-25T18:56:02.257Z",
+      "round": 79,
+      "elapsedMs": 89.33,
+      "retained": 20,
+      "rssMiB": 110.17,
+      "heapMiB": 14.6
+    },
+    {
+      "at": "2026-12-25T18:57:02.257Z",
+      "round": 80,
+      "elapsedMs": 88.99,
+      "retained": 20,
+      "rssMiB": 111.81,
+      "heapMiB": 19.67
+    },
+    {
+      "at": "2026-12-25T18:58:02.256Z",
+      "round": 81,
+      "elapsedMs": 94.33,
+      "retained": 20,
+      "rssMiB": 109.81,
+      "heapMiB": 22.43
+    },
+    {
+      "at": "2026-12-25T18:59:02.257Z",
+      "round": 82,
+      "elapsedMs": 94.83,
+      "retained": 20,
+      "rssMiB": 108.77,
+      "heapMiB": 15.15
+    },
+    {
+      "at": "2026-12-25T19:00:02.258Z",
+      "round": 83,
+      "elapsedMs": 84.43,
+      "retained": 20,
+      "rssMiB": 106.11,
+      "heapMiB": 18.07
+    },
+    {
+      "at": "2026-12-25T19:01:02.257Z",
+      "round": 84,
+      "elapsedMs": 95.93,
+      "retained": 20,
+      "rssMiB": 102.58,
+      "heapMiB": 18.31
+    },
+    {
+      "at": "2026-12-25T19:02:02.258Z",
+      "round": 85,
+      "elapsedMs": 90.12,
+      "retained": 20,
+      "rssMiB": 103.89,
+      "heapMiB": 17.7
+    },
+    {
+      "at": "2026-12-25T19:03:02.259Z",
+      "round": 86,
+      "elapsedMs": 98.95,
+      "retained": 20,
+      "rssMiB": 99.16,
+      "heapMiB": 17.93
+    },
+    {
+      "at": "2026-12-25T19:04:02.259Z",
+      "round": 87,
+      "elapsedMs": 93.94,
+      "retained": 20,
+      "rssMiB": 100.61,
+      "heapMiB": 21.95
+    },
+    {
+      "at": "2026-12-25T19:05:02.259Z",
+      "round": 88,
+      "elapsedMs": 95.47,
+      "retained": 20,
+      "rssMiB": 103.45,
+      "heapMiB": 17.26
+    },
+    {
+      "at": "2026-12-25T19:06:02.260Z",
+      "round": 89,
+      "elapsedMs": 86.88,
+      "retained": 20,
+      "rssMiB": 107.25,
+      "heapMiB": 14.68
+    },
+    {
+      "at": "2026-12-25T19:07:02.259Z",
+      "round": 90,
+      "elapsedMs": 92.68,
+      "retained": 20,
+      "rssMiB": 106.13,
+      "heapMiB": 16.22
+    },
+    {
+      "at": "2026-12-25T19:08:02.260Z",
+      "round": 91,
+      "elapsedMs": 139.77,
+      "retained": 20,
+      "rssMiB": 91.27,
+      "heapMiB": 16.44
+    },
+    {
+      "at": "2026-12-25T19:09:02.261Z",
+      "round": 92,
+      "elapsedMs": 87.55,
+      "retained": 20,
+      "rssMiB": 94.13,
+      "heapMiB": 19.66
+    },
+    {
+      "at": "2026-12-25T19:10:02.263Z",
+      "round": 93,
+      "elapsedMs": 161.34,
+      "retained": 20,
+      "rssMiB": 109.25,
+      "heapMiB": 27.81
+    },
+    {
+      "at": "2026-12-25T19:11:02.262Z",
+      "round": 94,
+      "elapsedMs": 92.98,
+      "retained": 20,
+      "rssMiB": 87.7,
+      "heapMiB": 26.48
+    },
+    {
+      "at": "2026-12-25T19:12:02.262Z",
+      "round": 95,
+      "elapsedMs": 91.92,
+      "retained": 20,
+      "rssMiB": 108.44,
+      "heapMiB": 23.87
+    },
+    {
+      "at": "2026-12-25T19:13:02.263Z",
+      "round": 96,
+      "elapsedMs": 87.49,
+      "retained": 20,
+      "rssMiB": 115.06,
+      "heapMiB": 25.04
+    },
+    {
+      "at": "2026-12-25T19:14:02.264Z",
+      "round": 97,
+      "elapsedMs": 92.4,
+      "retained": 20,
+      "rssMiB": 118.38,
+      "heapMiB": 16.5
+    },
+    {
+      "at": "2026-12-25T19:15:02.263Z",
+      "round": 98,
+      "elapsedMs": 91.28,
+      "retained": 20,
+      "rssMiB": 120.64,
+      "heapMiB": 18.88
+    },
+    {
+      "at": "2026-12-25T19:16:02.264Z",
+      "round": 99,
+      "elapsedMs": 95.79,
+      "retained": 20,
+      "rssMiB": 99.22,
+      "heapMiB": 18.37
+    },
+    {
+      "at": "2026-12-25T19:17:02.265Z",
+      "round": 100,
+      "elapsedMs": 108.54,
+      "retained": 20,
+      "rssMiB": 104.91,
+      "heapMiB": 19.4
+    },
+    {
+      "at": "2026-12-25T19:18:02.264Z",
+      "round": 101,
+      "elapsedMs": 100.86,
+      "retained": 20,
+      "rssMiB": 125.13,
+      "heapMiB": 24.75
+    },
+    {
+      "at": "2026-12-25T19:19:02.266Z",
+      "round": 102,
+      "elapsedMs": 93.42,
+      "retained": 20,
+      "rssMiB": 132.73,
+      "heapMiB": 32.85
+    },
+    {
+      "at": "2026-12-25T19:20:02.265Z",
+      "round": 103,
+      "elapsedMs": 154.84,
+      "retained": 20,
+      "rssMiB": 104.3,
+      "heapMiB": 13.99
+    },
+    {
+      "at": "2026-12-25T19:21:02.267Z",
+      "round": 104,
+      "elapsedMs": 93.65,
+      "retained": 20,
+      "rssMiB": 103.11,
+      "heapMiB": 18.36
+    },
+    {
+      "at": "2026-12-25T19:22:02.267Z",
+      "round": 105,
+      "elapsedMs": 96.75,
+      "retained": 20,
+      "rssMiB": 107.56,
+      "heapMiB": 18
+    },
+    {
+      "at": "2026-12-25T19:23:02.266Z",
+      "round": 106,
+      "elapsedMs": 94.58,
+      "retained": 20,
+      "rssMiB": 104.59,
+      "heapMiB": 18
+    },
+    {
+      "at": "2026-12-25T19:24:02.267Z",
+      "round": 107,
+      "elapsedMs": 90.5,
+      "retained": 20,
+      "rssMiB": 103.91,
+      "heapMiB": 13.35
+    },
+    {
+      "at": "2026-12-25T19:25:02.267Z",
+      "round": 108,
+      "elapsedMs": 90.38,
+      "retained": 20,
+      "rssMiB": 102.11,
+      "heapMiB": 15.37
+    },
+    {
+      "at": "2026-12-25T19:26:02.268Z",
+      "round": 109,
+      "elapsedMs": 95.22,
+      "retained": 20,
+      "rssMiB": 104.11,
+      "heapMiB": 19.03
+    },
+    {
+      "at": "2026-12-25T19:27:02.268Z",
+      "round": 110,
+      "elapsedMs": 96.27,
+      "retained": 20,
+      "rssMiB": 109,
+      "heapMiB": 20.47
+    },
+    {
+      "at": "2026-12-25T19:28:02.269Z",
+      "round": 111,
+      "elapsedMs": 104.66,
+      "retained": 20,
+      "rssMiB": 109.31,
+      "heapMiB": 15.26
+    },
+    {
+      "at": "2026-12-25T19:29:02.269Z",
+      "round": 112,
+      "elapsedMs": 93.07,
+      "retained": 20,
+      "rssMiB": 104.55,
+      "heapMiB": 14.41
+    },
+    {
+      "at": "2026-12-25T19:30:02.270Z",
+      "round": 113,
+      "elapsedMs": 95.97,
+      "retained": 20,
+      "rssMiB": 107,
+      "heapMiB": 15.76
+    },
+    {
+      "at": "2026-12-25T19:31:02.270Z",
+      "round": 114,
+      "elapsedMs": 144.39,
+      "retained": 20,
+      "rssMiB": 108.61,
+      "heapMiB": 15.29
+    },
+    {
+      "at": "2026-12-25T19:32:02.270Z",
+      "round": 115,
+      "elapsedMs": 91.07,
+      "retained": 20,
+      "rssMiB": 109.09,
+      "heapMiB": 17.85
+    },
+    {
+      "at": "2026-12-25T19:33:02.270Z",
+      "round": 116,
+      "elapsedMs": 94.77,
+      "retained": 20,
+      "rssMiB": 109.5,
+      "heapMiB": 17.39
+    },
+    {
+      "at": "2026-12-25T19:34:02.271Z",
+      "round": 117,
+      "elapsedMs": 89.41,
+      "retained": 20,
+      "rssMiB": 111.06,
+      "heapMiB": 20.75
+    },
+    {
+      "at": "2026-12-25T19:35:02.272Z",
+      "round": 118,
+      "elapsedMs": 139.61,
+      "retained": 20,
+      "rssMiB": 113.33,
+      "heapMiB": 18.75
+    },
+    {
+      "at": "2026-12-25T19:36:02.272Z",
+      "round": 119,
+      "elapsedMs": 118.23,
+      "retained": 20,
+      "rssMiB": 114.48,
+      "heapMiB": 21.66
+    },
+    {
+      "at": "2026-12-25T19:37:02.273Z",
+      "round": 120,
+      "elapsedMs": 129.73,
+      "retained": 20,
+      "rssMiB": 111.86,
+      "heapMiB": 18.13
+    },
+    {
+      "at": "2026-12-25T19:38:02.273Z",
+      "round": 121,
+      "elapsedMs": 121.67,
+      "retained": 20,
+      "rssMiB": 111.05,
+      "heapMiB": 16.29
+    }
+  ]
+}

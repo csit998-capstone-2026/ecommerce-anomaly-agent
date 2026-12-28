@@ -1,0 +1,17 @@
+<details id="walk-report">
+  <summary id="walk-toggle">逐轮复算排查过程</summary>
+  <p class="walk-label">根据已读数据复算，查看补查前后的判断和每条证据的分数。不会重新查询店铺。</p>
+  <p id="walk-status" role="status"></p>
+  <button type="button" id="walk-retry" hidden>重新复算</button>
+  <button type="button" id="walk-stop" hidden>停止复算</button>
+  <div id="walk-view" hidden>
+    <div id="walk-steps" role="group" aria-label="选择核验轮次"></div>
+    <section id="walk-stage" aria-label="本轮已知信息和评分"></section>
+    <div class="walk-nav">
+      <button type="button" id="walk-back">上一轮</button>
+      <button type="button" id="walk-forward"></button>
+    </div>
+    <p id="walk-total" class="walk-label"></p>
+    <p class="walk-label">复算检查标准流程与记录是否吻合。无法确认文件作者或未读内容。</p>
+  </div>
+</details>

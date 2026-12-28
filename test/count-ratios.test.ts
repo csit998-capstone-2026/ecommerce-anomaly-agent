@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {add,average,comparePercent,divide,quantity,printed,reading} from '../src/algorithms/count-ratios.ts';
+test('R263: pooled numerator and days keep independent calendars and exact thresholds',()=>{
+  const daily=[reading([3,7,2]),reading([6,8]),reading([20])];
+  assert.equal(printed(average(daily)!),31/3);
+  assert.deepEqual(average(daily),average(daily.toReversed()));
+  assert.equal(average([]),undefined);
+  assert.equal(comparePercent(quantity(63),quantity(1260,17),85),0);
+  assert.equal(comparePercent(quantity(15),quantity(50,3),90),0);
+  assert.equal(comparePercent(quantity(2,10),quantity(8,34),85),0);
+  assert.equal(comparePercent(quantity(7),quantity(8),90),-1);
+  assert.equal(comparePercent(quantity(8),quantity(8),90),1);
+  assert.equal(printed(divide(add(daily[0]!,daily[1]!),daily[2]!)),.55);
+  assert.throws(()=>quantity(2,0),RangeError);
+  assert.throws(()=>quantity(1.5),RangeError);
+  assert.throws(()=>divide(quantity(1),quantity(0)),RangeError);
+  assert.throws(()=>reading([]),RangeError);
+  assert.throws(()=>quantity(Number.MAX_SAFE_INTEGER+1),RangeError);
+  assert.equal(printed(quantity(7n*10n**400n,2n*10n**400n)),3.5);
+});

@@ -85,7 +85,7 @@ export function validateObservation(diagnosisCase: DiagnosisCase, observation: O
       !inWindow(observation.observedDate, diagnosisCase.anomalyWindow)) {
     throw new Error('Observation date is outside both diagnosis windows');
   }
-  if (!Object.hasOwn(METRIC_UNITS, observation.metric)) throw new Error('Unsupported metric');
+  if (typeof observation.metric !== 'string' || !Object.hasOwn(METRIC_UNITS, observation.metric)) throw new Error('Unsupported metric');
   if (observation.unit !== METRIC_UNITS[observation.metric]) throw new Error('Metric unit mismatch');
   const fetchedAt = timestampNumber('fetchedAt', observation.fetchedAt);
   const sourceUpdatedAt = observation.sourceUpdatedAt === null
@@ -102,7 +102,7 @@ export function validateObservation(diagnosisCase: DiagnosisCase, observation: O
       throw new Error('promotion_active must be 0 or 1');
     }
     if (['units_sold', 'paid_orders', 'visitors', 'stock_on_hand'].includes(observation.metric) &&
-        !Number.isInteger(observation.value)) {
+        !Number.isSafeInteger(observation.value)) {
       throw new Error(`${observation.metric} must be a whole-number count`);
     }
     if (sourceUpdatedAt === null) {

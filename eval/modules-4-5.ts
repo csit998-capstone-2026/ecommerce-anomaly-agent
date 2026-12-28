@@ -3,6 +3,7 @@ import type { Cause, Metric, Observation } from '../src/domain/contracts.ts';
 import { rankCauses } from '../src/algorithms/ranking.ts';
 import { verifyConclusion } from '../src/algorithms/verification.ts';
 import { diagnoseFixture } from '../src/agent/diagnose.ts';
+import type { BusinessDataset } from '../src/data/json-tools.ts';
 
 type MetricResult = { name: string; baseline: number; full: number; unit: string; better: 'higher' | 'lower' };
 export interface ModuleEvaluation {
@@ -17,7 +18,7 @@ export interface ModuleEvaluation {
 const avg = (items: number[]): number => items.length ? items.reduce((a, b) => a + b, 0) / items.length : 0;
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 
-function mean(fixture: FixtureCase, observations: Observation[], metric: Metric, window: 'baseline' | 'anomaly'): number | null {
+function mean(fixture: BusinessDataset, observations: Observation[], metric: Metric, window: 'baseline' | 'anomaly'): number | null {
   const period = window === 'baseline' ? fixture.diagnosisCase.baselineWindow : fixture.diagnosisCase.anomalyWindow;
   const values = observations.filter(row => row.metric === metric && row.status === 'ok' && row.value !== null &&
     row.observedDate >= period.start && row.observedDate <= period.end).map(row => row.value as number);
@@ -29,7 +30,7 @@ function drop(before: number | null, after: number | null): number {
 }
 
 /** Transparent fixed-priority rules with no evidence scoring. */
-function fixedRuleCandidates(fixture: FixtureCase, observations: Observation[]): Cause[] {
+export function fixedRuleCandidates(fixture: BusinessDataset, observations: Observation[]): Cause[] {
   const candidates: Cause[] = [];
   const stock = observations.filter(row => row.metric === 'stock_on_hand' && row.status === 'ok' &&
     row.observedDate >= fixture.diagnosisCase.anomalyWindow.start &&
@@ -55,7 +56,7 @@ function fixedRuleCandidates(fixture: FixtureCase, observations: Observation[]):
   return candidates;
 }
 
-function pairedBootstrapDifferences(base: number[], full: number[], repeats = 2000): [number, number] {
+export function pairedBootstrapDifferences(base: number[], full: number[], repeats = 2000): [number, number] {
   if (base.length !== full.length || base.length === 0) return [0, 0];
   let state = 20261023;
   const random = () => {
@@ -146,7 +147,7 @@ function outcomeCorrect(fixture: FixtureCase, status: string, cause: Cause | und
   return status === 'supported' && rankCorrect(fixture, cause) ? 1 : 0;
 }
 
-function fixedOrderResult(fixture: FixtureCase, maxQueries = 6) {
+export function fixedOrderResult(fixture: BusinessDataset, maxQueries = 6) {
   const order: Metric[] = ['units_sold', 'visitors', 'stock_on_hand', 'paid_orders', 'price', 'promotion_active'];
   const observations: Observation[] = [];
   const queried: Metric[] = [];
@@ -154,7 +155,7 @@ function fixedOrderResult(fixture: FixtureCase, maxQueries = 6) {
   let top: Cause | undefined;
   for (const metric of order) {
     if (queried.length >= maxQueries) break;
-    observations.push(...queryFixtureMetric(fixture, metric));
+    observations.push(...fixture.observations.filter(row => row.metric === metric));
     queried.push(metric);
     const { evidence, ranking } = rankCauses(fixture.diagnosisCase, observations);
     top = ranking[0]?.cause;

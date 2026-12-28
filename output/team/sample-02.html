@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; object-src &#39;none&#39;"><meta name="viewport" content="width=device-width,initial-scale=1"><title>商品销量诊断简报</title><style>
+@page {size:A4 portrait;margin:15mm 16mm}
+*{box-sizing:border-box}
+body{font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#172f50;background:#eef2f7;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main{background:#fff;max-width:850px;padding:48px;margin:24px auto}
+header,footer,.line,.pair{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:3px solid #234bb5;padding-bottom:12px;color:#234bb5;font-size:14px;font-weight:700}
+header span,.muted,footer{color:#536883;font-size:13px;font-weight:400}
+h1{font-size:30px;margin:20px 0 4px;letter-spacing:-1px}
+h2{font-size:18px;margin:24px 0 10px}
+p{margin:5px 0}
+.block{background:#eff5ff;border-left:4px solid #315ec2;padding:14px 18px;margin-top:18px}
+.block strong{font-size:18px;color:#16428f}
+.pair div{flex:1 1 245px;border:1px solid #d2deef;border-radius:8px;padding:12px 16px}
+.pair b{display:block;font-size:24px}
+.value{color:#173e9b;font-size:26px}
+li{border-top:1px solid #dce4ed;padding:9px 0;list-style:none}
+ul{padding:0;margin:0}
+li b{display:block;color:#2e4e73}
+footer{border-top:1px solid #a6b8d0;padding-top:10px;margin-top:22px;align-items:flex-start}
+.block,.pair div,li,footer{break-inside:avoid}
+h1,h2{break-after:avoid}
+@media screen and (max-width:620px){main{margin:0;padding:20px}h1{font-size:24px}.value{font-size:22px}}
+@media print{body{background:#fff;font-size:10.5pt;line-height:1.55;print-color-adjust:exact}
+ main{max-width:none;padding:0;margin:0}header,footer,.muted{font-size:9pt}
+ h1{font-size:21pt;margin-top:13pt}h2,.block strong{font-size:13pt}
+ h2{margin:12pt 0 6pt}li{padding:5pt 0}.block{padding:8pt 11pt;margin:10pt 0}
+ .pair{display:grid;grid-template-columns:1fr 1fr;gap:10pt}.pair div{padding:8pt 10pt}.pair b{font-size:15pt}
+ footer{margin-top:12pt;padding-top:6pt}.value{font-size:18pt}}
+</style></head><body><main><header>商流诊断　/　经营简报<span>合成数据 · 演示与验证使用</span></header><h1>商品销量诊断简报</h1><p>门店 s-2d4715　·　商品 p-6e73ee6e</p><section class="block"><strong>有依据的排查方向</strong><p>现有证据支持流量下降为初始可能原因，缺货可能是后续加重因素；排序分数不是因果概率</p></section><div class="line"><h2>日均成交件数</h2><b class="value">-91.4%</b></div><section class="pair"><div><span>对照期</span><b>207.86 件 / 日</b><span class="muted">2025-05-21 至 2025-05-27<br>有效记录 7 / 7 天</span></div><div><span>观察期</span><b>17.79 件 / 日</b><span class="muted">2025-05-28 至 2025-06-10<br>有效记录 14 / 14 天</span></div></section><section><h2>关键记录</h2><ul><li><b>访客流量 · 2025-05-28 · 观察</b>异常期访客数较基线期下降</li><li><b>可售库存 · 2025-06-01 · 观察</b>缺货发生在初次销量下降之后，但与随后进一步下跌相符，可能是后续加重因素</li><li><b>可售库存 · 2025-06-01 · 反证或限制</b>缺货记录晚于销量开始下降</li></ul></section><section><h2>建议先做</h2><p>当前证据较支持“访客流量下降”这一假设。优先核对渠道访客变化、投放记录和商品曝光。再核查后续缺货日的库存与到货记录。结论仍需业务复核。</p></section><p class="muted">经营记录只能支持排查方向。请复核原始导出、日期和活动口径，再做经营调整。</p><footer><span>任务 run-b21adbc4-e093-47a1-b15b-aa0df6f1b8f7</span><span>输入版本 f19bf979e305</span></footer></main></body></html>
