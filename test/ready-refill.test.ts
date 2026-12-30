@@ -6,7 +6,7 @@ import { executeTaskGraph, type ExecutableTask } from '../src/agent/task-executo
 const node=(id:string,dependsOn:string[],run:ExecutableTask['run'],cost=1):ExecutableTask=>
   ({id,dependsOn,run,anomalySeverity:.5,estimatedCost:cost});
 
-test('M1: refill frees a slot without waiting for the other branch, join waits for both',async()=>{
+test('M2: refill frees a slot without waiting for the other branch, join waits for both',async()=>{
   for(const dispatch of ['batch','refill'] as const){
     const gate=Promise.withResolvers<void>();
     const started:string[]=[];
@@ -24,7 +24,7 @@ test('M1: refill frees a slot without waiting for the other branch, join waits f
     assert.equal((await graph).results.get('join'),10);
   }
 });
-test('M1: critical path length takes precedence over shorter tasks with more descendants',async()=>{
+test('M2: critical path length takes precedence over shorter tasks with more descendants',async()=>{
   const order:string[]=[];
   const tasks=[node('wide',[],()=>order.push('wide')),
     node('wide-child-1',['wide'],()=>0),node('wide-child-2',['wide'],()=>0),
@@ -33,7 +33,7 @@ test('M1: critical path length takes precedence over shorter tasks with more des
   assert.equal(order[0],'long');
   await assert.rejects(executeTaskGraph(tasks,{maxParallel:2,priority:'bad' as any}));
 });
-test('M1: failed group drains before a single repair, never reissues a running sibling',async()=>{
+test('M2: failed group drains before a single repair, never reissues a running sibling',async()=>{
   const gate=Promise.withResolvers<void>();let attempts=0;
   const graph=executeTaskGraph([
     node('fast',[],()=>{if(++attempts===1)throw Error('first');return 2}),
@@ -46,7 +46,7 @@ test('M1: failed group drains before a single repair, never reissues a running s
   assert.equal(r.repairRounds,1);assert.deepEqual(r.results.get('last'),[1,2]);
   assert.deepEqual(r.events.find(e=>e.kind==='repair')?.preservedTaskIds,['slow']);
 });
-test('M1: filters ready nodes under bounded parallelism and isolates task result maps',async()=>{
+test('M2: filters ready nodes under bounded parallelism and isolates task result maps',async()=>{
   let active=0,peak=0;
   const tasks=Array.from({length:20},(_,i)=>node('n'+i,i<5?[]:['n'+(i-5)],async m=>{
     active++;peak=Math.max(peak,active);
@@ -57,7 +57,7 @@ test('M1: filters ready nodes under bounded parallelism and isolates task result
   const out=await executeTaskGraph(tasks,{maxParallel:3,priority:'fifo'});
   assert.equal(peak,3);assert.equal(out.results.size,20);
 });
-test('M1: stop signal prevents dependent work and suppresses repair',async()=>{
+test('M2: stop signal prevents dependent work and suppresses repair',async()=>{
   const abort=new AbortController();let calls=0;
   const tasks=[node('source',[],()=>{abort.abort();return 1}),
     node('next',['source'],()=>calls++)];

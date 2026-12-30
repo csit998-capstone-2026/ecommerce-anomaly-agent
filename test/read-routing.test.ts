@@ -18,7 +18,7 @@ function route(id:string,cost:number,p:number,log:string[],override={}):ReadRout
       toolMetrics:()=>Object.keys(METRIC_UNITS) as Metric[],
       queryMetric(metric){log.push(id+'/'+metric);return queryFixtureMetric(fixture,metric)},...override}};
 }
-test('M3 plans a reliable pair when affordable and one reliable path with no repair budget',()=>{
+test('Read routing: plans a reliable pair when affordable and one reliable path with no repair budget',()=>{
   const candidates=[{id:'cheap',cost:2,p:.8},{id:'fair',cost:4,p:.92},{id:'best',cost:9,p:.995}];
   assert.deepEqual(planRead(candidates,10,2)?.ids,['cheap','fair']);
   assert.deepEqual(planRead(candidates,10,1)?.ids,['best']);
@@ -33,7 +33,7 @@ test('M3 plans a reliable pair when affordable and one reliable path with no rep
   assert.throws(()=>planRead(candidates,2,3));
 });
 
-test('M3 all small pair orders agree with exhaustive constrained choice and ignore array order',()=>{
+test('Read routing: all small pair orders agree with exhaustive constrained choice and ignore array order',()=>{
   let examined=0;
   for(const a of [1,3,5])for(const b of [2,3,4])for(const p of [.4,.75,.9,.98,1])for(const q of [.45,.8,.95,1]){
     const candidates=[{id:'a',cost:a,p},{id:'b',cost:b,p:q},{id:'c',cost:5,p:.93}];
@@ -61,7 +61,7 @@ test('M3 all small pair orders agree with exhaustive constrained choice and igno
   assert.equal(examined,1800);
 });
 
-test('M3 local repair switches only the failing metric, never repeats a successful read or logs backend names',async()=>{
+test('Read routing: local repair switches only the failing metric, never repeats a successful read or logs backend names',async()=>{
   const log:string[]=[];
   const a=route('confidential',2,.85,log,{queryMetric(m:Metric){
     log.push('first/'+m);if(m==='units_sold')throw Error('offline');
@@ -74,7 +74,7 @@ test('M3 local repair switches only the failing metric, never repeats a successf
   assert.equal(report.trace.filter(e=>e.route?.fallback).length,1);
   assert.doesNotMatch(JSON.stringify(report.trace),/confidential/);
 });
-test('M3 scope, approval, stale, invalid capability, snapshot mismatch, missing metadata and insufficient budget fail closed',async()=>{
+test('Read routing: scope, approval, stale, invalid capability, snapshot mismatch, missing metadata and insufficient budget fail closed',async()=>{
   for(const condition of ['denied','approval','stale','scope','capability','version','metadata','cost','global']){
     const log:string[]=[];
     const a=route('a',4,1,log);
@@ -92,7 +92,7 @@ test('M3 scope, approval, stale, invalid capability, snapshot mismatch, missing 
     assert.ok(out.trace.some(e=>e.decision===action),condition);
   }
 });
-test('M3 never accepts an in-flight version change or a returned foreign record, and rechecks authorization on repair',async()=>{
+test('Read routing: never accepts an in-flight version change or a returned foreign record, and rechecks authorization on repair',async()=>{
   for(const cause of ['drift','wrong','stale-after-plan','blocked-on-retry','insufficient-budget']){
     const log:string[]=[];
     let version='one',calls=0,unavailable=false;
@@ -124,7 +124,7 @@ test('M3 never accepts an in-flight version change or a returned foreign record,
     }
   }
 });
-test('M3 a routing timeout never triggers a spare attempt',async()=>{
+test('Read routing: a routing timeout never triggers a spare attempt',async()=>{
   const log:string[]=[];
   const slow=route('slow',1,1,log,{queryMetric(m:Metric,signal:AbortSignal){
     log.push('slow/'+m);
@@ -133,7 +133,7 @@ test('M3 a routing timeout never triggers a spare attempt',async()=>{
   await assert.rejects(run([slow,route('other',3,1,log)],{toolTimeoutMs:15}),/timed out/);
   assert.equal(log.filter(x=>x.startsWith('other/')).length,0);
 });
-test('M3 snapshot paths are equivalent, capture input once and ignore user supplied routes',async()=>{
+test('Read routing: snapshot paths are equivalent, capture input once and ignore user supplied routes',async()=>{
   const data={...structuredClone(fixture),routing:{budget:()=>0}};
   const tools=createSnapshotReadTools(data,'v1');
   data.observations.length=0;

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {packetBook,compact,expand,renderPacket,readPacket,selectPacket,standaloneBody} from '../scripts/context-packet.ts';
-import {localTokenizer} from '../src/experiments/replay.ts';
+import {packetBook,compact,expand,renderPacket,readPacket,selectPacket,standaloneBody} from '../src/algorithms/context-packet.ts';
+import {localTokenizer} from '../src/algorithms/token-counter.ts';
 
 const source=()=>{
   const key={caseId:'c',storeId:'商店',skuId:'款式'};

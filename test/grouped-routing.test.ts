@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {planRead} from '../src/algorithms/read-routing.ts';
-import {groupPlan,choose,methods,type Offer} from '../scripts/grouped-routing.ts';
+import {groupPlan,choose,methods,type Offer} from '../src/algorithms/grouped-routing.ts';
 
 const trio:Offer[]=[
   {id:'a',group:'one',cost:1,p:.92},

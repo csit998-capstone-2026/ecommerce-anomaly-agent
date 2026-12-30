@@ -1,6 +1,1 @@
-# Preserve the line endings used for source and experiment fingerprints.
 * text=auto eol=lf
-*.pdf binary
-offline/*.html linguist-generated=true
-eval/results/*.json linguist-generated=true
-data/mock-v1/files/**/*.json linguist-generated=true

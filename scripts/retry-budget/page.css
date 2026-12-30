@@ -1,6 +1,0 @@
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:1020px;padding:0 clamp(12px,4vw,44px) 48px;background:#f4f7fb;color:#102845;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',system-ui,sans-serif}
-header{padding:24px 0 14px;border-bottom:1px solid #c8d5e5;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:#35577d;font-weight:600;font-size:14px}
-h1{font-size:clamp(1.45rem,4.5vw,2.15rem);line-height:1.4;margin:24px 0 20px;letter-spacing:-.02em}
-main>#retry-lab{padding:clamp(14px,3.2vw,30px);background:white;border:1px solid #d4e0ee;border-radius:16px;box-shadow:0 5px 22px #163b6807}
-@media print{body{max-width:none;padding:0;background:white}header{padding-top:0}main>#retry-lab{padding:0;border:0;box-shadow:none}h1{margin:14px 0;font-size:22px}}

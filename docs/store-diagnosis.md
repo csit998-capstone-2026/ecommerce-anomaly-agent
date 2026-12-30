@@ -1,4 +1,3 @@
-
 # 店铺销量诊断 · 桌面版 V1
 
 店长想知道最近 7 天为什么少卖了货。系统要回答三个问题。哪些商品贡献了销量差额？哪些经营变化值得优先调查？还缺什么证据，下一步该查哪一条记录？
@@ -67,11 +66,10 @@ flowchart LR
 - 点击「导入数据 → 下载示例 CSV」。使用 UTF-8 编码，必填列为 `日期`、`成交件数`、`门店ID`、`商品SKU`，支持模板中的其余列。每次一店、最多 500 款、5 MB，每款最近连续 14 个自然日每天恰好一行。日期写作 `YYYY-MM-DD`。销量缺报会拒绝导入，零销量填 `0`。
 - 选择近 3 天或 7 天，使用上周相同星期作对照。问题框用于这两种店铺销量诊断，不提供开放式问答。CSV 文件只在当前浏览器标签中处理，刷新即清除。导入的文本仅供人工核对，文本权重为零。
 - [数据与示例](../frontend/data.js) · [五步演示计算](../frontend/diagnosis.js) · [页面与报告](../frontend/views.js) · [交互](../frontend/app.js) · [桌面样式](../frontend/store.css) · [图标许可](../frontend/LICENSE-lucide.txt)
-- 本地测试使用 Node.js 24。逻辑测试不需要依赖。浏览器测试使用项目已有的 `playwright-core` 和 Chromium，可先运行 `npm ci` 与 `npx playwright-core install --only-shell chromium`。原有验收脚本按固定目录运行，新前端测试需单独执行。
+- 在仓库根目录运行 `npm test` 复核桌面计算与算法，`npm run test:e2e` 用 Chromium 走完整个桌面流程。安装步骤和模块代码见[项目首页](../README.md)。
 
-```sh
-node --test frontend/tests/diagnosis.test.mjs
-node --test frontend/tests/browser.test.mjs
-```
+## 研发范围
 
-原工作台、[历史排练稿](operator-rehearsal.md)和冻结实验继续使用原编号。历史 M1 的调度工作归到当前 M2，历史 M2 的上下文工作归到当前 M3，历史 M3 中的工具调用改为公共能力。旧实验数据不迁移成新分工的成绩。
+浏览器从 `frontend/data.js` 读取合成日报或本地 CSV。`src/` 和 `scripts/m4/` 提供独立的研发实现，后续可按上面的输入与输出进行联调。两条路径的样本、分数和预算单位不同。
+
+桌面版的数字来自用户当前选定的时段和参数。旧系统的评测和答辩材料保存在[清理前的完整快照](https://github.com/csit998-capstone-2026/ecommerce-anomaly-agent/tree/500fda54eba1ee12639afdcc28b5daf4789b34d0)，其中的模块编号与成绩只能用于复核当时的实现。

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {selectNote,shortNote,type Fact} from '../scripts/inquiry/choose.ts';
+import {selectNote,shortNote,type Fact} from '../src/algorithms/evidence-selection.ts';
 
 function row(id:string,slot:number,cost:number,utility=1):Fact{
   return {id,slot,cost,utility};

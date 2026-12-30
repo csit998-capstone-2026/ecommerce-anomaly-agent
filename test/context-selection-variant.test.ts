@@ -12,7 +12,7 @@ const data = [
   chunk('price', 'price_change', 0.6, 5), chunk('counter', 'counter_evidence', 0.51, 5),
 ];
 
-test('M2 variant reserves credible opposing evidence and protects a distinct factor before repeats', () => {
+test('M3 variant reserves credible opposing evidence and protects a distinct factor before repeats', () => {
   const ids = (budget: number) => selectBalancedContext(data, budget, length).items.map(i => i.id);
   assert.deepEqual(ids(0), []);
   assert.deepEqual(ids(4), ['primary']);
@@ -22,7 +22,7 @@ test('M2 variant reserves credible opposing evidence and protects a distinct fac
   assert.equal(selectBalancedContext(data, 14, length).estimatedTokens, 14);
 });
 
-test('M2 variant skips a costly representative when a cheaper one covers the same factor', () => {
+test('M3 variant skips a costly representative when a cheaper one covers the same factor', () => {
   const input = [chunk('large', 'sales_change', 1, 11), ...data];
   const chosen = selectBalancedContext(input, 14, length);
   assert.deepEqual(chosen.items.map(i => i.id), ['primary', 'price', 'counter']);
@@ -31,7 +31,7 @@ test('M2 variant skips a costly representative when a cheaper one covers the sam
   assert.deepEqual(selectBalancedContext(low, 9, length).items.map(t => t.id), ['primary', 'price']);
 });
 
-test('M2 variant retains original text, counts it once per representation and prefers full text on a tie', () => {
+test('M3 variant retains original text, counts it once per representation and prefers full text on a tie', () => {
   const input = [chunk('first', 'counter_evidence', 0.9, 6, 6), chunk('next', 'other', 1, 7, 10)];
   let calls = 0;
   const selected = selectBalancedContext(input, 16, text => { calls++; return text.length; });
@@ -43,7 +43,7 @@ test('M2 variant retains original text, counts it once per representation and pr
   assert.deepEqual(selectBalancedContext([], 0), { items: [], omittedIds: [], estimatedTokens: 0 });
 });
 
-test('M2 variant rejects invalid inputs and decisions do not depend on IDs', () => {
+test('M3 variant rejects invalid inputs and decisions do not depend on IDs', () => {
   assert.throws(() => selectBalancedContext(data, -1), /budget/i);
   for (const invalid of [0, -1, Infinity, NaN, 1.5]) {
     assert.throws(() => selectBalancedContext(data, 12, () => invalid), /count/i);
@@ -58,7 +58,7 @@ test('M2 variant rejects invalid inputs and decisions do not depend on IDs', () 
   assert.deepEqual(choose(tied), choose(reversedIds));
 });
 
-test('M2 variant: for all small budgets, spend matches selected text and covered categories reach the feasible maximum', () => {
+test('M3 variant: for all small budgets, spend matches selected text and covered categories reach the feasible maximum', () => {
   const input = [chunk('heavy', 'stockout', 1, 12), chunk('light', 'stockout', 0.5, 5), ...data];
   const combinations = Array.from({ length: 2 ** input.length }, (_, mask) => {
     const items = input.filter((_, i) => mask & (1 << i));
@@ -82,7 +82,7 @@ test('M2 variant: for all small budgets, spend matches selected text and covered
   }
 });
 
-test('M2 variant: randomized small instances agree with exhaustive category coverage under counter protection', () => {
+test('M3 variant: randomized small instances agree with exhaustive category coverage under counter protection', () => {
   const categories: ContextChunk['category'][] = [
     'stockout', 'traffic_change', 'sales_change', 'price_change', 'promotion_change', 'counter_evidence',
   ];

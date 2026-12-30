@@ -1,5 +1,4 @@
-// Single dependency-free module shared by CLI, HTTP and the browser.
-// Keep ECMAScript syntax: the server exposes only this file as input-format.js.
+// Reject duplicate names before reading structured evidence or model output.
 export class DuplicateField extends Error{
   constructor(){super('JSON 的同一对象中有重复字段。请核对原始文件。')}
 }
@@ -34,46 +33,4 @@ export function parseUniqueJson(source=''){
     }
   }
   return decoded;
-}
-
-const top=new Set(['diagnosisCase','observations','synthetic','provenance']);
-const scopeFields=new Set(['schemaVersion','caseId','storeId','skuId','baselineWindow','anomalyWindow']);
-const timeFields=new Set(['start','end']);
-const rowFields=new Set(['schemaVersion','observationId','caseId','storeId','skuId','observedDate',
-  'metric','unit','value','source','sourceUpdatedAt','fetchedAt','status','error']);
-const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-const extra=(value,keys)=>object(value)&&Object.keys(value).some(k=>!keys.has(k));
-const result=value=>object(value)&&Array.isArray(value.observations)&&object(value.diagnosisCase)&&
-  object(value.verification)&&(Array.isArray(value.ranking)||Array.isArray(value.queriedMetrics)||object(value.salesSummary));
-
-export function fileIssue(data,api=false){
-  if(!object(data))return null;
-  if(result(data)||result(data.report))return {field:'dataset',code:'report'};
-  // Older programmatic clients may include top-level experiment metadata.
-  // The service never treats it as instructions or copies it into the report.
-  if(!api&&extra(data,top))return {field:'dataset',code:'extension'};
-  const scope=data.diagnosisCase;
-  if(extra(scope,scopeFields))return {field:'diagnosisCase',code:'extension'};
-  for(const field of ['baselineWindow','anomalyWindow']){
-    if(extra(scope?.[field],timeFields))return {field,code:'extension'};
-  }
-  if(Array.isArray(data.observations)){
-    const i=data.observations.findIndex(row=>extra(row,rowFields));
-    if(i>=0)return {field:'observations',row:i+1,code:'extension'};
-  }
-  return null;
-}
-
-export function describeIssue(issue){
-  if(issue.code==='report')return '这是诊断报告，可能只含部分指标。请改用原始日报或已保存的输入 JSON。';
-  const where=issue.row?'第 '+issue.row+' 条记录':'文件';
-  return where+'含有未声明字段。请对照输入模板移除额外字段，勿提交客户信息。';
-}
-export async function fileText(file){
-  // Blob.text() silently replaces unreadable bytes. Re-decode suspicious
-  // input strictly to distinguish that case from a genuine U+FFFD character.
-  const text=await file.text();
-  if(!text.includes('\ufffd'))return text;
-  try{return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())}
-  catch{throw Error('文件包含无效的 UTF-8 字节。请用 UTF-8 编码重新导出。')}
 }
