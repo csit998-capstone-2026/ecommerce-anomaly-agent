@@ -1,6 +1,6 @@
 # M4 多源证据融合与原因排序
 
-本目录提供可选的异步 M4 入口 [rankHybridCauses](index.ts)。它复用原有的 [数值排序](../../src/algorithms/ranking.ts)，在授权的文本上提取事件，为四个候选原因分别计算权重、综合分和复核项。原有 Agent、HTTP 接口、离线工作台与已冻结的实验仍沿用数值版本，不会自动发送文本或读取模型密钥。
+本目录提供可选的异步 M4 入口 [rankHybridCauses](index.ts)。它复用原有的 [数值排序](../../src/algorithms/ranking.ts)，在授权的文本上提取事件，为四个候选原因分别计算权重、综合分和复核项。桌面演示独立运行。M4 研发示例默认使用本地回放，运行时无需密钥。
 
 ## 运行
 
@@ -11,7 +11,7 @@ node scripts/m4/demo.ts
 node --test test/m4-extractor.test.ts test/m4-hybrid.test.ts
 ```
 
-[演示](demo.ts) 使用合成商品，调用现有 Agent 确认已读指标，再回放固定的模型输出。它核对了促销结束，排除了尚未执行的提价，保留了客服缺货说法与当日库存之间的冲突。输出的 `verification` 来自原 M5，`hybrid` 供后续核查。回放可以检查计算和数据传递，不能衡量真实模型的理解能力。
+[演示](demo.ts) 使用合成商品，调用现有 Agent 确认已读指标，再回放固定的模型输出。它核对了促销结束，排除了尚未执行的提价，保留了客服缺货说法与当日库存之间的冲突。输出的 `verification` 来自 M5 数值核验，`hybrid` 供后续核查。回放可以检查计算和数据传递，不能衡量真实模型的理解能力。
 
 要用真实模型处理这三条合成记录，请先配置兼容 Chat Completions、支持 JSON object 输出的服务。仅在显式指定 `--model` 时，演示才会读取 `M4_BASE_URL`、`M4_MODEL` 及可选的 `M4_API_KEY`。密钥只放在进程环境中。
 
@@ -21,9 +21,9 @@ M4_BASE_URL=http://127.0.0.1:11434/v1 M4_MODEL='<local-model>' node scripts/m4/d
 
 [适配器](extractor.ts) 向基址追加 `/chat/completions`，仅允许 HTTPS 或回环 HTTP。内置适配器只发送记录编号、经营日期和正文。正文可能含敏感信息，接入方应先脱敏、确认授权范围并使用不泄露业务信息的编号。自定义抽取函数可见完整文本记录。模型和地址由可信调用方配置，不能由业务数据指定。
 
-## M3 提供已授权的观测和文本
+## 公共工具层授权，M3 整理观测和文本
 
-[类型定义](types.ts) 中的 `M4Input` 接收现有 `diagnosisCase` 和 `observations`。每轮只传递已经通过 M3 门控的当前快照，不能填入尚未读取的指标。补查后传入更新后的观测再调用。文本通过单独的可选数组 `records` 传入，无需增加数值指标或伪造观测 ID。
+[类型定义](types.ts) 中的 `M4Input` 接收现有 `diagnosisCase` 和 `observations`。每轮只传递已经通过公共工具层权限校验、由 M3 整理的当前快照，不能填入尚未读取的指标。补查后传入更新后的观测再调用。文本通过单独的可选数组 `records` 传入，无需增加数值指标或伪造观测 ID。
 
 ```ts
 import { createTextExtractor, rankHybridCauses } from './scripts/m4/index.ts';
@@ -63,6 +63,6 @@ F  = wN N + wL L
 ## M5 核查接口
 
 - `packet.evidence` 与 `packet.ranking` 保持原结构、原分数和观测引用。现有 M5 使用这两个字段核验。M5 对分差和支持强度有自己的阈值，不应直接代入融合分。
-- `packet.hybrid.ranking` 按 F 降序排列，平分保留数值排序次序。每项给出分支分、质量、历史样本数、权重、综合分、正反证编号、原文引用与日期。通过 `checks` 读取待核查日期、指标和原因，通过 `missingMetrics` 读取数值分支缺项。M5 可将这些提示加入补查规划，实际查询仍需经过 M3。现有服务尚未自动消费这些提示。
+- `packet.hybrid.ranking` 按 F 降序排列，平分保留数值排序次序。每项给出分支分、质量、历史样本数、权重、综合分、正反证编号、原文引用与日期。通过 `checks` 读取待核查日期、指标和原因，通过 `missingMetrics` 读取数值分支缺项。M5 可将这些提示加入补查规划，后续联调时由 M2 安排查询，公共工具层执行只读门控。当前独立示例不会自动发起补查。
 - `hybrid.sales` 沿用默认 10% 的销量筛查。未触发或无法核对销量时跳过模型并暂缓融合。模型失败、超时或没有有效引用时使用 N。只剩文本时仅产生复核线索，不能升级核验结论。两路都缺时分数为 `null`，少于两个有效候选时 `topTwoGap` 也为 `null`。
 - `hybrid.extraction` 区分未配置、跳过、成功、格式无效、超时和失败。默认超时 10 秒，主动取消直接抛出。检查 `rejectedEvents` 和 `nonExecutedEvents` 可区分不合法输出和未执行事件。

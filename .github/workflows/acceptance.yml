@@ -11,7 +11,7 @@ permissions:
 jobs:
   acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,6 +21,10 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Test the desktop calculations and shared algorithms
+        run: npm test
+      - name: Verify the hybrid evidence example without a model
+        run: npm run demo:m4
       - run: npx playwright-core install --with-deps --only-shell chromium
-      - run: npm run check:release
-      - run: npm run verify:full
+      - name: Exercise the desktop workflow in Chromium
+        run: npm run test:e2e
