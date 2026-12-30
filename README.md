@@ -1,12 +1,36 @@
 # 电商经营异常诊断系统
 
-CSIT998 小组项目。给定一家店、一个商品和两段日期，系统先判断日均销量是否明显下降，再按需读取访客、支付订单、库存、价格和促销记录。报告区分初跌原因和后续影响，列出支持证据、反证、缺失数据与下一步建议。
+CSIT998 小组项目。店长问“为什么我们店铺最近 7 天的销量下降了？”系统先核对全店销量与上周同期的差额，再找出值得一起调查的商品，汇集证据、核对时间，给出可以复核的线索和下一步行动。
+
+**桌面演示 V1**　下载仓库并解压，用桌面浏览器直接打开根目录的 [index.html](index.html)，保留同级 [frontend/](frontend/) 文件夹。点击「开始诊断」走完五步，在「创新与对比」切换模块。支持示例、导入本地 CSV 和导出文本报告，无需安装、启动服务或提供密钥。GitHub 文件页仅显示源码。
+
+## 当前五人分工
+
+| 模块 | 负责人 | 本轮任务与改进方向 |
+| --- | --- | --- |
+| M1 异常检测与触发 | Zheng Sitian | 同星期基准、自适应波动阈值与活动或仓库群组触发 |
+| M2 任务规划与动态调度 | Yan Zhuo | 跨商品共享依赖图、就绪任务优先级与局部恢复 |
+| M3 上下文管理 | Yan Han | 关键证据与反证保留、分级压缩和动态 Token 预算 |
+| M4 混合式多源证据分析与异常原因排序 | Li Yiheng | 数值与文本双分支、质量感知的动态权重和候选排序 |
+| M5 结论核验与定向补查决策 | Li Zhen | 核验、按价值与成本选查、权限与预算门控、再核验和停止 |
+
+**工具调用是公共能力。** M1 负责异常检测与触发。M5 发现缺口后交给 M2 安排补查，返回的数据经过 M3、M4 后再由 M5 核验。详见[当前分工、输入输出、演示步骤和验证边界](docs/store-diagnosis.md)。
+
+首版在浏览器里计算示例和本地数据，未连接生产工具、模型或现有后端。页面对比只反映当次输入，算法效果还需独立验证。已有的 [M4 混合分析代码](scripts/m4/README.md)仍可单独运行。
+
+---
+
+## 已有工作台与历史实验
+
+以下介绍原有实现、实验和排练材料。原材料沿用当时的编号，当前成员职责以本页上方的分工为准。原有的 `npm run demo` 仍启动原服务。
+
+给定一家店、一个商品和两段日期，系统先判断日均销量是否明显下降，再按需读取访客、支付订单、库存、价格和促销记录。报告区分初跌原因和后续影响，列出支持证据、反证、缺失数据与下一步建议。
 
 **示例 02** 中，5 月 28 日商品只卖出 59 件，当天库存还有 96 件。6 月 1 日库存才归零。系统据此把访客下降列为初跌线索，把断货列为可能的后续影响。切换到示例 04，库存和访客数据都不可用，系统会暂缓归因。
 
 [五分钟演示与分工](docs/operator-rehearsal.md) · [两页答辩提纲](output/pdf/defense-board.pdf) · [操作说明](web/README.md) · [接口与重试](docs/diagnosis-api.md) · [实验复现](docs/reproduction.md) · [双人复核](docs/reviewer-guide.md) · [双窗口补查](docs/two-window-review.md) · [断线恢复](docs/reconcile-first.md)
 
-## 五人答辩材料
+## 历史五人答辩材料
 
 组员可以直接下载[完整排练包](output/team/team-rehearsal.zip)，解压后先看「先读我」。包内有五人讲稿、五份带行号的源码摘录、五张 CSV 实验证据表和两个离线页面。讲稿按项目分工编排，每人一页，代码行号对应版本 `af84f3fb`。
 
@@ -54,9 +78,9 @@ npm run demo
 3. **确认新证据**　运行「关键日期缺少价格」，核对 11 月 4 日价格，预览示例值 415 后确认。系统建立关联的新任务并重新诊断，上一份报告保留原判断。没有可信数据时，可先导出核对清单。
 4. **复查和交接**　沿证据引用查看逐日观测。简报适合打印，完整 JSON 可生成[双项证据便笺](docs/question-handoff.md)。断线先查回执。遇到慢请求或异常，再打开「运行状况」看排队、读取、复用和最近异常。
 
-## 五个模块与成员分工
+## 历史模块与实验对应关系
 
-下表为项目分工。每项改进相对于指定基线，具体贡献以提交和 PR 为准。[相关方法](docs/related-work.md)介绍已有工作与项目改动的区别。
+下表沿用原实验编号，供复核历史实现。每项改进相对于指定基线，具体贡献以提交和 PR 为准。[相关方法](docs/related-work.md)介绍已有工作与项目改动的区别。
 
 | 模块与负责人 | 核心算法改动 | 相同条件下的实测 | 适用范围和下一步 |
 |---|---|---|---|
@@ -148,7 +172,7 @@ npm run verify:full
 
 ## 规格与接口
 
-[当前需求](specs/002-operator-reliability/spec.md) · [当前运行架构](specs/002-operator-reliability/architecture.md) · [首版需求](specs/001-single-sku-sales-diagnosis/spec.md) · [技术设计](specs/001-single-sku-sales-diagnosis/technical-design.md) · [系统架构](specs/001-single-sku-sales-diagnosis/architecture.md) · [接口说明](docs/diagnosis-api.md) · [界面说明](web/README.md)
+[原服务需求](specs/002-operator-reliability/spec.md) · [原服务运行架构](specs/002-operator-reliability/architecture.md) · [首版需求](specs/001-single-sku-sales-diagnosis/spec.md) · [技术设计](specs/001-single-sku-sales-diagnosis/technical-design.md) · [系统架构](specs/001-single-sku-sales-diagnosis/architecture.md) · [接口说明](docs/diagnosis-api.md) · [界面说明](web/README.md)
 
 可通过 `POST /api/datasets/validate` 预检输入，`POST /api/runs` 提交诊断，`GET /api/runs/{runId}/report` 下载报告。通过 `POST /api/assistant/messages` 围绕已完成的报告追问。旧的同步接口与合成示例仍然可用。
 
@@ -164,7 +188,7 @@ npm run verify:full
 
 Agent 对每次只读工具查询设默认 30 秒上限，支持 `AbortSignal` 协作取消；超时不会重试仍可能运行的调用。普通暂时失败在修复预算内重试；冲突或低质量指标最多定向复查一次，新批次通过完整校验后才替换旧数据。补查失败或预算耗尽时返回“证据不足”及原因。核验结论前还要求销量相对基线至少下降默认 10%（可配置的业务筛查阈值），避免把微小波动判断为异常。当前 JSON 适配器是内存只读快照；真实电商平台 API、用户认证和持久化任务队列尚未接入。
 
-## 系统层级
+## 原服务的系统层级
 
 ```mermaid
 flowchart LR
