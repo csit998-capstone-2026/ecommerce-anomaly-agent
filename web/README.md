@@ -1,6 +1,8 @@
 # 使用中文工作台
 
-在项目根目录运行 `npm ci` 与 `npm run demo`，保持终端运行，打开 [智能问答](http://127.0.0.1:4173/#assistant)。前端由项目的 Node.js 服务提供，同时加载共享的输入校验模块 `/input-format.js` 和本机接口。直接打开 index.html 或仅托管 web 目录无法完成这套流程。
+> 当前店铺销量诊断桌面演示从[仓库根目录](../index.html)打开，详见[最新五人分工](../docs/store-diagnosis.md)。下文仅适用于原有的 `web/` 工作台。
+
+在项目根目录运行 `npm ci` 与 `npm run demo`，保持终端运行，打开 [智能问答](http://127.0.0.1:4173/#assistant)。前端由项目的 Node.js 服务提供，同时加载共享的输入校验模块 `/input-format.js` 和本机接口。直接打开 `web/index.html` 或仅托管 web 目录无法完成这套流程。
 
 ## 单店多商品
 
