@@ -85,11 +85,13 @@ test('offline store journey, comparisons, file import and export',async t=>{
     }
     if(i===5){
       assert.match(await text('.timeline'),/第 1 次补查/);
+      assert.match(await text('.timeline'),/M2 安排 rule\/1/);
+      assert.match(await text('.timeline'),/M3 整理回执，来源为 SKU-1001/);
       assert.match(await text('.stage'),/与初跌矛盾/);
       await page.locator('.query-plan summary').click();
       assert.match(await text('.query-plan'),/允许并已读取/);
       await select('limit',0);assert.match(await text('.timeline'),/预算已用完/);
-      assert.doesNotMatch(await text('.timeline'),/生效日 06\/10/);
+      assert.doesNotMatch(await text('.timeline'),/生效日 06\/10|M3 整理回执/);
       await select('limit',1);
     }
     await page.locator('.stage-footer .primary').click();

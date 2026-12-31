@@ -212,12 +212,13 @@
     if(!a.nodes.length)return blank('没有触发商品，无需安排查询。');
     const p=r.flagged[s.selected]||r.flagged[0];
     const job=a.nodes.find(n=>n.id==='compare/'+p.id);
-    const deps=job.deps.map(id=>a.nodes.find(n=>n.id===id));
-    const source=deps.at(-1),affected=StoreDiagnosis.affected(a,source.id);
+    const findJob=id=>a.nodes.find(n=>n.id===id);
+    const daily=findJob('sku/'+p.id);
+    const source=findJob(job.deps.find(id=>id.startsWith('scope/'))) || daily;
+    const affected=StoreDiagnosis.affected(a,source.id);
     const related=source.products.find(id=>id!==p.id);
     const examples=related?[p.id,related]:[p.id];
-    const findJob=id=>a.nodes.find(n=>n.id===id);
-    const inputs=related?[deps[0],source,findJob('sku/'+related)]:deps;
+    const inputs=related?[daily,source,findJob('sku/'+related)]:job.deps.map(findJob);
     const outputs=examples.map(id=>findJob('compare/'+id));
     const node=n=>{
       const compare=n.id.startsWith('compare/');
@@ -225,7 +226,7 @@
       const shared=n.products.length>1;
       const label=shared?'共享给 '+n.products.length+' 款':esc(n.products[0]);
       return `<div class="node ${compare?'target':''} ${retry?'retry':''}">
-        <span>${icon(compare?'chart-line':'database')} ${n.label}${retry?chip('重跑','amber'):''}</span>
+        <span>${icon(compare?'chart-line':'database')} ${esc(n.label)}${retry?chip('重跑','amber'):''}</span>
         <small>第 ${n.level} 轮 · ${label}</small></div>`;
     };
     // The two columns have the same height. Draw only edges present in this
@@ -247,12 +248,12 @@
         <div class="stack">${inputs.map(node).join('')}</div>${wires(inputs,outputs,'input')}
         <div class="stack">${outputs.map(node).join('')}</div>${wires(outputs,[null],'output')}
         <div class="node"><span>${icon('layers')}M3 证据池</span><small>${esc(p.label)}</small></div></div>
-      <div class="recovery"><div><b>如果「${source.label}」失败</b>
+      <div class="recovery"><div><b>如果「${esc(source.label)}」失败</b>
         <p>${s.impact?'只需重跑 '+affected.length+' 个任务，其余 '+(a.nodes.length-affected.length)+' 个结果可复用。':'按依赖关系定位需重跑的任务。'}</p></div>
         ${button(s.impact?'收起范围':'查看恢复范围','impact','','git-fork')}</div>
-      ${s.impact?`<div class="trace-box">${affected.map(n=>`<span>${n.label} · ${n.products.length>1?esc(p.label):esc(n.products[0])}</span>`).join('')}</div>`:''}
+      ${s.impact?`<div class="trace-box">${affected.map(n=>`<span>${esc(n.label)} · ${n.products.length>1?esc(p.label):esc(n.products[0])}</span>`).join('')}</div>`:''}
       <details><summary>逐轮查看调度顺序与优先级</summary>
-      ${rows(['轮次','可执行任务','关联商品','涉及少卖件数'],a.rounds.flatMap((batch,j)=>batch.map(n=>[j+1,n.label,esc(n.products.join('、')),fmt(n.weight)])))}</details>
+      ${rows(['轮次','可执行任务','关联商品','涉及少卖件数'],a.rounds.flatMap((batch,j)=>batch.map(n=>[j+1,esc(n.label),esc(n.products.join('、')),fmt(n.weight)])))}</details>
       ${note('每轮只取依赖已满足的任务，优先处理涉及少卖件数多的任务。每个任务占一轮，调节执行位可重算。图中 M3 为下游，不计入任务数。恢复范围由图计算，未执行真实重试。')}`;
   }
 
@@ -284,19 +285,21 @@
 
   function verify(r) {
     const v=r.review;
+    const notRead=v.spent>=v.limit?'预算不足':'已停止补查';
     return stats([['候选原因',v.ranked.length+' 项'],['待查规则日期',v.candidates.length+' 项'],['已补查',v.spent+' / '+v.limit+' 次'],['剩余日期缺口',v.remaining.length+' 项']])+`
       ${v.candidates.length?`<details class="query-plan"><summary>补查建议与选择依据 · 查看 ${v.candidates.length} 项规则日期缺口</summary>
         ${rows(['活动','下一条只读查询','优先值','成本','门控结果'],v.candidates.map(q=>[
-          esc(q.group.label),q.need,fmt(q.value/q.price),q.price,q.allowed?(v.trace.some(t=>t.id===q.id)?'允许并已读取':'预算不足'):q.blocked]))}
+          esc(q.group.label),esc(q.need),fmt(q.value/q.price),q.price,q.allowed?(v.trace.some(t=>t.id===q.id)?'允许并已读取':notRead):esc(q.blocked)]))}
         <p>优先值等于候选得分加 10，乘以少卖件数，再除以查询成本。每轮只选一条有一致记录且预算允许的查询。</p></details>`:''}
       <h3>核验与补查记录</h3>
       <ol class="timeline">
         <li><b>核对销量和起跌日</b><p>${r.base===0?'对照期销量为零，无法计算跌幅。':'全店对照期 '+fmt(r.base)+' 件，本期 '+fmt(r.current)+' 件。'}${v.candidates.length?'发现用券异常，需核对对应活动的规则生效日。':'未发现需要补查规则日期的线索。'}</p></li>
         ${v.trace.map((q,i)=>`<li><b>第 ${i+1} 次补查 · ${esc(q.group.label)}</b>
-          <p>按优先值 ${fmt(q.value/q.price)} 选中「${q.need}」。本地只读查询通过，消耗 ${q.price} 个预算单位。生效日 ${md(q.date)}，起跌日 ${md(q.group.onset)}。</p>
+          <p>按优先值 ${fmt(q.value/q.price)} 选中「${esc(q.need)}」。M2 安排 ${esc(q.task.id)}，只读查询消耗 ${q.price} 个预算单位。</p>
+          <p>M3 整理回执，来源为 ${esc(q.source.skuId)} 在 ${md(q.source.observedDate)} 的记录。规则生效日 ${md(q.date)}，起跌日 ${md(q.group.onset)}。</p>
           <p>返回 M4 重排，${q.before.score===q.after.score?'得分保持 '+q.after.score+' 分':q.before.score+' → '+q.after.score+' 分'}。M5 再核验，${status(q.before)}${status(q.before)===status(q.after)?'，日期已补齐但时间先后仍无法确定':' → '+status(q.after)}。</p></li>`).join('')}
-        ${v.remaining.map(q=>`<li><b>未补查 · ${esc(q.group.label)}</b><p>${q.allowed?'当前预算已用完，生效时间仍未核实。':q.blocked+'，未扣减预算。'}</p></li>`).join('')}
-        <li><b>停止 · ${v.stop}</b><p>${v.ranked.some(c=>c.late)?'晚于起跌的变化列为后续影响，排除其对最初下跌的解释。':'只保留有来源的事实。时间吻合仍需业务复核。'}</p></li>
+        ${v.remaining.map(q=>`<li><b>未补查 · ${esc(q.group.label)}</b><p>${q.allowed?notRead+'，生效时间仍未核实。':esc(q.blocked)+'，未扣减预算。'}</p></li>`).join('')}
+        <li><b>停止 · ${esc(v.stop)}</b><p>${v.ranked.some(c=>c.late)?'晚于起跌的变化列为后续影响，排除其对最初下跌的解释。':'只保留有来源的事实。时间吻合仍需业务复核。'}</p></li>
       </ol>
       ${v.ranked.length?`<h3>核验后排序</h3>${causeRows(r,v.ranked,true)}`:''}
       ${note('每轮只查一个有记录且预算允许的缺口。此次读取的是浏览器中的只读快照，公共工具层的服务端权限控制与真实查询留待联调。')}`;
@@ -372,7 +375,7 @@
     const causes=(initial?r.review.initial:r.review.ranked).filter(c=>c.group===g);
     return sheet(g.label+' · '+g.items.length+' 款商品',
       `<p>${fmt(g.a.units)} → ${fmt(g.b.units)} 件，少卖 ${fmt(g.loss)} 件。${g.onset?'首次明显下跌在 '+md(g.onset)+'。':'未定位到起跌日。'}这些是商品销量差，不能直接算作某项原因造成的损失。</p>
-      <h3>${initial?'补查前的线索':'线索与核验'}</h3>${causes.map(c=>`<div class="cause"><h4>${c.title} ${stateBadge(c)}</h4><p>${esc(c.reason)}。${c.date?'记录日期 '+md(c.date)+'。':'缺少可核验的发生日期。'}${c.late?'晚于起跌，无法解释首次下跌。':c.atBoundary?'窗口首日已下降，需补充更早的记录。':''}${advice[c.key]}</p>
+      <h3>${initial?'补查前的线索':'线索与核验'}</h3>${causes.map(c=>`<div class="cause"><h4>${esc(c.title)} ${stateBadge(c)}</h4><p>${esc(c.reason)}。${c.date?'记录日期 '+md(c.date)+'。':'缺少可核验的发生日期。'}${c.late?'晚于起跌，无法解释首次下跌。':c.atBoundary?'窗口首日已下降，需补充更早的记录。':''}${advice[c.key]}</p>
         ${c.text.map(e=>`<blockquote>${esc(e.text.note)} ${more('product:'+r.items.findIndex(p=>p.id===e.id),esc(e.id)+' · '+md(e.text.date))}</blockquote>`).join('')}</div>`).join('')||blank('指标不足，暂缓归因。')}
       <h3>涉及商品</h3>${rows(['商品','少卖件数','触发方式','明细'],g.items.map(p=>[esc(p.name),fmt(p.loss),flag(p),more('product:'+r.items.indexOf(p),'核对')]))}`);
   }
@@ -402,7 +405,7 @@
         c.reason+'。'+advice[c.key],...c.text.map(e=>e.id+' '+e.text.date+' '+e.text.note));
     }
     lines.push('','三、核验记录',...v.trace.map(q=>q.group.label+' · '+q.need+' · '+q.date+' · '+status(q.after)),
-      ...v.remaining.map(q=>q.group.label+' · '+(q.allowed?'预算不足':q.blocked)),
+      ...v.remaining.map(q=>q.group.label+' · '+(q.allowed?(v.spent>=v.limit?'预算不足':'已停止补查'):q.blocked)),
       `补查 ${v.spent} / ${v.limit} 次。${v.stop}。`,
       '', '四、计算范围',`${r.schedule.nodes.length} 个任务，${r.schedule.slots} 个执行位。上下文使用 ${r.context.used} / ${r.context.budget} 字符。`,
       '本地规则演示，未调用模型。得分只用于排序，时间吻合不能单独证明因果关系。');

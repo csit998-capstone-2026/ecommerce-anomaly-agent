@@ -21,8 +21,7 @@
     return +value;
   };
 
-  // Aligned with the daily report reader in web/daily-csv.js. Quoted commas,
-  // escaped quotes and line breaks in customer notes are part of a field.
+  // Quoted commas, escaped quotes and line breaks in notes belong to the field.
   function parse(text) {
     const result = [];
     let row = [], part = '', inQuote = false, closed = false;

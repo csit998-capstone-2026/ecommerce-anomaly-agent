@@ -1,8 +1,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../data.js';
-import '../diagnosis.js';
+import {StoreData,StoreDiagnosis} from '../store.mjs';
 
 const {demo,readCSV,exportCSV,day}=StoreData;
 const {run,affected}=StoreDiagnosis;

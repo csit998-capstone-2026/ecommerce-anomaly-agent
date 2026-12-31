@@ -7,7 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=2 frontend/tests/diagnosis.test.mjs test/*.test.ts",
+    "test": "node --test --test-concurrency=2 frontend/tests/diagnosis.test.mjs frontend/tests/modules/*.test.mjs test/*.test.ts",
+    "test:modules": "node --test frontend/tests/diagnosis.test.mjs frontend/tests/modules/*.test.mjs",
+    "demo:flow": "node scripts/demo-flow.mjs",
     "test:e2e": "node --test frontend/tests/browser.test.mjs",
     "demo:m4": "node scripts/m4/demo.ts",
     "verify": "npm test && npm run test:e2e && npm run demo:m4"
